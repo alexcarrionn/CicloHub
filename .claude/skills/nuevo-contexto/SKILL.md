@@ -27,7 +27,7 @@ either.ts             repository.ts (abstract Repository<T>)
 
 `libs/contratos/src/<servicio>/`: constantes con los patrones de mensaje y de evento, y las interfaces de sus *payloads*.
 
-Las dependencias nuevas (`uuid`, cliente de NATS…) se instalan **solo después de avisar**.
+Las dependencias nuevas (`uuid`, cliente de Kafka…) se instalan **solo después de avisar**.
 
 ## 2. Microservicio nuevo (si hace falta)
 

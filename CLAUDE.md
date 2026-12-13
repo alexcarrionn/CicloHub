@@ -20,23 +20,22 @@ Las reglas detalladas están en `.claude/rules/`. Se cargan solas, y las de cód
 
 ```
 apps/
-├─ gateway/                 # pasarela HTTP: REST + OpenAPI, GraphQL, autenticación
+├─ gateway/                 # pasarela: proxy inverso HTTP a los servicios, JWT, OpenAPI
 ├─ usuarios/                # gestores, planes, códigos de activación, usuarios y operarios
 ├─ estaciones-bici/         # estaciones, anclajes, bicicletas e histórico de estaciones
 ├─ prestamos/               # reservas, alquileres, devoluciones y límites de uso
-├─ incidencias/             # incidencias de bicis, anclajes y estaciones llenas
-└─ estadisticas/            # historial, hábitos de uso y ocupación por franjas
+└─ incidencias/             # incidencias de bicis, anclajes y estaciones llenas
    (cada microservicio: src/<contexto>/{dominio,aplicacion,infraestructura,api}/)
 libs/
 ├─ shared/                  # @app/shared: patrones DDD (Entity, ValueObject, AggregateRoot, Either…)
-└─ contratos/               # @app/contratos: servicios, opciones de NATS, patrones de mensaje y eventos
+└─ contratos/               # @app/contratos: servicios, puertos y URL, ruta de salud y eventos
 request/                    # ficheros .rest para probar los endpoints a mano
 docs/                       # entregables e informes por asignatura (docs/gap, docs/ad…)
 ```
 
 La dependencia va siempre hacia dentro: `api → aplicacion → dominio ← infraestructura`. El dominio **no importa nada de NestJS ni de ninguna librería de persistencia**.
 
-> **Estado actual:** el monorepo está creado. Cada microservicio arranca con NATS y solo responde a su mensaje de salud (`<servicio>.salud`). La pasarela expone `GET /salud` y `GET /salud/servicios`. Todavía no hay contextos de dominio, persistencia ni front.
+> **Estado actual:** el monorepo está creado. Hay cuatro microservicios (usuarios, estaciones-bici, prestamos e incidencias); cada uno es una app HTTP con su puerto (3001 a 3004 en local, `PORT` en Docker) y solo responde a `GET /salud`. La pasarela (3000) expone `GET /salud` y `GET /salud/servicios`, que llama por HTTP a cada servicio (URL en `<SERVICIO>_URL`). Todavía no hay proxy inverso (E3-138), Kafka (E3-137), contextos de dominio, persistencia ni front.
 
 ## Comandos
 
@@ -50,7 +49,7 @@ npm run test:coverage
 npm run test:e2e          # pruebas backend con Supertest
 npm run test:api          # prueba de humo contra la API arrancada
 npm run build             # compila todas las apps (nest build --all)
-docker compose up --build # pasarela + 5 microservicios + NATS
+docker compose up --build # pasarela + 4 microservicios
 ```
 
 Antes de dar una tarea por terminada, ejecuta `npm run lint`, `npm run format:check`, `npm test` y `npm run test:e2e`, y comprueba que pasan.
@@ -59,12 +58,12 @@ Antes de dar una tarea por terminada, ejecuta `npm run lint`, `npm run format:ch
 
 Si una tarea depende de alguna de estas decisiones, **pregunta antes de seguir**:
 
-1. **Qué microservicio lleva CQRS con Event Sourcing:** estadísticas o préstamos, cuando se dé en clase.
+1. **CQRS con Event Sourcing:** en Jira se plantea en incidencias (KurrentDB con proyección en MongoDB); confírmalo con el equipo antes de tocarlo.
 2. **Redis y una base columnar:** si se añaden y para qué servicio. Lo decide Arquitectura de Datos.
 3. **Proveedor de OAuth2** y librería de GraphQL.
 4. **Tecnología de las vistas MVC** del front (irá en `apps/web`).
 
-Ya decidido (ver el documento de tecnologías del proyecto): los microservicios de la estructura de arriba; **PostgreSQL con TypeORM** para usuarios, estaciones-bici y préstamos, y **MongoDB con Mongoose** para incidencias y estadísticas; **NATS** como transporte; el front MVC **dentro del monorepo**; y el despliegue en **AWS con ECS Fargate y Terraform**.
+Ya decidido (ver el documento de tecnologías del proyecto): los cuatro microservicios de la estructura de arriba (estadísticas queda fuera de la Versión 1); **PostgreSQL con TypeORM** para usuarios, estaciones-bici y préstamos, y **MongoDB con Mongoose** para incidencias; **Kafka** para los eventos entre servicios y **HTTP** entre la pasarela y los servicios (proxy inverso); el front MVC **dentro del monorepo**; y el despliegue en **AWS con ECS Fargate y Terraform**.
 
 ## Prioridad y plazos
 

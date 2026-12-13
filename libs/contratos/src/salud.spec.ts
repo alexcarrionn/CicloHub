@@ -1,13 +1,10 @@
-import { patronSalud } from './salud';
-import { SERVICIOS } from './servicios';
+import { RUTA_SALUD } from './salud';
+import { SERVICIOS, urlServicio } from './servicios';
 
-describe('patronSalud', () => {
-  it('antepone el nombre del servicio al patrón de salud', () => {
-    expect(patronSalud(SERVICIOS.PRESTAMOS)).toBe('prestamos.salud');
-  });
-
-  it('da un patrón distinto a cada servicio', () => {
-    const patrones = Object.values(SERVICIOS).map(patronSalud);
-    expect(new Set(patrones).size).toBe(patrones.length);
+describe('RUTA_SALUD', () => {
+  it('forma la URL de salud de cada servicio', () => {
+    expect(`${urlServicio(SERVICIOS.PRESTAMOS, {})}/${RUTA_SALUD}`).toBe(
+      'http://localhost:3003/salud',
+    );
   });
 });

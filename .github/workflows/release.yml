@@ -23,7 +23,6 @@ jobs:
           - estaciones-bici
           - prestamos
           - incidencias
-          - estadisticas
     steps:
       - uses: actions/checkout@v4
 

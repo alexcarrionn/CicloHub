@@ -28,15 +28,6 @@
         "tsConfigPath": "apps/estaciones-bici/tsconfig.app.json"
       }
     },
-    "estadisticas": {
-      "type": "application",
-      "root": "apps/estadisticas",
-      "entryFile": "main",
-      "sourceRoot": "apps/estadisticas/src",
-      "compilerOptions": {
-        "tsConfigPath": "apps/estadisticas/tsconfig.app.json"
-      }
-    },
     "gateway": {
       "type": "application",
       "root": "apps/gateway",

@@ -1,24 +1,24 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { NEVER, of } from 'rxjs';
-import { CLIENTE_NATS, patronSalud, SERVICIOS } from '@app/contratos';
+import { RUTA_SALUD, SERVICIOS, urlServicio } from '@app/contratos';
 import { GatewayModule } from '../gateway.module';
-import { ESPERA_SALUD_MS, SaludController } from './salud.controller';
+import { SaludController } from './salud.controller';
 
 describe('SaludController de la pasarela', () => {
-  const nats = { send: jest.fn() };
   let controlador: SaludController;
+  let fetchSimulado: jest.SpiedFunction<typeof fetch>;
 
   beforeEach(async () => {
-    nats.send.mockReset();
-    // Se compila el módulo de la pasarela con NATS sustituido por un doble.
+    // Los microservicios no están en marcha: se sustituye fetch por un doble.
+    fetchSimulado = jest.spyOn(global, 'fetch');
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
-    })
-      .overrideProvider(CLIENTE_NATS)
-      .useValue(nats)
-      .compile();
+    }).compile();
     controlador = modulo.get(SaludController);
+  });
+
+  afterEach(() => {
+    fetchSimulado.mockRestore();
   });
 
   it('GET /salud responde sin consultar a los microservicios', () => {
@@ -26,11 +26,13 @@ describe('SaludController de la pasarela', () => {
       servicio: 'gateway',
       estado: 'ok',
     });
-    expect(nats.send).not.toHaveBeenCalled();
+    expect(fetchSimulado).not.toHaveBeenCalled();
   });
 
   it('devuelve ok para todos los servicios cuando todos responden', async () => {
-    nats.send.mockReturnValue(of({ estado: 'ok' }));
+    fetchSimulado.mockImplementation(() =>
+      Promise.resolve(new Response('{}', { status: 200 })),
+    );
 
     const estados = await controlador.comprobarServicios();
 
@@ -40,27 +42,38 @@ describe('SaludController de la pasarela', () => {
         estado: 'ok',
       })),
     );
-    Object.values(SERVICIOS).forEach((servicio) =>
-      expect(nats.send).toHaveBeenCalledWith(patronSalud(servicio), {}),
+    const llamadas = fetchSimulado.mock.calls.map(([url, opciones]) => ({
+      url,
+      conLimiteDeTiempo: opciones?.signal instanceof AbortSignal,
+    }));
+    expect(llamadas).toEqual(
+      Object.values(SERVICIOS).map((servicio) => ({
+        url: `${urlServicio(servicio)}/${RUTA_SALUD}`,
+        conLimiteDeTiempo: true,
+      })),
     );
   });
 
-  it('lanza 503 si algún servicio no responde a tiempo', async () => {
-    jest.useFakeTimers();
-    nats.send.mockImplementation((patron: string) =>
-      patron === patronSalud(SERVICIOS.PRESTAMOS) ? NEVER : of({}),
+  it('lanza 503 si algún servicio no responde', async () => {
+    const urlPrestamos = `${urlServicio(SERVICIOS.PRESTAMOS)}/${RUTA_SALUD}`;
+    fetchSimulado.mockImplementation((url) =>
+      url === urlPrestamos
+        ? Promise.reject(new Error('The operation was aborted due to timeout'))
+        : Promise.resolve(new Response('{}', { status: 200 })),
     );
 
-    // La expectativa se engancha antes de avanzar el reloj para que el
-    // rechazo no quede sin gestionar.
-    const expectativa = expect(
-      controlador.comprobarServicios(),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    await jest.advanceTimersByTimeAsync(ESPERA_SALUD_MS);
-    await expectativa;
+    await expect(controlador.comprobarServicios()).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 
-  afterEach(() => {
-    jest.useRealTimers();
+  it('lanza 503 si algún servicio responde con error', async () => {
+    fetchSimulado.mockImplementation(() =>
+      Promise.resolve(new Response('', { status: 500 })),
+    );
+
+    await expect(controlador.comprobarServicios()).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 });

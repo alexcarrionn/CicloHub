@@ -7,9 +7,8 @@ export interface RespuestaSalud {
 }
 
 /**
- * Patrón del mensaje de salud de cada servicio (`<servicio>.salud`). Cada
- * servicio tiene el suyo para que la pasarela sepa quién responde.
+ * Ruta HTTP de la comprobación de salud. La exponen la pasarela y todos los
+ * microservicios (`GET /salud`), y la usan el HEALTHCHECK de Docker y la
+ * pasarela en `GET /salud/servicios`.
  */
-export function patronSalud(servicio: NombreServicio): string {
-  return `${servicio}.salud`;
-}
+export const RUTA_SALUD = 'salud';
