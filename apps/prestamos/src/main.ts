@@ -1,19 +1,19 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { MicroserviceOptions } from '@nestjs/microservices';
-import { opcionesServidorNats, SERVICIOS } from '@app/contratos';
+import { puertoServicio, SERVICIOS } from '@app/contratos';
 import { PrestamosModule } from './prestamos.module';
 
+/**
+ * El servicio escucha HTTP solo dentro de la red interna: desde fuera se entra
+ * siempre por la pasarela. Los eventos entre servicios irán por Kafka.
+ */
 async function bootstrap() {
-  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
-    PrestamosModule,
-    opcionesServidorNats(SERVICIOS.PRESTAMOS),
-  );
-  await app.listen();
+  const app = await NestFactory.create(PrestamosModule);
+  app.enableShutdownHooks();
+  await app.listen(puertoServicio(SERVICIOS.PRESTAMOS));
 }
-// Si no arranca (por ejemplo, porque NATS no está disponible), se registra el
-// error y el proceso termina con código de error para que el orquestador lo
-// reinicie.
+// Si no arranca, se registra el error y el proceso termina con código de
+// error para que el orquestador lo reinicie.
 bootstrap().catch((error: unknown) => {
   new Logger('Arranque').error(
     'No se ha podido arrancar el microservicio de préstamos',

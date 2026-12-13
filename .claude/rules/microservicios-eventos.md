@@ -30,7 +30,8 @@ Fuentes: enunciado (sección 3.2, Desarrollo Full-Stack), DFS sesión 8 (microse
 - Los *payloads* son objetos planos y serializables, con versión si cambian. No se envían agregados.
 - Los consumidores son **idempotentes**: recibir dos veces el mismo evento no duplica efectos.
 - Cuando un servicio necesita datos de otro (por ejemplo, alquileres necesita saber si el usuario está bloqueado), mantiene una **proyección local** alimentada por eventos.
-- Transporte: NATS (visto en clase), salvo que el equipo decida otro. Se configura con variables de entorno.
+- Transporte de eventos: **Kafka** (decidido por el equipo), con un *topic* por evento y un *consumer group* por servicio (E3-137). Se configura con variables de entorno.
+- Entre la pasarela y los servicios, **HTTP** (proxy inverso, E3-138). La URL de cada servicio sale de `urlServicio()` de `libs/contratos`.
 - Los eventos de dominio de un agregado (`pullDomainEvents()`) se publican **después** de guardarlo correctamente.
 
 ## Pasarela (`apps/gateway`)

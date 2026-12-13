@@ -1,28 +1,33 @@
-# Entorno local completo: la pasarela, los cinco microservicios y NATS.
+# Entorno local completo: la pasarela y los cuatro microservicios.
 #   docker compose up --build
 # La pasarela queda en http://localhost:3000 (GET /salud y /salud/servicios).
+# Los microservicios solo se ven dentro de la red de Compose: desde fuera se
+# entra siempre por la pasarela.
 #
-# PostgreSQL y MongoDB se añadirán cuando cada servicio tenga su persistencia
-# (ver docs/dfs/decisiones/ y el PDF de tecnologías del proyecto).
+# Kafka, PostgreSQL, MongoDB, Redis, KurrentDB y el seed del admin se añaden
+# en E3-139 (Docker compose y seed del admin).
 
 x-microservicio: &microservicio
   restart: unless-stopped
   environment:
-    NATS_URL: nats://nats:4222
-  depends_on:
-    nats:
-      condition: service_started
+    PORT: 3000
 
 services:
-  nats:
-    image: nats:2.11-alpine
-    restart: unless-stopped
-    ports: ['4222:4222']
-
   gateway:
-    <<: *microservicio
     build: { context: ., args: { APP: gateway } }
+    restart: unless-stopped
     ports: ['3000:3000']
+    environment:
+      PORT: 3000
+      USUARIOS_URL: http://usuarios:3000
+      ESTACIONES_BICI_URL: http://estaciones-bici:3000
+      PRESTAMOS_URL: http://prestamos:3000
+      INCIDENCIAS_URL: http://incidencias:3000
+    depends_on:
+      usuarios: { condition: service_healthy }
+      estaciones-bici: { condition: service_healthy }
+      prestamos: { condition: service_healthy }
+      incidencias: { condition: service_healthy }
 
   usuarios:
     <<: *microservicio
@@ -39,7 +44,3 @@ services:
   incidencias:
     <<: *microservicio
     build: { context: ., args: { APP: incidencias } }
-
-  estadisticas:
-    <<: *microservicio
-    build: { context: ., args: { APP: estadisticas } }
