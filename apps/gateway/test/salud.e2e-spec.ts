@@ -1,29 +1,32 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { of } from 'rxjs';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { CLIENTE_NATS } from '@app/contratos';
+import { SERVICIOS } from '@app/contratos';
 import { GatewayModule } from '../src/gateway.module';
 
 describe('Pasarela: salud (pruebas backend)', () => {
   let app: INestApplication<App>;
-  const nats = { send: jest.fn(() => of({ estado: 'ok' })), close: jest.fn() };
+  let fetchSimulado: jest.SpiedFunction<typeof fetch>;
 
   beforeEach(async () => {
-    // NATS se sustituye por un doble: estas pruebas no necesitan el broker.
+    // Los microservicios se sustituyen por un doble de fetch: estas pruebas
+    // solo arrancan la pasarela. Supertest no usa fetch, así que no le afecta.
+    fetchSimulado = jest
+      .spyOn(global, 'fetch')
+      .mockImplementation(() =>
+        Promise.resolve(new Response('{}', { status: 200 })),
+      );
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
-    })
-      .overrideProvider(CLIENTE_NATS)
-      .useValue(nats)
-      .compile();
+    }).compile();
 
     app = modulo.createNestApplication();
     await app.init();
   });
 
   afterEach(async () => {
+    fetchSimulado.mockRestore();
     await app.close();
   });
 
@@ -38,9 +41,16 @@ describe('Pasarela: salud (pruebas backend)', () => {
       .get('/salud/servicios')
       .expect(200)
       .expect(({ body }: { body: { estado: string }[] }) => {
-        expect(body).toHaveLength(5);
+        expect(body).toHaveLength(Object.values(SERVICIOS).length);
         expect(body.every(({ estado }) => estado === 'ok')).toBe(true);
       }));
+
+  it('GET /salud/servicios responde 503 si un servicio no contesta', async () => {
+    fetchSimulado.mockImplementation(() =>
+      Promise.reject(new Error('connect ECONNREFUSED')),
+    );
+    await request(app.getHttpServer()).get('/salud/servicios').expect(503);
+  });
 
   it('una ruta desconocida devuelve 404', () =>
     request(app.getHttpServer()).get('/no-existe').expect(404));

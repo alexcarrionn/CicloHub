@@ -23,18 +23,18 @@ npm run start:dev               # arranca la pasarela (gateway) con recarga auto
 npm run start:dev -- prestamos  # arranca otra app del monorepo
 ```
 
-Los microservicios se comunican por NATS, así que para arrancarlos en local necesitas un servidor NATS (`docker compose up nats`). La pasarela queda escuchando en `http://localhost:3000`. Comprueba que responde:
+Cada app escucha HTTP en su propio puerto: la pasarela en `http://localhost:3000` y los microservicios en 3001 (usuarios), 3002 (estaciones-bici), 3003 (prestamos) y 3004 (incidencias), así que puedes arrancar varias a la vez en terminales distintas. Comprueba que responde:
 
 ```bash
 curl http://localhost:3000/salud
 # {"servicio":"gateway","estado":"ok"}
 ```
 
-También puedes levantarlo todo en contenedores (pasarela, los cinco microservicios y NATS), que es como se ejecuta en producción:
+También puedes levantarlo todo en contenedores (la pasarela y los cuatro microservicios), que es como se ejecuta en producción:
 
 ```bash
 docker compose up --build
-curl http://localhost:3000/salud/servicios   # la pasarela pregunta por NATS a cada servicio
+curl http://localhost:3000/salud/servicios   # la pasarela llama a GET /salud de cada servicio
 ```
 
 ---
@@ -123,7 +123,7 @@ Los commits deben estar **firmados con el nombre de quien los realiza**. No se a
 
 ### 5.1. Arquitectura
 
-El repositorio es un **monorepo de NestJS**: cada microservicio es una app en `apps/<app>/` (`gateway`, `usuarios`, `estaciones-bici`, `prestamos`, `incidencias` y `estadisticas`) y el código compartido va en librerías en `libs/` (`@app/shared` con los patrones DDD y `@app/contratos` con los mensajes y eventos). Dentro de cada app el código se organiza en **módulos**, y cada módulo agrupa sus controladores, servicios y tests unitarios. Una app nunca importa código de otra: solo de las librerías.
+El repositorio es un **monorepo de NestJS**: cada microservicio es una app en `apps/<app>/` (`gateway`, `usuarios`, `estaciones-bici`, `prestamos`, `incidencias`) y el código compartido va en librerías en `libs/` (`@app/shared` con los patrones DDD y `@app/contratos` con los mensajes y eventos). Dentro de cada app el código se organiza en **módulos**, y cada módulo agrupa sus controladores, servicios y tests unitarios. Una app nunca importa código de otra: solo de las librerías.
 
 * **Los controladores solo hablan HTTP**: reciben la petición, delegan en un servicio y devuelven la respuesta.
 * **La lógica de negocio vive en los servicios** (`*.service.ts`), sin dependencias de HTTP.

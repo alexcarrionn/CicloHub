@@ -32,12 +32,12 @@ COPY --from=build /app/dist/main.js ./dist/main.js
 # Nunca ejecutes la aplicación como root (la imagen de Node ya trae el usuario node)
 USER node
 
+# Todas las apps escuchan HTTP en PORT (3000 dentro del contenedor) y exponen
+# GET /salud. Solo la pasarela se publica hacia fuera (ver docker-compose.yml).
+ENV PORT=3000
 EXPOSE 3000
 # La imagen alpine no trae curl, así que el healthcheck usa el propio Node.
-# Solo la pasarela escucha HTTP: comprueba GET /salud. Los microservicios solo
-# escuchan NATS, así que su imagen no lleva comprobación HTTP; su estado se
-# consulta desde la pasarela con GET /salud/servicios.
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=5 \
-  CMD [ "$APP" != "gateway" ] || node -e "fetch('http://localhost:3000/salud').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+  CMD node -e "fetch('http://localhost:' + process.env.PORT + '/salud').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 CMD ["node", "dist/main"]

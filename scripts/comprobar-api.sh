@@ -2,7 +2,7 @@
 # Prueba de humo contra una instancia en marcha de la pasarela (local o en
 # contenedor). Comprueba que los endpoints responden lo esperado.
 #
-# GET /salud/servicios no se comprueba aquí porque necesita NATS y los
+# GET /salud/servicios no se comprueba aquí porque necesita los cuatro
 # microservicios en marcha (en la CI la pasarela arranca sola).
 #
 # Uso: sh scripts/comprobar-api.sh [URL_BASE]   (por defecto http://localhost:3000)

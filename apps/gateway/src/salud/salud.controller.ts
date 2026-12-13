@@ -1,13 +1,6 @@
-import {
-  Controller,
-  Get,
-  Inject,
-  ServiceUnavailableException,
-} from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom, timeout } from 'rxjs';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import type { NombreServicio, RespuestaSalud } from '@app/contratos';
-import { CLIENTE_NATS, patronSalud, SERVICIOS } from '@app/contratos';
+import { RUTA_SALUD, SERVICIOS, urlServicio } from '@app/contratos';
 
 /** Milisegundos que se espera la respuesta de cada servicio. */
 export const ESPERA_SALUD_MS = 2000;
@@ -17,13 +10,11 @@ export interface EstadoServicio {
   estado: 'ok' | 'sin respuesta';
 }
 
-@Controller('salud')
+@Controller(RUTA_SALUD)
 export class SaludController {
-  constructor(@Inject(CLIENTE_NATS) private readonly nats: ClientProxy) {}
-
   /**
-   * Comprobación de vida de la pasarela. No depende de NATS, así que la
-   * pueden usar el HEALTHCHECK de Docker y el balanceador.
+   * Comprobación de vida de la pasarela. No depende de los microservicios,
+   * así que la pueden usar el HEALTHCHECK de Docker y el balanceador.
    */
   @Get()
   comprobar(): RespuestaSalud {
@@ -31,8 +22,8 @@ export class SaludController {
   }
 
   /**
-   * Pregunta por NATS a cada microservicio si está en marcha. Devuelve 503
-   * si alguno no responde a tiempo.
+   * Llama a `GET /salud` de cada microservicio por HTTP. Devuelve 503 si
+   * alguno no responde bien a tiempo.
    */
   @Get('servicios')
   async comprobarServicios(): Promise<EstadoServicio[]> {
@@ -47,13 +38,12 @@ export class SaludController {
 
   private async preguntar(servicio: NombreServicio): Promise<EstadoServicio> {
     try {
-      await firstValueFrom(
-        this.nats
-          .send<RespuestaSalud>(patronSalud(servicio), {})
-          .pipe(timeout(ESPERA_SALUD_MS)),
-      );
-      return { servicio, estado: 'ok' };
+      const respuesta = await fetch(`${urlServicio(servicio)}/${RUTA_SALUD}`, {
+        signal: AbortSignal.timeout(ESPERA_SALUD_MS),
+      });
+      return { servicio, estado: respuesta.ok ? 'ok' : 'sin respuesta' };
     } catch {
+      // Sin conexión, error de red o tiempo de espera agotado.
       return { servicio, estado: 'sin respuesta' };
     }
   }

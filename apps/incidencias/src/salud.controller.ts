@@ -1,12 +1,14 @@
-import { Controller } from '@nestjs/common';
-import { MessagePattern } from '@nestjs/microservices';
+import { Controller, Get } from '@nestjs/common';
 import type { RespuestaSalud } from '@app/contratos';
-import { patronSalud, SERVICIOS } from '@app/contratos';
+import { RUTA_SALUD, SERVICIOS } from '@app/contratos';
 
-/** Responde a la comprobación de salud que la pasarela envía por NATS. */
-@Controller()
+/**
+ * `GET /salud`: comprobación de vida del servicio. La usan el HEALTHCHECK de
+ * Docker y la pasarela en `GET /salud/servicios`.
+ */
+@Controller(RUTA_SALUD)
 export class SaludController {
-  @MessagePattern(patronSalud(SERVICIOS.INCIDENCIAS))
+  @Get()
   comprobar(): RespuestaSalud {
     return { servicio: SERVICIOS.INCIDENCIAS, estado: 'ok' };
   }

@@ -40,7 +40,7 @@ Como en la sesión 9, la pasarela es un **proxy inverso** con `http-proxy-middle
   ```ts
   export class EstacionesProxyMiddleware implements NestMiddleware {
     private proxy = createProxyMiddleware({
-      target: process.env.ESTACIONES_URL, // nunca la URL escrita en el código
+      target: urlServicio(SERVICIOS.ESTACIONES_BICI), // nunca la URL escrita en el código
       pathRewrite: { '^/api/v1/estaciones': '/estaciones' },
     });
     use(req: Request, res: Response, next: NextFunction) {
@@ -48,6 +48,7 @@ Como en la sesión 9, la pasarela es un **proxy inverso** con `http-proxy-middle
     }
   }
   ```
+- La URL de cada servicio sale de `urlServicio()` de `libs/contratos`, que la lee de su variable de entorno (`ESTACIONES_BICI_URL`…) o usa localhost con el puerto por defecto.
 - La pasarela **comprueba el JWT** antes de reenviar. Las rutas públicas (login, registro con código) son la excepción explícita.
 - La pasarela reenvía la cabecera `Authorization`, y cada servicio vuelve a verificar el JWT con un guard propio para sacar el usuario, el rol y el `gestorId`. Ningún servicio confía en cabeceras de identidad que pueda poner el cliente.
 - La versión va en la URI (`/api/v1/...`).

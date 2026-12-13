@@ -56,15 +56,14 @@ apps/
 ├─ estaciones-bici/
 ├─ prestamos/
 ├─ incidencias/
-└─ estadisticas/     # sin funcionalidad todavía
 libs/
 ├─ shared/           # @app/shared: patrones DDD (Entity, ValueObject, AggregateRoot, Either) y EventBusPort
-└─ contratos/        # @app/contratos: nombres y payloads de los eventos de integración y los topics
+└─ contratos/        # @app/contratos: servicios, puertos y URL, ruta de salud y eventos
 request/             # ficheros .rest para probar los endpoints a mano
 docs/                # entregables e informes por asignatura (docs/gap, docs/ad…)
 ```
 
-> El andamiaje actual arranca cada servicio con **NATS** y solo tiene un mensaje de salud. Se sustituye por apps HTTP detrás de la pasarela y por Kafka al montar las librerías compartidas y el Docker Compose.
+> **Estado actual:** los 4 microservicios son apps HTTP en los puertos 3001–3004, y la pasarela escucha en el 3000 con `/salud` y `/salud/servicios`. Todavía no hay proxy inverso (E3-138) ni Kafka (E3-137).
 
 ## Comandos
 
@@ -78,7 +77,7 @@ npm run test:coverage
 npm run test:e2e          # pruebas de API con Supertest
 npm run test:api          # prueba de humo contra la API arrancada
 npm run build             # compila todas las apps (nest build --all)
-docker compose up --build
+docker compose up --build # pasarela + 4 microservicios
 ```
 
 Antes de dar una tarea por terminada, ejecuta `npm run lint`, `npm run format:check`, `npm test` y `npm run test:e2e`, y comprueba que pasan.
