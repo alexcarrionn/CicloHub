@@ -1,59 +1,90 @@
 ---
 paths:
-  - "src/**/infraestructura/**/*.ts"
   - "apps/**/infraestructura/**/*.ts"
-  - "src/**/*.entity.ts"
-  - "src/**/*.schema.ts"
-  - "src/app.module.ts"
+  - "apps/**/*.entity.ts"
+  - "apps/**/*.schema.ts"
+  - "apps/**/app.module.ts"
+  - "docker-compose.yml"
+  - "docs/ad/**"
 ---
 
 # Persistencia
 
-Fuentes: Desarrollo Full-Stack (repositorios, NestJS + MongoDB, ejercicio de restaurantes) y Arquitectura de Datos (Práctica 4, integración de NestJS con Mongoose).
+Fuentes: DFS (repositorios, NestJS con MongoDB), Arquitectura de Datos (Práctica 4 con Mongoose, **tema 6: persistencia políglota**, **tema 7: replicación, particionamiento y transacciones**, **Práctica 7: replica set de MongoDB**).
 
-> El enunciado exige **al menos 2 tipos de base de datos** (por ejemplo, una relacional y una NoSQL), y cada microservicio tiene la suya. Qué base de datos usa cada servicio **lo decide el equipo en Arquitectura de Datos** (ver `CLAUDE.md`). Las reglas generales valen para cualquiera. Las de Mongoose se aplican a los servicios que usen MongoDB. Para los relacionales, pide la decisión del equipo (ORM y motor) antes de añadir dependencias.
+## Bases de datos de cada microservicio (decidido)
+
+| Servicio | Base de datos | Por qué (resumen para la memoria de AD) |
+|---|---|---|
+| usuarios | PostgreSQL + TypeORM | Datos con relaciones fijas (admin, gestor, plan, código, usuario). Unicidad del email y del código. |
+| estaciones-bici | PostgreSQL + TypeORM | Invariantes de capacidad y anclajes que necesitan transacción y bloqueo de fila. |
+| prestamos | PostgreSQL + TypeORM | ACID para no alquilar dos veces la misma bici. Consultas por rangos de fecha para los límites. |
+| incidencias | **KurrentDB** (almacén de eventos) + **MongoDB** con Mongoose (modelo de lectura) | Event Sourcing y CQRS de la práctica 8 de AD: el historial de cada incidencia es la fuente de verdad y la lista del gestor es una proyección (ver `microservicios-eventos.md`). |
+| (caché) | Redis | Solo caché *cache-aside* de lecturas de estaciones (ver abajo). |
+
+Cambiar de base de datos o añadir otra es una decisión del equipo: pregunta antes.
 
 ## Reglas generales (cualquier base de datos)
 
-- El modelo de persistencia y el de dominio son clases distintas, y un mapper convierte entre ellos.
+- El **modelo de persistencia y el de dominio son clases distintas**, y un mapper con métodos estáticos `aDominio()` y `aPersistencia()` convierte entre ellos. Al reconstruir se reutiliza el `id` y no se generan eventos.
 - El repositorio implementa el puerto del dominio y devuelve agregados, nunca filas ni documentos.
-- Toda consulta de datos de un gestor filtra por `gestorId`, y hay un índice por ese campo.
-- Las operaciones que tocan varios registros y tienen que ser consistentes van en una **transacción**, si la base de datos la ofrece. Entre microservicios no hay transacciones: la consistencia es **eventual**, mediante eventos.
-- La conexión se configura con variables de entorno. Las pruebas usan **una base de datos de pruebas distinta**, también configurada con variables de entorno (ver `pruebas.md`).
+- **Multi-tenant:** toda consulta, actualización o borrado de datos de un gestor filtra por `gestorId`, y hay un índice que empieza por ese campo.
+- Las operaciones que tocan varios registros y tienen que ser consistentes van en una **transacción** local. Entre microservicios no hay transacciones: la consistencia es **eventual**, con eventos y compensaciones.
+- La conexión sale de variables de entorno (`DATABASE_URL`, `MONGODB_URI`, `REDIS_URL`). **Nunca en el código.** Las pruebas usan otra base de datos.
+- No se construyen filtros ni SQL con datos de la petición sin validar (inyección SQL o NoSQL).
+
+## PostgreSQL con TypeORM
+
+- La entidad de TypeORM (`@Entity`) vive en `infraestructura/` como `<Entidad>Entity` en `<entidad>.entity.ts`. El agregado no lleva decoradores.
+- Id `uuid` generado en el dominio, no por la base de datos.
+- Esquema con **migraciones**, no con `synchronize: true` fuera de las pruebas.
+- **Concurrencia en préstamos y anclajes** (el caso típico de la entrevista):
+  - Índices únicos parciales: `UNIQUE (bici_id) WHERE fin IS NULL` y `UNIQUE (usuario_id) WHERE fin IS NULL`. Así la base de datos impide dos alquileres activos de la misma bici o del mismo usuario.
+  - `SELECT ... FOR UPDATE` sobre la bici dentro de la transacción del alquiler.
+  - Ocupar un anclaje con un `UPDATE` condicional atómico (`... WHERE estado = 'OPERATIVO' AND bici_id IS NULL`) y comprobar las filas afectadas.
+- Nivel de aislamiento por defecto `READ COMMITTED`. Si una operación necesita una foto estable de varias lecturas, `REPEATABLE READ` (en PostgreSQL es aislamiento por instantánea con MVCC). Documenta en el código por qué se sube.
+- La tabla `alquiler` se puede **particionar por rango** de `fecha_inicio` (una partición por mes) para la memoria de AD. Es una propuesta: no la apliques sin confirmación.
 
 ## MongoDB con Mongoose
 
-### Modelo de persistencia frente a modelo de dominio
+- El esquema (`@Schema`, `@Prop`) vive en `infraestructura/` como `<Entidad>Entity`. `_id` es **string** con el UUID del agregado.
+- Tipos complejos declarados (`@Prop({ type: Object })`) o con subesquemas.
+- El modelo se inyecta con `@InjectModel(XxxEntity.name)` y se registra con `MongooseModule.forFeature([...])`. Las consultas terminan en `.exec()`.
+- **Replica set** (Práctica 7): en `docker-compose.yml`, tres nodos `mongod --replSet rs0 --bind_ip_all` y un servicio que ejecuta `rs.initiate({ _id: 'rs0', members: [...] })`. La URI lleva `?replicaSet=rs0`.
+- Escrituras importantes con `writeConcern: { w: 'majority', j: true, wtimeout: 5000 }`.
+- **Transacciones** de Mongoose solo con replica set: `connection.startSession()`, `session.startTransaction()`, `commitTransaction()` o `abortTransaction()` y siempre `endSession()` en un `finally`.
 
-- Son **clases distintas**. El esquema de Mongoose (`@Schema`, `@Prop`) vive en `infraestructura/` y se llama `<Entidad>Entity` en `<entidad>.entity.ts`. El agregado de dominio no lleva decoradores de Mongoose.
-- `_id` es de tipo **string** y guarda el UUID del agregado. No se usa el `ObjectId` ni se añaden campos de id duplicados.
-  ```ts
-  @Schema({ collection: 'bicicletas' })
-  export class BicicletaEntity {
-    @Prop() _id: string;
-    @Prop({ required: true, index: true }) gestorId: string;
-    // ...
-  }
-  ```
-- Los tipos complejos se declaran explícitamente (`@Prop({ type: Object })`, `@Prop({ type: [...] })`) o con subesquemas.
-- La conversión entre los dos modelos se hace en un mapper con métodos estáticos `aDominio()` y `aPersistencia()`. Al reconstruir el agregado se reutiliza su `id` y no se generan eventos de creación.
+## KurrentDB (incidencias)
 
-### Repositorio
+- Cliente `@kurrent/kurrentdb-client`. Cadena de conexión en `KURRENTDB_URL` (en local `kurrentdb://localhost:2113?tls=false`).
+- Un stream por agregado: `incidencia-{id}`. Eventos con `jsonEvent({ type, data })`, con `gestorId` dentro de `data`.
+- Escritura con `appendToStream(stream, eventos, { streamState })`: `NO_STREAM` si es nuevo o la revisión con la que se rehidrató. `WrongExpectedVersionError` = conflicto (409).
+- Lectura con `readStream(stream, { direction: 'forwards', fromRevision: 'start' })`. Un stream que no existe (`stream-not-found`) es un 404, no un error interno.
+- El dominio no importa el cliente: el repositorio de eventos implementa el puerto del dominio.
 
-- Implementa el puerto del dominio: `RepositorioBicicletasMongo extends RepositorioBicicletas`.
-- El modelo se inyecta con `@InjectModel(BicicletaEntity.name)` y se registra con `MongooseModule.forFeature([...])` en el módulo del contexto.
-- Las consultas terminan en `.exec()` y devuelven agregados de dominio, **nunca documentos de Mongoose**.
-- `findById` sin resultado: devuelve un `Either` con un error de no encontrado, o `null` si así lo define el puerto. No se lanza `Error` a secas.
-- **Multi-tenant:** toda consulta, actualización o borrado de datos de un gestor incluye `gestorId` en el filtro. Hay un índice por `gestorId` en cada colección.
-- **No uses** los datos de la petición directamente como filtro de Mongo, para evitar inyección NoSQL. Los filtros se construyen con valores ya validados del dominio.
+## Outbox
+
+En PostgreSQL, una tabla `outbox` (id del evento, topic, clave, tipo, payload, fecha y fecha de envío) que se escribe **en la misma transacción** que el cambio de negocio. Un publicador la lee en orden, publica en Kafka y marca la fila como enviada. Como puede enviar dos veces, los consumidores son idempotentes.
+
+## Redis: caché *cache-aside*
+
+- Solo para lecturas de estaciones de un gestor. Clave con el gestor siempre: `estaciones-bici:gestor:{gestorId}:estaciones`.
+- TTL de 10 minutos. **Al escribir** (alta, baja, cierre, cambio de anclajes) se borra la clave.
+- Se implementa como un **adaptador que envuelve el repositorio** (mismo puerto), no dentro del dominio ni del servicio.
+- Si Redis no responde, se lee de PostgreSQL y se registra el fallo. La caché nunca es obligatoria.
+- **Nunca** se cachean bicis libres ni alquileres: cambian demasiado y un dato viejo provoca errores de negocio.
+
+## CQRS (propuesta, pendiente de confirmar)
+
+Tema 6 de AD: modelo de escritura en PostgreSQL, evento, **proyector**, modelo de lectura en MongoDB. La propuesta es una colección `disponibilidad_estaciones` con índice `2dsphere` para las bicis cercanas. Consistencia eventual: lo que el usuario acaba de escribir se lee del lado de escritura. No lo implementes sin confirmación.
+
+## Lo que pide la memoria de AD
+
+- Cada base de datos tiene en `docs/ad/` o en `db/<servicio>/`: **datos de ejemplo** que se cargan con Docker y un fichero de **consultas de ejemplo** comentadas (y su optimización con índices o `EXPLAIN`).
+- Justificación con criterios del tema 6: modelo de datos, escalabilidad, consistencia y CAP (MongoDB CP, Redis asíncrono), ACID frente a BASE, carga de trabajo y costes.
+- Consistencia, replicación y particionamiento de cada base de datos (tema 7), y de Kafka: particiones, clave, factor de replicación, `acks` y garantías de entrega (tema 8).
 
 ## Pruebas
 
-- Para las pruebas unitarias de servicios hay una **implementación en memoria** del repositorio (`RepositorioBicicletasMemoria`, con un `Map`) o un doble con `jest.fn()`.
-- La implementación de Mongo se prueba en pruebas de integración o e2e, no con mocks de Mongoose.
-
-## Configuración
-
-- La URI de conexión sale de una variable de entorno (`MONGODB_URI`), que se lee con `ConfigModule`. **Nunca se escribe en el código.**
-- `docker-compose.yml` levanta Mongo para desarrollo con un volumen con nombre.
-- Cada microservicio tiene su propia base de datos: no se comparten esquemas.
+- Pruebas unitarias con un **repositorio en memoria** (`Map`) o un doble con `jest.fn()`.
+- Los repositorios reales se prueban en integración o e2e contra la base de datos de pruebas, no con mocks del ORM.

@@ -18,7 +18,10 @@ Proceso:
 3. Escribe las pruebas siguiendo el estilo de `pruebas.md`: AAA, una conducta por prueba, nombres en español que describen la conducta y `beforeEach` para la preparación.
    - En el dominio, sin Nest ni dobles.
    - En la aplicación, con el repositorio en memoria o con stubs y spies.
-   - Pruebas backend con Supertest contra la base de datos de pruebas (variables de entorno), incluyendo el aislamiento entre gestores, y peticiones en `request/*.rest`.
+   - En el controlador, con el servicio como `jest.fn()`: delegación y argumentos, sin códigos HTTP.
+   - Pruebas de API con Supertest contra la base de datos de pruebas (variables de entorno): códigos, cuerpo, estado guardado después de escribir, aislamiento entre gestores y `it.each` para las entradas inválidas. Peticiones en `request/*.rest`.
+   - Pruebas de datos: restricciones, *rollback* y concurrencia en alquileres y anclajes.
+   - Dependencias externas (otros servicios, Kafka): flujo positivo y negativo con dobles del puerto.
 4. Ejecuta `npm run test:coverage` (y `npm run test:e2e` si procede) y revisa la **cobertura de ramas**. Si queda una rama sin cubrir, añade su caso.
 5. Si se pide análisis de mutación y Stryker está configurado, ejecútalo sobre el dominio. Si un mutante sobrevive, añade el caso que lo mata. Si un mutante es equivalente, justifícalo; no lo silencies sin motivo.
 

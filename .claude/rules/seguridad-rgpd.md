@@ -4,7 +4,7 @@ Fuente: enunciado. Exige programación segura según el **OWASP Top 10 más reci
 
 ## Autenticación y control de acceso (OWASP A01 y A07)
 
-- La autenticación usa **OAuth2**. El proveedor es una decisión pendiente (ver `CLAUDE.md`). No elijas uno por tu cuenta.
+- **Este cuatrimestre:** login propio con **JWT** emitido por `usuarios` y comprobado en la pasarela, contraseñas con hash (bcrypt) y roles `ADMIN`, `GESTOR` y `USUARIO` en el token. **OAuth2** llega más adelante; el proveedor está sin decidir. No elijas uno por tu cuenta.
 - La **pasarela valida el JWT** (firma, caducidad, emisor y audiencia) y saca de él el usuario, el rol y el `gestorId`. No se aceptan tokens sin firmar ni algoritmos débiles.
 - Todo endpoint exige autenticación, salvo los públicos indicados expresamente (salud, completar el alta con código).
 - La autorización por rol (gestor, usuario, operario) va en un guard y un decorador (`@Roles(...)`), no con `if` repartidos.

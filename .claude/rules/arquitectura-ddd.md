@@ -15,8 +15,8 @@ Fuente: Desarrollo Full-Stack (sesiones 3 a 8: entidades y valores, repositorios
 |---|---|---|---|
 | Dominio | `dominio/` | Agregados, entidades, valores, eventos, errores de dominio y el **puerto del repositorio** (clase abstracta) | Solo `src/shared` y otros ficheros de dominio |
 | Aplicación | `aplicacion/` | **Puerto del servicio** (clase abstracta) y su implementación `@Injectable()` (casos de uso) | Dominio |
-| Infraestructura | `infraestructura/` | Esquemas de persistencia, implementación del repositorio, mappers dominio ↔ persistencia, y publicación y consumo de eventos | Dominio, `libs/contratos`, librerías externas |
-| API | `api/` | En la pasarela: controlador REST, DTO y mappers a DTO. En un microservicio: manejadores `@MessagePattern` y `@EventPattern` | Aplicación (el puerto) y dominio |
+| Infraestructura | `infraestructura/` | Entidades o esquemas de persistencia, repositorio, mappers dominio ↔ persistencia, adaptador de caché, adaptador de `EventBusPort` (Kafka), manejadores de eventos de integración y clientes HTTP a otros servicios | Dominio, `libs/contratos`, librerías externas |
+| API | `api/` | En la pasarela: controlador REST, DTO y mappers a DTO. En cada microservicio: controladores REST, DTO y mappers a DTO | Aplicación (el puerto) y dominio |
 
 - El **dominio no importa** `@nestjs/*`, librerías de persistencia (`mongoose`, `typeorm`, `pg`…), `express` ni `class-validator`. Es TypeScript puro y se puede probar sin Nest.
 - Los controladores dependen del **puerto** del servicio (la clase abstracta), nunca de la implementación.
