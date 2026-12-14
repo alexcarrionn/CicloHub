@@ -24,6 +24,8 @@
     "paths": {
       "@app/contratos": ["libs/contratos/src"],
       "@app/contratos/*": ["libs/contratos/src/*"],
+      "@app/kafka": ["libs/kafka/src"],
+      "@app/kafka/*": ["libs/kafka/src/*"],
       "@app/shared": ["libs/shared/src"],
       "@app/shared/*": ["libs/shared/src/*"]
     }
