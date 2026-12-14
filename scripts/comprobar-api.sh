@@ -49,6 +49,9 @@ echo "Prueba de humo contra $BASE_URL"
 peticion GET /salud
 comprobar "GET /salud responde 200" 200 '{"servicio":"gateway","estado":"ok"}'
 
+peticion GET /api-json
+comprobar "GET /api-json publica la especificación OpenAPI" 200
+
 peticion GET /no-existe
 comprobar "una ruta desconocida devuelve 404" 404
 

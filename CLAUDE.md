@@ -63,7 +63,7 @@ request/             # ficheros .rest para probar los endpoints a mano
 docs/                # entregables e informes por asignatura (docs/gap, docs/ad…)
 ```
 
-> **Estado actual:** los 4 microservicios son apps HTTP en los puertos 3001–3004, y la pasarela escucha en el 3000 con `/salud` y `/salud/servicios`. Todavía no hay proxy inverso (E3-138) ni Kafka (E3-137).
+> **Estado actual:** los 4 microservicios son apps HTTP en los puertos 3001–3004, y la pasarela escucha en el 3000 con `/salud` y `/salud/servicios`. Cada app publica su OpenAPI en `/api` (Swagger UI) y `/api-json`. Todavía no hay proxy inverso (E3-138) ni Kafka (E3-137).
 
 ## Comandos
 

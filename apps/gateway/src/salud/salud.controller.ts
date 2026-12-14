@@ -1,15 +1,25 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { NombreServicio, RespuestaSalud } from '@app/contratos';
-import { RUTA_SALUD, SERVICIOS, urlServicio } from '@app/contratos';
+import {
+  RUTA_SALUD,
+  SaludResponseDto,
+  SERVICIOS,
+  urlServicio,
+} from '@app/contratos';
+import { EstadoServicioResponseDto } from './estado-servicio-response.dto';
 
 /** Milisegundos que se espera la respuesta de cada servicio. */
 export const ESPERA_SALUD_MS = 2000;
 
-export interface EstadoServicio {
-  servicio: NombreServicio;
-  estado: 'ok' | 'sin respuesta';
-}
+export type EstadoServicio = EstadoServicioResponseDto;
 
+@ApiTags('salud')
 @Controller(RUTA_SALUD)
 export class SaludController {
   /**
@@ -17,6 +27,8 @@ export class SaludController {
    * así que la pueden usar el HEALTHCHECK de Docker y el balanceador.
    */
   @Get()
+  @ApiOperation({ summary: 'Comprueba que la pasarela está en marcha' })
+  @ApiOkResponse({ type: SaludResponseDto })
   comprobar(): RespuestaSalud {
     return { servicio: 'gateway', estado: 'ok' };
   }
@@ -26,6 +38,18 @@ export class SaludController {
    * alguno no responde bien a tiempo.
    */
   @Get('servicios')
+  @ApiOperation({
+    summary: 'Comprueba que los cuatro microservicios están en marcha',
+  })
+  @ApiOkResponse({
+    type: EstadoServicioResponseDto,
+    isArray: true,
+    description: 'Todos los servicios responden.',
+  })
+  @ApiServiceUnavailableResponse({
+    description:
+      'Algún servicio no responde. El cuerpo lleva el estado de cada uno.',
+  })
   async comprobarServicios(): Promise<EstadoServicio[]> {
     const estados = await Promise.all(
       Object.values(SERVICIOS).map((servicio) => this.preguntar(servicio)),
