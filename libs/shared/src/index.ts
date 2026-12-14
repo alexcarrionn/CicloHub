@@ -15,3 +15,6 @@ export * from './dominio/aggregate-root';
 export * from './dominio/either';
 export * from './dominio/domain-error';
 export * from './dominio/unexpected-error';
+export * from './dominio/repository';
+export * from './dominio/repositorio-en-memoria';
+export * from './eventos/event-bus.port';
