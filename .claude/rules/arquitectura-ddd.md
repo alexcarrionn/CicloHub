@@ -55,6 +55,8 @@ Construcción: **constructor privado** y método estático `create(...)`. Para r
 
 - Todo agregado de un gestor tiene `gestorId` en sus props.
 - Los métodos del repositorio que consultan datos de un gestor **reciben el `gestorId` y filtran por él**. No hay métodos que devuelvan datos de todos los gestores, salvo que sean de administración y se hayan pedido expresamente.
+- El `findById(id)` de la `Repository<T>` base **no filtra por gestor**. Solo se usa para agregados que no son de ningún gestor (el propio `Gestor`, el admin) y en los consumidores de eventos, que reciben ids ya autorizados por otro servicio.
+- Cada repositorio de un agregado de gestor añade su búsqueda filtrada, `findByIdDeGestor(id, gestorId)`, y **todo lo que llega por HTTP usa ese método**. Si el recurso es de otro gestor, devuelve `null` y el controlador responde 404.
 - El `gestorId` se obtiene del usuario autenticado, **nunca del cuerpo de la petición**.
 
 ## Módulos de Nest

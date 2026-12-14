@@ -1,0 +1,43 @@
+import { NombreTopic, TOPICS } from './topics';
+
+/**
+ * Nombres de los eventos de integración entre microservicios. Es lo que va en
+ * `eventName` al publicar y suscribirse con `EventBusPort`, nunca una cadena
+ * suelta.
+ */
+export const EVENTOS_INTEGRACION = {
+  // usuarios
+  GESTOR_AUTORIZADO: 'GestorAutorizado',
+  LIMITES_GESTOR_CAMBIADOS: 'LimitesGestorCambiados',
+  // estaciones-bici
+  BICICLETA_DADA_DE_ALTA: 'BicicletaDadaDeAlta',
+  BICICLETA_DADA_DE_BAJA: 'BicicletaDadaDeBaja',
+  ESTADO_BICICLETA_CAMBIADO: 'EstadoBicicletaCambiado',
+  ESTACION_LLENA: 'EstacionLlena',
+  // prestamos
+  BICICLETA_ALQUILADA: 'BicicletaAlquilada',
+  BICICLETA_DEVUELTA: 'BicicletaDevuelta',
+  AVERIA_REPORTADA: 'AveriaReportada',
+  LIBERAR_ANCLAJE: 'LiberarAnclaje',
+} as const;
+
+export type NombreEventoIntegracion =
+  (typeof EVENTOS_INTEGRACION)[keyof typeof EVENTOS_INTEGRACION];
+
+/**
+ * Topic en el que se publica cada evento: el del servicio que lo emite. El
+ * adaptador del bus lo usa para saber dónde publicar y a qué topic
+ * suscribirse.
+ */
+export const TOPIC_DE_EVENTO: Record<NombreEventoIntegracion, NombreTopic> = {
+  GestorAutorizado: TOPICS.USUARIOS,
+  LimitesGestorCambiados: TOPICS.USUARIOS,
+  BicicletaDadaDeAlta: TOPICS.ESTACIONES_BICI,
+  BicicletaDadaDeBaja: TOPICS.ESTACIONES_BICI,
+  EstadoBicicletaCambiado: TOPICS.ESTACIONES_BICI,
+  EstacionLlena: TOPICS.ESTACIONES_BICI,
+  BicicletaAlquilada: TOPICS.PRESTAMOS,
+  BicicletaDevuelta: TOPICS.PRESTAMOS,
+  AveriaReportada: TOPICS.PRESTAMOS,
+  LiberarAnclaje: TOPICS.PRESTAMOS,
+};

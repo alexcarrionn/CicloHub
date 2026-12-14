@@ -54,6 +54,11 @@ Centraliza esta traducción en un mapper o en un filtro de excepciones del proye
 ## Validación
 
 - `ValidationPipe` global con `transform: true`, `whitelist: true` y `forbidNonWhitelisted: true`.
+- Los ids que llegan en la ruta se validan con `new ParseUUIDPipe({ version: '4' })`, que responde 400 si no son un UUID v4. Así un id mal formado no llega a `UniqueEntityID.create`, que lanzaría una excepción y acabaría en un 500:
+  ```ts
+  @Get(':id')
+  buscar(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) { ... }
+  ```
 - Los DTO se validan con `class-validator`; los objetos anidados con `@ValidateNested()` y `@Type(() => X)`.
 - La validación del DTO es **sintáctica** (formato, obligatoriedad). Las **reglas de negocio** se validan en los valores y agregados del dominio. No dupliques reglas de negocio en el DTO.
 
