@@ -1,11 +1,12 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { PUERTO_GATEWAY } from '@app/contratos';
+import { configurarOpenApi, PUERTO_GATEWAY } from '@app/contratos';
 import { GatewayModule } from './gateway.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(GatewayModule);
   app.enableShutdownHooks();
+  configurarOpenApi(app, 'gateway');
   await app.listen(process.env.PORT ?? PUERTO_GATEWAY);
 }
 // En el nivel superior de un módulo CommonJS no se puede usar `await`, así
