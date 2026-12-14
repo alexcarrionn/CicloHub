@@ -7,4 +7,6 @@
  * exportan desde aquí. Es TypeScript puro: no puede importar nada de NestJS
  * ni de librerías de persistencia (ver `.claude/rules/arquitectura-ddd.md`).
  */
-export {};
+export * from './dominio/unique-entity-id';
+export * from './dominio/entity';
+export * from './dominio/value-object';
