@@ -12,3 +12,6 @@ export * from './dominio/entity';
 export * from './dominio/value-object';
 export * from './dominio/domain-event';
 export * from './dominio/aggregate-root';
+export * from './dominio/either';
+export * from './dominio/domain-error';
+export * from './dominio/unexpected-error';
