@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { puertoServicio, SERVICIOS } from '@app/contratos';
+import { configurarOpenApi, puertoServicio, SERVICIOS } from '@app/contratos';
 import { PrestamosModule } from './prestamos.module';
 
 /**
@@ -10,6 +10,7 @@ import { PrestamosModule } from './prestamos.module';
 async function bootstrap() {
   const app = await NestFactory.create(PrestamosModule);
   app.enableShutdownHooks();
+  configurarOpenApi(app, SERVICIOS.PRESTAMOS);
   await app.listen(puertoServicio(SERVICIOS.PRESTAMOS));
 }
 // Si no arranca, se registra el error y el proceso termina con código de

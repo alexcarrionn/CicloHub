@@ -37,6 +37,8 @@ docker compose up --build
 curl http://localhost:3000/salud/servicios   # la pasarela llama a GET /salud de cada servicio
 ```
 
+Cada app publica su documentación OpenAPI: Swagger UI en `/api` y la especificación en `/api-json` (por ejemplo, `http://localhost:3003/api` para préstamos).
+
 ---
 
 ## 2. Configuración inicial del repositorio
