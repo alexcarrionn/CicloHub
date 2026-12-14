@@ -10,3 +10,5 @@
 export * from './dominio/unique-entity-id';
 export * from './dominio/entity';
 export * from './dominio/value-object';
+export * from './dominio/domain-event';
+export * from './dominio/aggregate-root';
