@@ -15,7 +15,9 @@ El tutor del grupo revisa en GitHub y en Jira lo que aporta cada miembro, y la n
 
 ## Ramas
 
-`<tipo>/<número-issue>-<slug>` a partir de `main`. Ejemplo: `feat/12-reservar-bicicleta`.
+`<tipo>/<clave-jira>-<slug>` a partir de `main`. Ejemplo: `feat/E3-17-alquilar-bicicleta`. La clave de Jira en la rama permite al tutor relacionar cada historia con quien la ha hecho.
+
+Cada PR lo revisa y lo aprueba **otra persona del equipo** distinta de quien lo ha hecho.
 
 ## Integración y entrega continuas
 

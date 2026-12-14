@@ -1,22 +1,21 @@
 ---
 paths:
-  - "apps/gateway/**/*.ts"
-  - "src/**/api/**/*.ts"
-  - "src/**/*.controller.ts"
-  - "src/**/*.dto.ts"
-  - "src/main.ts"
+  - "apps/**/api/**/*.ts"
+  - "apps/**/*.controller.ts"
+  - "apps/**/*.dto.ts"
+  - "apps/**/main.ts"
 ---
 
 # API REST (adaptador driving)
 
-En el monorepo, la API REST vive en **`apps/gateway`**. La pasarela traduce cada petición a un mensaje para el microservicio correspondiente y su respuesta (o error) a HTTP. Mientras no haya monorepo, estas reglas se aplican a los controladores de `src/`.
+Cada microservicio expone **su propia API REST** (controladores en `api/`, con su OpenAPI). La pasarela (`apps/gateway`) es un proxy inverso que reenvía `/api/v1/<recurso>` a cada servicio y comprueba el JWT (ver `microservicios-eventos.md`). Desde fuera solo se entra por la pasarela.
 
 Fuente: Desarrollo Full-Stack, API Web en NestJS (partes 1 y 2) y ejercicio de restaurantes.
 
 ## Controladores
 
 - El controlador solo habla HTTP: recibe la petición, llama al **puerto** del servicio, traduce el resultado y responde. **No contiene lógica de negocio.**
-- Rutas en plural y en español: `/bicicletas`, `/estaciones/:id/anclajes`, `/reservas`.
+- Rutas en plural y en español: `/bicicletas`, `/estaciones/:id/anclajes`, `/alquileres`. Desde fuera, con el prefijo de versión de la pasarela: `/api/v1/bicicletas`.
 - **Creación (POST):** devuelve `201`, el DTO del recurso creado y la cabecera `Location` con su URL:
   ```ts
   import type { Request, Response } from 'express';
@@ -34,9 +33,9 @@ El servicio devuelve un `Either`. El controlador lo comprueba y traduce:
 |---|---|
 | Validación de un valor (`ValidationXxxError`) | 400 |
 | No autenticado | 401 |
-| Sin permiso para el rol o el plan | 403 |
+| Sin permiso para el rol o el plan, o límite de uso superado | 403 |
 | No encontrado | 404 |
-| Conflicto con el estado (bici no disponible, reserva duplicada) | 409 |
+| Conflicto con el estado (bici no disponible, alquiler activo, anclaje ocupado) | 409 |
 | `UnexpectedError` | 500, sin detalles internos en la respuesta |
 
 Centraliza esta traducción en un mapper o en un filtro de excepciones del proyecto, en vez de repetirla en cada método.

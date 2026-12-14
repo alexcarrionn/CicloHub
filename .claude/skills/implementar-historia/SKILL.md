@@ -14,7 +14,7 @@ Sigue los pasos en orden.
 3. Identifica el **contexto** y el **microservicio** al que pertenece, el rol que la usa y los **eventos** que publica o consume.
 4. **Para y pregunta** si:
    - algún criterio de aceptación es ambiguo o falta;
-   - la historia depende de una decisión pendiente (`CLAUDE.md`);
+   - la historia depende de algo que `.claude/rules/` marca como propuesta o sin decidir;
    - toca algo fuera del MVP (ubicación en tiempo real).
 
 ## 2. Plan
@@ -29,7 +29,7 @@ Antes de escribir código, presenta un plan breve:
   - valores límite;
   - pruebas backend, una por criterio de aceptación más aislamiento entre gestores y validación;
   - peticiones en `.rest`.
-- La rama: `<tipo>/<issue>-<slug>`.
+- La rama: `<tipo>/<clave-jira>-<slug>` (por ejemplo, `feat/E3-17-alquilar-bicicleta`).
 
 Espera el visto bueno si el plan añade dependencias, toca `libs/` o afecta a otro microservicio.
 
@@ -40,8 +40,8 @@ Si el contexto no existe, usa primero la skill `nuevo-contexto`.
 1. **Dominio:** valores con su validación, agregado con invariantes y eventos, y errores. Escribe a la vez las pruebas unitarias de caja blanca y de valores límite. Usa un reloj inyectable para todo lo que dependa del tiempo.
 2. **Aplicación:** puerto e implementación del servicio, devolviendo `Either`. Pruébalos con el repositorio en memoria.
 3. **Infraestructura:** esquema, mapper y repositorio con filtro por `gestorId`, y publicación de los eventos después de guardar.
-4. **Microservicio:** manejadores `@MessagePattern` y `@EventPattern`, con consumidores idempotentes.
-5. **Pasarela:** DTO, controlador (`Either` o error del microservicio → HTTP, `Location` en 201), OpenAPI y roles.
+4. **Eventos:** eventos de dominio despachados después de guardar, manejadores `@EventsHandler` en aplicación y, si sale del servicio, el evento de integración en `libs/contratos` publicado por `EventBusPort`. Consumidores idempotentes.
+5. **API:** DTO y controlador del microservicio (`Either` → HTTP, `Location` en 201), OpenAPI y roles; la ruta en el proxy de la pasarela si es un recurso nuevo.
 6. **Pruebas backend** con Supertest y la base de datos de pruebas, **`request/<contexto>.rest`** y `scripts/comprobar-api.sh`.
 
 ## 4. Verificar

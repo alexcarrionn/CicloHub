@@ -8,7 +8,7 @@ description: Crea la estructura de un nuevo microservicio o de un contexto del d
 ## 0. Comprobar el estado del repo
 
 - Si todavía **no es monorepo** (no hay `apps/`), no lo conviertas por tu cuenta. Avisa de que hace falta y pregunta. Convertirlo (`nest g app gateway` y uno por servicio) es una tarea propia que el equipo tiene que acordar, porque cambia la CI, el `Dockerfile` y `docker-compose.yml`.
-- Comprueba en `CLAUDE.md` que la partición de microservicios está decidida y en qué servicio va este contexto. Si no lo está, pregunta.
+- Comprueba en `.claude/rules/dominio-ciclohub.md` y `persistencia.md` en qué microservicio va este contexto. Si no lo está, pregunta.
 
 ## 1. Librerías compartidas (si no existen)
 
@@ -27,7 +27,9 @@ either.ts             repository.ts (abstract Repository<T>)
 
 `libs/contratos/src/<servicio>/`: constantes con los patrones de mensaje y de evento, y las interfaces de sus *payloads*.
 
-Las dependencias nuevas (`uuid`, cliente de Kafka…) se instalan **solo después de avisar**.
+`libs/shared` también tiene el puerto `EventBusPort` (ver `microservicios-eventos.md`), y el adaptador `KafkaEventBus` con `kafkajs` vive en infraestructura.
+
+Las dependencias nuevas (`uuid`, `kafkajs`, `@nestjs/cqrs`, `http-proxy-middleware`, `typeorm`…) se instalan **solo después de avisar**.
 
 ## 2. Microservicio nuevo (si hace falta)
 
@@ -35,9 +37,10 @@ Las dependencias nuevas (`uuid`, cliente de Kafka…) se instalan **solo despué
 npx nest g app <servicio>
 ```
 
-- `main.ts` con `NestFactory.createMicroservice` y el transporte configurado por variables de entorno.
-- Su propia base de datos (la que haya decidido el equipo) y su servicio en `docker-compose.yml`.
-- En la pasarela, el `ClientsModule.register` para comunicarse con él.
+- `main.ts` con `NestFactory.create` (app HTTP propia), su puerto en variable de entorno, `ValidationPipe` global y Swagger.
+- `CqrsModule` para el `EventBus` interno, y el `KafkaEventBus` registrado como implementación de `EventBusPort` (brokers en `KAFKA_BROKERS`), su topic `<servicio>.eventos` en el script de creación de topics y, si guarda y publica, su tabla `outbox`.
+- Su propia base de datos (la de la tabla de `persistencia.md`) y su servicio en `docker-compose.yml`, con datos de ejemplo.
+- En la pasarela, un *middleware* proxy con `http-proxy-middleware` para `/api/v1/<recurso>` (URL del servicio en variable de entorno).
 
 ## 3. Contexto dentro del servicio
 
@@ -47,12 +50,13 @@ npx nest g app <servicio>
 apps/<servicio>/src/<contexto>/
 ├─ dominio/          <agregado>.ts, <valor>.ts, eventos/, errores/, repositorio-<contexto>.ts (abstracta)
 ├─ aplicacion/       servicio-<contexto>.ts (puerto) y servicio-<contexto>.impl.ts
-├─ infraestructura/  esquema o entidad, mapper de persistencia, repositorio de la BD, repositorio en memoria y publicador de eventos
-├─ api/              <contexto>.handler.ts (@MessagePattern y @EventPattern)
+├─ infraestructura/  entidad o esquema, mapper de persistencia, repositorio de la BD, repositorio en memoria,
+│                    manejadores de eventos de integración (publican y consumen por EventBusPort)
+├─ api/              controlador REST, dto/ y mapper a DTO
 └─ <contexto>.module.ts
 ```
 
-En la pasarela: `apps/gateway/src/<contexto>/` con el controlador, `dto/` y el mapper a DTO.
+Los manejadores de eventos de dominio internos (`@EventsHandler`) van en `aplicacion/`.
 
 Enlaza los puertos en el módulo:
 

@@ -24,7 +24,7 @@ docs/
 
 - Los documentos se escriben en Markdown (`docs/<asignatura>/<tema>.md`). Las versiones finales en PDF o Word se guardan al lado si la asignatura las pide.
 - `docs/site/` lo genera TypeDoc y no se versiona.
-- Las decisiones de arquitectura importantes (partición de microservicios, bases de datos, CQRS/ES, OAuth2) se registran en `docs/dfs/decisiones/NNNN-<titulo>.md`: contexto, decisión, alternativas y consecuencias.
+- Las decisiones de arquitectura importantes (partición de microservicios, bases de datos, bus de eventos, CQRS, caché) se registran en `docs/dfs/decisiones/NNNN-<titulo>.md`: contexto, decisión, alternativas y consecuencias.
 
 ## Fechas
 
@@ -34,6 +34,34 @@ docs/
 | **8 ene 2027** | GAP, entregable 2 (estimación, gestión del equipo, riesgos, escalado y seguridad) |
 | **11 ene 2027** | DFS (entrega parcial de seguimiento), AD, CCPS y PC |
 | A partir del 11 ene | Entrevistas por asignatura, con preguntas individuales |
+
+## Qué pide cada asignatura en enero
+
+### DFS: backend
+
+- Monorepo de NestJS con hexagonal y DDD, modelo de dominio y de persistencia separados, errores con `Either`.
+- Al menos dos microservicios, pasarela de API y bus de eventos (ver `microservicios-eventos.md`).
+- La memoria lista los **eventos de dominio** y los **eventos de integración** de cada servicio, y explica las decisiones.
+
+### DFS: front de transportistas
+
+- App MVC con Handlebars, sesión, Tailwind con DaisyUI, Sass, Chart.js e informes PDF, con json-server (ver `frontend-transportistas.md`).
+
+### AD: memoria de arquitectura de datos (`docs/ad/`)
+
+Estructura que sigue la memoria:
+1. Patrones de acceso a los datos de cada microservicio.
+2. Diagrama conceptual (el E-R en notación de Chen está en Miro).
+3. Elección de cada base de datos y comparación con alternativas (tema 6).
+4. CQRS, si se aplica.
+5. Arquitectura de datos.
+6. Implementación en cada base de datos.
+7. Consistencia, replicación y particionamiento, y escalabilidad (tema 7).
+8. Consultas de ejemplo y su optimización.
+
+Además: **Docker con datos de ejemplo** de cada base de datos y los **ficheros de consultas** en GitHub.
+
+Peso en la nota: tipos de base de datos 35 %, consultas 25 %, documentación 15 %, plataformas de eventos 15 %, integridad, replicación y particionamiento 10 %.
 
 ## Evaluación y trabajo en grupo
 
