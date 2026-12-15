@@ -1,0 +1,37 @@
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { secretoToken, VARIABLE_SECRETO_TOKEN } from '@app/contratos';
+import { AutenticacionController } from './api/autenticacion.controller';
+import { ServicioAutenticacion } from './aplicacion/servicio-autenticacion';
+import { ServicioAutenticacionImpl } from './aplicacion/servicio-autenticacion-impl';
+import { CifradorContrasenas } from './dominio/cifrador-contrasenas';
+import { EmisorTokens } from './dominio/emisor-tokens';
+import { RepositorioUsuarios } from './dominio/repositorio-usuarios';
+import { CifradorContrasenasBcrypt } from './infraestructura/cifrador-contrasenas-bcrypt';
+import { EmisorTokensJwt } from './infraestructura/emisor-tokens-jwt';
+import { RepositorioUsuariosEnMemoria } from './infraestructura/repositorio-usuarios-en-memoria';
+
+/** Contexto de autenticación: usuarios e inicio de sesión. */
+@Module({
+  imports: [
+    // Si falta el secreto o es corto, el servicio no arranca.
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: secretoToken({
+          [VARIABLE_SECRETO_TOKEN]: config.get<string>(VARIABLE_SECRETO_TOKEN),
+        }),
+      }),
+    }),
+  ],
+  controllers: [AutenticacionController],
+  providers: [
+    { provide: ServicioAutenticacion, useClass: ServicioAutenticacionImpl },
+    { provide: CifradorContrasenas, useClass: CifradorContrasenasBcrypt },
+    { provide: EmisorTokens, useClass: EmisorTokensJwt },
+    // PROVISIONAL: se cambia por el de TypeORM cuando esté la base de datos.
+    { provide: RepositorioUsuarios, useClass: RepositorioUsuariosEnMemoria },
+  ],
+})
+export class AutenticacionModule {}

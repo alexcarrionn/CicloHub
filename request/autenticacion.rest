@@ -1,0 +1,28 @@
+# Inicio de sesión (E3-5). Se prueba directamente contra usuarios. Cuando esté
+# el proxy de la pasarela (E3-138), cambia baseUrl por
+# http://localhost:3000/api/v1
+@baseUrl = http://localhost:3001
+
+### Campos vacíos: 400 VALIDACION con los dos campos
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{ "email": "", "contrasena": "" }
+
+### Email con formato no válido: 400 VALIDACION con EMAIL_NO_VALIDO
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{ "email": "ana.ejemplo.es", "contrasena": "contrasena-de-prueba" }
+
+### Email no registrado: 401 CREDENCIALES_NO_VALIDAS
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{ "email": "nadie@ejemplo.es", "contrasena": "contrasena-de-prueba" }
+
+### Campo no previsto: 400 VALIDACION con CAMPO_NO_PERMITIDO
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{ "email": "ana@ejemplo.es", "contrasena": "contrasena-de-prueba", "rol": "ADMIN" }
