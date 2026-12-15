@@ -29,4 +29,18 @@ describe('RepositorioCodigosActivacionEnMemoria', () => {
     expect(await repositorio.findByCodigo(codigo('K7MX2QPA'))).toBe(guardado);
     expect(await repositorio.findByCodigo(codigo('BBBBBBBB'))).toBeNull();
   });
+
+  it('busca por id solo entre los códigos del gestor', async () => {
+    const id = guardado.id.value;
+
+    expect(await repositorio.findByIdDeGestor(id, guardado.gestorId)).toBe(
+      guardado,
+    );
+    expect(
+      await repositorio.findByIdDeGestor(
+        id,
+        '9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f',
+      ),
+    ).toBeNull();
+  });
 });

@@ -1,5 +1,10 @@
-import { randomUUID } from 'node:crypto';
-import { Either, left, right } from './provisional';
+import {
+  AggregateRoot,
+  Either,
+  left,
+  right,
+  UniqueEntityID,
+} from '@app/shared';
 import { Codigo } from './codigo';
 import { CodigoActivacionCaducadoError } from './errores/codigo-activacion-caducado.error';
 import { CodigoActivacionYaUsadoError } from './errores/codigo-activacion-ya-usado.error';
@@ -33,17 +38,11 @@ export interface NuevoCodigoActivacion {
  * El estado no se guarda como CADUCADO: se calcula con la fecha actual, para
  * que un código caduque a su hora sin que haga falta un proceso que lo
  * actualice.
- *
- * PROVISIONAL: cuando estén en `main` las clases base de `@app/shared`
- * (E3-137), pasará a extender `AggregateRoot` y el id será un
- * `UniqueEntityID`.
  */
-export class CodigoActivacion {
-  private constructor(
-    private readonly props: CodigoActivacionProps,
-    /** UUID del código. Al reconstruirlo se pasa el que tenía guardado. */
-    readonly id: string = randomUUID(),
-  ) {}
+export class CodigoActivacion extends AggregateRoot<CodigoActivacionProps> {
+  private constructor(props: CodigoActivacionProps, id?: UniqueEntityID) {
+    super(props, id);
+  }
 
   /** Genera un código nuevo que vale `DIAS_VIGENCIA_CODIGO` días. */
   static create({
@@ -60,10 +59,10 @@ export class CodigoActivacion {
     });
   }
 
-  /** Reconstruye un código guardado. */
+  /** Reconstruye un código guardado, con el identificador que ya tenía. */
   static reconstruir(
     props: CodigoActivacionProps,
-    id: string,
+    id: UniqueEntityID,
   ): CodigoActivacion {
     return new CodigoActivacion(props, id);
   }

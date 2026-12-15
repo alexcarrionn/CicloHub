@@ -1,4 +1,4 @@
-import { UnexpectedError } from '../dominio/provisional';
+import { UnexpectedError } from '@app/shared';
 import { Codigo } from '../dominio/codigo';
 import { CodigoActivacion } from '../dominio/codigo-activacion';
 import { CodigoActivacionNoGeneradoError } from '../dominio/errores/codigo-activacion-no-generado.error';
@@ -67,7 +67,7 @@ describe('ServicioCodigosActivacionImpl.generar', () => {
     expect(generado.gestorId).toBe(GESTOR_ID);
     expect(generado.emitidoEn).toEqual(AHORA);
     expect(generado.caducaEn).toEqual(new Date('2026-12-21T10:00:00.000Z'));
-    expect(await repositorio.findById(generado.id)).toBe(generado);
+    expect(await repositorio.findById(generado.id.value)).toBe(generado);
   });
 
   // Caja blanca: bucle de reintentos (0 choques, 1 choque, n-1 y n choques).
@@ -118,7 +118,7 @@ describe('ServicioCodigosActivacionImpl.generar', () => {
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(CodigoActivacionNoGeneradoError);
       expect(generador.llamadas).toBe(INTENTOS_GENERAR_CODIGO);
-      expect(repositorio.todos()).toHaveLength(1);
+      expect(repositorio.todas()).toHaveLength(1);
     });
   });
 

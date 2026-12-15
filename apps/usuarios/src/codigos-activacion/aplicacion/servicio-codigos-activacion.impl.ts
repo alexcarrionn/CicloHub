@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Either, left, right, UnexpectedError } from '../dominio/provisional';
+import { Either, left, right, UnexpectedError } from '@app/shared';
 import { CodigoActivacion } from '../dominio/codigo-activacion';
 import { CodigoActivacionNoGeneradoError } from '../dominio/errores/codigo-activacion-no-generado.error';
 import { GeneradorCodigo } from '../dominio/generador-codigo';

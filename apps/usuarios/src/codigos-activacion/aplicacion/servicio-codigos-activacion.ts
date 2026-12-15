@@ -1,4 +1,4 @@
-import { Either, UnexpectedError } from '../dominio/provisional';
+import { Either, UnexpectedError } from '@app/shared';
 import { CodigoActivacion } from '../dominio/codigo-activacion';
 import { CodigoActivacionNoGeneradoError } from '../dominio/errores/codigo-activacion-no-generado.error';
 

@@ -1,4 +1,4 @@
-import { DomainError } from '../provisional';
+import { DomainError } from '@app/shared';
 
 /** El código ha superado su fecha de caducidad y ya no se puede usar. */
 export class CodigoActivacionCaducadoError implements DomainError {

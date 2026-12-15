@@ -1,4 +1,4 @@
-import { DomainError } from '../provisional';
+import { DomainError } from '@app/shared';
 
 /** El texto no tiene el formato de un código de activación. */
 export class CodigoActivacionMalFormadoError implements DomainError {

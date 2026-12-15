@@ -1,4 +1,4 @@
-import { DomainError } from '../provisional';
+import { DomainError } from '@app/shared';
 
 /** El código ya se usó para dar de alta a un usuario. */
 export class CodigoActivacionYaUsadoError implements DomainError {

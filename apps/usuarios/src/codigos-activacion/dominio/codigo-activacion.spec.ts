@@ -38,7 +38,7 @@ describe('CodigoActivacion', () => {
     });
 
     it('cada código tiene su propio identificador', () => {
-      expect(nuevoCodigo().id).not.toBe(nuevoCodigo().id);
+      expect(nuevoCodigo().id.equals(nuevoCodigo().id)).toBe(false);
     });
   });
 

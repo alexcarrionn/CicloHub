@@ -1,4 +1,4 @@
-import { DomainError } from '../provisional';
+import { DomainError } from '@app/shared';
 
 /**
  * No se ha encontrado un código libre tras varios intentos. Con 32^8 códigos

@@ -1,4 +1,4 @@
-import { Either, left, right } from './provisional';
+import { Either, left, right, ValueObject } from '@app/shared';
 import { CodigoActivacionMalFormadoError } from './errores/codigo-activacion-mal-formado.error';
 
 /**
@@ -16,13 +16,13 @@ const FORMATO_CODIGO = new RegExp(`^[${ALFABETO_CODIGO}]{${LONGITUD_CODIGO}}$`);
  * Texto de un código de activación, por ejemplo `K7MX2QPA`. Es un valor:
  * inmutable y dos códigos son iguales si tienen el mismo texto.
  */
-export class Codigo {
-  private constructor(readonly valor: string) {
-    Object.freeze(this);
+export class Codigo extends ValueObject<{ valor: string }> {
+  private constructor(valor: string) {
+    super({ valor });
   }
 
-  equals(otro?: Codigo): boolean {
-    return otro !== undefined && otro.valor === this.valor;
+  get valor(): string {
+    return this.props.valor;
   }
 
   static create(
