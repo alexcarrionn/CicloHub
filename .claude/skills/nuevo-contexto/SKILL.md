@@ -16,6 +16,7 @@ description: Crea la estructura de un nuevo microservicio o de un contexto del d
 npx nest g library shared
 npx nest g library contratos
 npx nest g library kafka
+npx nest g library persistencia
 ```
 
 `libs/shared/src/dominio/`, un fichero por clase y con sus pruebas unitarias:
@@ -29,7 +30,7 @@ repositorio-en-memoria.ts (doble para las pruebas de aplicación)
 
 `libs/contratos/src/eventos/`: topics, nombres de los eventos de integración y el sobre `EventoIntegracion`. Las interfaces de los *payloads* de cada evento van junto a ellos.
 
-`libs/shared` también tiene el puerto `EventBusPort` (ver `microservicios-eventos.md`). El adaptador `KafkaEventBus` con `kafkajs` está en `libs/kafka`: un microservicio nuevo solo importa `KafkaModule.forRoot(SERVICIOS.<SERVICIO>)` en su `AppModule`.
+`libs/shared` también tiene el puerto `EventBusPort` (ver `microservicios-eventos.md`). El adaptador `KafkaEventBus` con `kafkajs` está en `libs/kafka`: un microservicio nuevo solo importa `KafkaModule.forRoot(SERVICIOS.<SERVICIO>)` en su `AppModule`. Si usa PostgreSQL, importa también `PersistenciaModule.forRoot(MIGRACIONES)` de `libs/persistencia` y crea `src/persistencia/` con `data-source.ts` y `migraciones/` como en `usuarios` (ver `persistencia.md`).
 
 Las dependencias nuevas (`uuid`, `kafkajs`, `@nestjs/cqrs`, `http-proxy-middleware`, `typeorm`…) se instalan **solo después de avisar**.
 

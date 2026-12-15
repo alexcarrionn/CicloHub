@@ -29,7 +29,8 @@ Fuentes: enunciado (sección 3.2 de DFS), enunciado del proyecto backend de DFS 
   - `libs/shared`: patrones DDD (`Entity`, `ValueObject`, `AggregateRoot`, `DomainEvent`, `Either`, `Repository`) y el puerto `EventBusPort`.
   - `libs/contratos`: topics, nombres de los eventos de integración, el sobre común `EventoIntegracion` y los *payloads* de cada evento.
   - `libs/kafka`: el adaptador `KafkaEventBus` y `KafkaModule`. Va aparte para que `libs/shared` siga siendo TypeScript puro, sin Nest ni kafkajs.
-- Un microservicio **no importa código de otro microservicio**. Solo comparten `libs/shared`, `libs/contratos` y `libs/kafka`.
+  - `libs/persistencia`: `PersistenciaModule` (conexión con PostgreSQL y migraciones con TypeORM) para usuarios, estaciones-bici y prestamos. Ver `persistencia.md`.
+- Un microservicio **no importa código de otro microservicio**. Solo comparten `libs/shared`, `libs/contratos`, `libs/kafka` y `libs/persistencia`.
 - **Cada microservicio tiene su propia base de datos.** Nadie lee la base de datos de otro.
 
 ## Pasarela (`apps/gateway`): proxy inverso

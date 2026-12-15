@@ -59,7 +59,8 @@ apps/
 libs/
 ├─ shared/           # @app/shared: patrones DDD (Entity, ValueObject, AggregateRoot, Either, Repository) y EventBusPort
 ├─ contratos/        # @app/contratos: servicios, puertos y URL, ruta de salud, topics y eventos de integración
-└─ kafka/            # @app/kafka: KafkaEventBus (kafkajs) y KafkaModule.forRoot(servicio)
+├─ kafka/            # @app/kafka: KafkaEventBus (kafkajs) y KafkaModule.forRoot(servicio)
+└─ persistencia/     # @app/persistencia: PersistenciaModule.forRoot(migraciones), PostgreSQL con TypeORM
 request/             # ficheros .rest para probar los endpoints a mano
 docs/                # entregables e informes por asignatura (docs/gap, docs/ad…)
 ```
@@ -71,6 +72,7 @@ docs/                # entregables e informes por asignatura (docs/gap, docs/ad�
 ```bash
 npm ci
 npm run start:dev [-- app] # desarrollo; sin app arranca gateway (ej.: npm run start:dev -- prestamos)
+                          # usuarios, estaciones-bici y prestamos necesitan DATABASE_URL (su PostgreSQL)
 npm run lint              # ESLint (sin --fix, igual que la CI)
 npm run format:check      # Prettier (igual que la CI)
 npm test                  # unitarias (Jest)
@@ -78,6 +80,8 @@ npm run test:coverage
 npm run test:e2e          # pruebas de API con Supertest
 npm run test:api          # prueba de humo contra la API arrancada
 npm run build             # compila todas las apps (nest build --all)
+npm run migration:generate:<servicio> -- apps/<servicio>/src/persistencia/migraciones/<Nombre>  # usuarios, estaciones-bici o prestamos
+npm run migration:run:<servicio>   # aplica las migraciones pendientes
 docker compose up --build # pasarela + 4 microservicios
 ```
 
