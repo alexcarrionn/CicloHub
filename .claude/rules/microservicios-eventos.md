@@ -26,9 +26,10 @@ Fuentes: enunciado (sección 3.2 de DFS), enunciado del proyecto backend de DFS 
 ## Monorepo
 
 - Una app de Nest por servicio (`npx nest g app <nombre>`) y librerías compartidas:
-  - `libs/shared`: patrones DDD (`Entity`, `ValueObject`, `AggregateRoot`, `DomainEvent`, `Either`) y el puerto `EventBusPort`.
-  - `libs/contratos`: nombres de los eventos de integración y sus *payloads*.
-- Un microservicio **no importa código de otro microservicio**. Solo comparten `libs/shared` y `libs/contratos`.
+  - `libs/shared`: patrones DDD (`Entity`, `ValueObject`, `AggregateRoot`, `DomainEvent`, `Either`, `Repository`) y el puerto `EventBusPort`.
+  - `libs/contratos`: topics, nombres de los eventos de integración, el sobre común `EventoIntegracion` y los *payloads* de cada evento.
+  - `libs/kafka`: el adaptador `KafkaEventBus` y `KafkaModule`. Va aparte para que `libs/shared` siga siendo TypeScript puro, sin Nest ni kafkajs.
+- Un microservicio **no importa código de otro microservicio**. Solo comparten `libs/shared`, `libs/contratos` y `libs/kafka`.
 - **Cada microservicio tiene su propia base de datos.** Nadie lee la base de datos de otro.
 
 ## Pasarela (`apps/gateway`): proxy inverso
@@ -85,15 +86,18 @@ El dominio no se acopla al transporte:
     abstract subscribe(eventName: string, handler: (payload: unknown) => Promise<void>, consumerName: string): Promise<void>;
   }
   ```
-- El adaptador `KafkaEventBus` usa **`kafkajs`** directamente (no `Transport.KAFKA` ni `ClientKafka` de Nest, para no atar los servicios al framework):
-  - Conexión del productor y del consumidor en `onModuleInit` y desconexión en `onModuleDestroy`. Los brokers salen de `KAFKA_BROKERS` (lista separada por comas) y el `clientId` del nombre del servicio.
+- El adaptador `KafkaEventBus` (`libs/kafka`) usa **`kafkajs`** directamente (no `Transport.KAFKA` ni `ClientKafka` de Nest, para no atar los servicios al framework):
+  - Cada servicio importa una vez `KafkaModule.forRoot(SERVICIOS.<SERVICIO>)` en su `AppModule`. Es global: cualquier módulo inyecta `EventBusPort` sin volver a importarlo.
+  - **Las suscripciones se hacen en `onModuleInit`.** El consumidor empieza a leer en `onApplicationBootstrap` y kafkajs no admite suscripciones nuevas con el consumidor en marcha: una suscripción posterior se rechaza.
+  - El productor se conecta en `onModuleInit` y todo se desconecta en `onModuleDestroy`. Los brokers salen de `KAFKA_BROKERS` (lista separada por comas) y el `clientId` del nombre del servicio.
   - **Un topic por servicio que publica:** `usuarios.eventos`, `estaciones-bici.eventos`, `prestamos.eventos` e `incidencias.eventos` (constantes en `libs/contratos`). El **nombre del evento va en la cabecera** `tipo`, y el consumidor descarta los tipos que no le interesan.
   - **Clave del mensaje = id del agregado** (`bicicletaId`, `alquilerId`, `gestorId`). Kafka solo ordena dentro de una partición, y la clave garantiza el orden de los eventos de un mismo agregado.
   - Productor con **`acks: -1` (all)** e **idempotente** (`idempotent: true`). `publish` espera a la confirmación del broker.
   - **Un grupo de consumidores por servicio** (`groupId` = `consumerName`, por ejemplo `prestamos`). Varias réplicas del mismo servicio se reparten las particiones; servicios distintos leen el mismo topic por separado, cada uno con su offset.
   - El offset se confirma **después de procesar** (*at-least-once*): `autoCommit: false` y `commitOffsets` cuando el manejador termina bien.
-  - Si un mensaje falla tras N reintentos (constante), se publica en **`<topic>.dlq`** con el error y se confirma su offset, para no bloquear la partición. No se reintenta sin fin.
-- Los nombres de eventos y topics son **constantes en `libs/contratos`**, nunca cadenas sueltas. Los *payloads* son objetos planos y serializables (JSON), con un `id` de evento, la fecha y una versión. No se envían agregados.
+  - Si un mensaje falla tras `INTENTOS_MAXIMOS` (3) intentos, o no es JSON, se publica en **`<topic>.dlq`** con el error en la cabecera `error` y se confirma su offset, para no bloquear la partición. No se reintenta sin fin. Si tampoco se puede escribir en la DLQ, no se confirma y Kafka lo vuelve a entregar.
+  - El productor **no crea topics** (`allowAutoTopicCreation: false`): los crea el script de despliegue.
+- Los nombres de eventos y topics son **constantes en `libs/contratos`**, nunca cadenas sueltas. Los *payloads* son objetos planos y serializables (JSON) dentro del sobre `EventoIntegracion` (`idEvento`, `tipo`, `ocurridoEn`, `version`, `datos`), que se crea con `crearEventoIntegracion()`. No se envían agregados. La interfaz de los `datos` de cada evento la añade a `libs/contratos` quien lo publica por primera vez.
 - Los consumidores son **idempotentes**: guardan los ids de evento ya procesados y no aplican dos veces el mismo. Con *at-least-once* es obligatorio.
 - Cuando un servicio necesita datos de otro, mantiene una **copia local mínima** alimentada por eventos. Por ejemplo, `prestamos` guarda una copia de las bicis que se pueden alquilar y de los límites de cada gestor. Como Kafka conserva el log, la copia se puede reconstruir leyendo el topic desde el principio.
 - **Patrón Outbox:** un servicio que guarda en su base de datos y después publica no puede perder el evento si se cae entre las dos cosas. El evento se guarda en una tabla o colección `outbox` **en la misma transacción** que el cambio, y un publicador lo envía a Kafka y lo marca como enviado.
