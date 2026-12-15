@@ -56,7 +56,7 @@ Cambiar de base de datos o añadir otra es una decisión del equipo: pregunta an
   npm run migration:revert:usuarios   # deshace la última
   ```
 - **La migración nueva se importa y se añade al final de `MIGRACIONES`** (`migraciones/index.ts`). Las apps se compilan con webpack en un único `main.js` y dentro del contenedor no hay carpeta que buscar: con un patrón de ficheros no se aplicaría ninguna y no daría error. La prueba `migraciones/migraciones.spec.ts` falla si hay un fichero de migración que no está en la lista.
-- Al arrancar, la app aplica las migraciones pendientes (`migrationsRun: true`). Las entidades las registra cada contexto con `TypeOrmModule.forFeature` (`autoLoadEntities`).
+- Al arrancar, la app aplica las migraciones pendientes (`migrationsRun: true`). Se hace así porque cada servicio tiene una sola instancia. TypeORM no bloquea la tabla de migraciones, así que si un servicio llega a tener varias réplicas hay que sacarlas a un paso aparte del despliegue, antes de arrancar la app. Las entidades las registra cada contexto con `TypeOrmModule.forFeature` (`autoLoadEntities`).
 - Revisa siempre el SQL generado antes de subirlo. Una migración ya fusionada en `main` no se edita: se corrige con otra nueva.
 
 ## MongoDB con Mongoose
