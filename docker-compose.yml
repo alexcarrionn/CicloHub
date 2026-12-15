@@ -32,6 +32,9 @@ services:
   usuarios:
     <<: *microservicio
     build: { context: ., args: { APP: usuarios } }
+    environment:
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el fichero .env}
 
   estaciones-bici:
     <<: *microservicio
