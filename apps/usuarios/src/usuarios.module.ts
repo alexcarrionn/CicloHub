@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CodigosActivacionModule } from './codigos-activacion/codigos-activacion.module';
 import { SaludController } from './salud.controller';
 
 /**
@@ -6,6 +7,7 @@ import { SaludController } from './salud.controller';
  * módulo propio en `src/<contexto>/` (ver la skill `nuevo-contexto`).
  */
 @Module({
+  imports: [CodigosActivacionModule],
   controllers: [SaludController],
 })
 export class UsuariosModule {}
