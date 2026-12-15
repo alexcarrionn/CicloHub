@@ -64,7 +64,7 @@ request/             # ficheros .rest para probar los endpoints a mano
 docs/                # entregables e informes por asignatura (docs/gap, docs/ad…)
 ```
 
-> **Estado actual:** los 4 microservicios son apps HTTP en los puertos 3001–3004, y la pasarela escucha en el 3000 con `/salud` y `/salud/servicios`. Cada app publica su OpenAPI en `/api` (Swagger UI) y `/api-json`. El bus de eventos está en las librerías (E3-137), pero todavía no hay Kafka en el `docker-compose.yml` ni script de topics (E3-139), ni proxy inverso (E3-138).
+> **Estado actual:** los 4 microservicios son apps HTTP en los puertos 3001–3004, y la pasarela escucha en el 3000 con `/salud` y `/salud/servicios`. Cada app publica su OpenAPI en `/api` (Swagger UI) y `/api-json`. El bus de eventos está en las librerías (E3-137), pero todavía no hay Kafka en el `docker-compose.yml` ni script de topics (E3-139). La pasarela comprueba el JWT y reenvía `/api/v1/sesiones` a `usuarios` (E3-138); cada historia añade las rutas de sus recursos.
 
 ## Comandos
 

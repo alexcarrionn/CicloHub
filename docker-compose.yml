@@ -19,6 +19,7 @@ services:
     ports: ['3000:3000']
     environment:
       PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el fichero .env}
       USUARIOS_URL: http://usuarios:3000
       ESTACIONES_BICI_URL: http://estaciones-bici:3000
       PRESTAMOS_URL: http://prestamos:3000
