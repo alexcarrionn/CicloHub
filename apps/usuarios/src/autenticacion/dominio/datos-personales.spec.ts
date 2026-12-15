@@ -1,0 +1,59 @@
+import { DATOS_VALIDOS } from '../../../test/datos-personales-de-prueba';
+import { DatosPersonales } from './datos-personales';
+import { DatoPersonalNoValidoError } from './errores/dato-personal-no-valido.error';
+
+describe('DatosPersonales', () => {
+  // Caja negra: particiones válidas, con los valores límite del teléfono.
+  it.each([
+    ['todos los datos correctos', {}],
+    ['un nombre con apóstrofe', { nombre: "N'Golo" }],
+    ['un teléfono de 9 cifras', { telefono: '6'.repeat(9) }],
+    ['un teléfono de 15 cifras', { telefono: '6'.repeat(15) }],
+    ['un teléfono con prefijo', { telefono: '+34600000000' }],
+    ['un 29 de febrero de año bisiesto', { fechaNacimiento: '2000-02-29' }],
+  ])('acepta %s', (_caso, cambios) => {
+    const datos = { ...DATOS_VALIDOS, ...cambios };
+
+    const resultado = DatosPersonales.create(datos);
+
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toMatchObject(datos);
+  });
+
+  // Caja negra: particiones no válidas y valores justo fuera del límite.
+  it.each([
+    ['nombre', 'vacío', ''],
+    ['nombre', 'con solo espacios', '   '],
+    ['apellidos', 'vacío', ''],
+    ['apellidos', 'con solo espacios', '   '],
+    ['telefono', 'vacío', ''],
+    ['telefono', 'de 8 cifras', '6'.repeat(8)],
+    ['telefono', 'de 16 cifras', '6'.repeat(16)],
+    ['telefono', 'con letras', '60000000a'],
+    ['fechaNacimiento', 'vacío', ''],
+    ['fechaNacimiento', 'con otro formato', '29/02/2000'],
+    ['fechaNacimiento', 'con hora', '2000-02-29T10:00:00Z'],
+    ['fechaNacimiento', 'con un mes que no existe', '2000-13-01'],
+    ['fechaNacimiento', 'con un día que no existe', '2001-02-29'],
+  ])('rechaza el campo %s %s', (campo, _caso, valor) => {
+    const resultado = DatosPersonales.create({
+      ...DATOS_VALIDOS,
+      [campo]: valor,
+    });
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(DatoPersonalNoValidoError);
+    expect(resultado.value).toMatchObject({ campo });
+  });
+
+  it('quita los espacios sobrantes', () => {
+    const resultado = DatosPersonales.create({
+      ...DATOS_VALIDOS,
+      nombre: ' Ana ',
+      apellidos: ' García López ',
+      telefono: '600 000 000',
+    });
+
+    expect(resultado.value).toMatchObject(DATOS_VALIDOS);
+  });
+});
