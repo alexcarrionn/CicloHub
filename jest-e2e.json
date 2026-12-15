@@ -10,6 +10,7 @@
   "moduleNameMapper": {
     "^@app/contratos(|/.*)$": "<rootDir>/libs/contratos/src/$1",
     "^@app/kafka(|/.*)$": "<rootDir>/libs/kafka/src/$1",
+    "^@app/persistencia(|/.*)$": "<rootDir>/libs/persistencia/src/$1",
     "^@app/shared(|/.*)$": "<rootDir>/libs/shared/src/$1"
   }
 }

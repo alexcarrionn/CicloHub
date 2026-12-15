@@ -34,6 +34,15 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./jest-e2e.json",
     "test:api": "sh scripts/comprobar-api.sh",
+    "migration:generate:usuarios": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:generate -d apps/usuarios/src/persistencia/data-source.ts",
+    "migration:run:usuarios": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:run -d apps/usuarios/src/persistencia/data-source.ts",
+    "migration:revert:usuarios": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:revert -d apps/usuarios/src/persistencia/data-source.ts",
+    "migration:generate:estaciones-bici": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:generate -d apps/estaciones-bici/src/persistencia/data-source.ts",
+    "migration:run:estaciones-bici": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:run -d apps/estaciones-bici/src/persistencia/data-source.ts",
+    "migration:revert:estaciones-bici": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:revert -d apps/estaciones-bici/src/persistencia/data-source.ts",
+    "migration:generate:prestamos": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:generate -d apps/prestamos/src/persistencia/data-source.ts",
+    "migration:run:prestamos": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:run -d apps/prestamos/src/persistencia/data-source.ts",
+    "migration:revert:prestamos": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:revert -d apps/prestamos/src/persistencia/data-source.ts",
     "docs": "typedoc"
   },
   "dependencies": {
@@ -41,10 +50,13 @@
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.4.8",
+    "@nestjs/typeorm": "^11.0.3",
     "kafkajs": "^2.2.4",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "shallow-equal-object": "^1.1.1",
+    "typeorm": "^1.1.4",
     "uuid": "^11.1.1"
   },
   "devDependencies": {
@@ -99,6 +111,7 @@
     "moduleNameMapper": {
       "^@app/contratos(|/.*)$": "<rootDir>/libs/contratos/src/$1",
       "^@app/kafka(|/.*)$": "<rootDir>/libs/kafka/src/$1",
+      "^@app/persistencia(|/.*)$": "<rootDir>/libs/persistencia/src/$1",
       "^@app/shared(|/.*)$": "<rootDir>/libs/shared/src/$1"
     }
   }
