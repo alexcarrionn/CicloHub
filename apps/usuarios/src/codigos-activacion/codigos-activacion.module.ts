@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { SeguridadModule } from '@app/contratos';
+import { CodigosActivacionController } from './api/codigos-activacion.controller';
 import { ServicioCodigosActivacion } from './aplicacion/servicio-codigos-activacion';
 import { ServicioCodigosActivacionImpl } from './aplicacion/servicio-codigos-activacion.impl';
 import { GeneradorCodigo } from './dominio/generador-codigo';
@@ -10,10 +12,11 @@ import { RepositorioCodigosActivacionEnMemoria } from './infraestructura/reposit
 
 /**
  * Códigos de activación (E3-22). De momento con el repositorio en memoria; el
- * de TypeORM y el controlador llegan cuando estén PostgreSQL (E3-139) y el
- * JWT (E3-5).
+ * de TypeORM llega cuando esté PostgreSQL (E3-139).
  */
 @Module({
+  imports: [SeguridadModule],
+  controllers: [CodigosActivacionController],
   providers: [
     {
       provide: RepositorioCodigosActivacion,
