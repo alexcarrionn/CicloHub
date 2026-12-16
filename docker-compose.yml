@@ -211,11 +211,16 @@ services:
   # ---- KurrentDB: almacén de eventos de incidencias ----
   # Interfaz web en http://localhost:2113
   kurrentdb:
-    image: docker.kurrent.io/kurrent-latest/kurrentdb:latest
+    image: docker.kurrent.io/kurrent-latest/kurrentdb:26.2.3
     restart: unless-stopped
     command:
       ['--insecure', '--run-projections=All', '--enable-atom-pub-over-http']
     ports: ['127.0.0.1:2113:2113']
+    healthcheck:
+      test: ['CMD-SHELL', 'curl --fail http://localhost:2113/health/live']
+      interval: 5s
+      timeout: 5s
+      retries: 24
     volumes:
       - kurrentdb-data:/var/lib/kurrentdb
 
