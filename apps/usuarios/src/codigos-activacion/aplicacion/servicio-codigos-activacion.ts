@@ -1,6 +1,17 @@
 import { Either, UnexpectedError } from '@app/shared';
 import { CodigoActivacion } from '../dominio/codigo-activacion';
+import { CodigoActivacionNoEncontradoError } from '../dominio/errores/codigo-activacion-no-encontrado.error';
 import { CodigoActivacionNoGeneradoError } from '../dominio/errores/codigo-activacion-no-generado.error';
+import { EstadoCodigoActivacion } from '../dominio/estado-codigo-activacion';
+
+/**
+ * Un código junto con su estado en el momento de la consulta. El estado no se
+ * guarda: se calcula con el reloj del servicio.
+ */
+export interface CodigoActivacionConEstado {
+  codigoActivacion: CodigoActivacion;
+  estado: EstadoCodigoActivacion;
+}
 
 /** Puerto del servicio de códigos de activación. */
 export abstract class ServicioCodigosActivacion {
@@ -12,6 +23,23 @@ export abstract class ServicioCodigosActivacion {
   abstract generar(
     gestorId: string,
   ): Promise<
-    Either<CodigoActivacionNoGeneradoError | UnexpectedError, CodigoActivacion>
+    Either<
+      CodigoActivacionNoGeneradoError | UnexpectedError,
+      CodigoActivacionConEstado
+    >
+  >;
+
+  /**
+   * Consulta un código del gestor. Si es de otro gestor, responde igual que si
+   * no existiera.
+   */
+  abstract consultar(
+    id: string,
+    gestorId: string,
+  ): Promise<
+    Either<
+      CodigoActivacionNoEncontradoError | UnexpectedError,
+      CodigoActivacionConEstado
+    >
   >;
 }

@@ -5,6 +5,9 @@ import { CodigoActivacionNoGeneradoError } from '../dominio/errores/codigo-activ
 import { GeneradorCodigo } from '../dominio/generador-codigo';
 import { Reloj } from '../dominio/reloj';
 import { RepositorioCodigosActivacionEnMemoria } from '../infraestructura/repositorio-codigos-activacion-en-memoria';
+import { EstadoCodigoActivacion } from '../dominio/estado-codigo-activacion';
+import { CodigoActivacionNoEncontradoError } from '../dominio/errores/codigo-activacion-no-encontrado.error';
+import { CodigoActivacionConEstado } from './servicio-codigos-activacion';
 import {
   INTENTOS_GENERAR_CODIGO,
   ServicioCodigosActivacionImpl,
@@ -62,7 +65,9 @@ describe('ServicioCodigosActivacionImpl.generar', () => {
     const resultado = await servicio(generador).generar(GESTOR_ID);
 
     expect(resultado.isRight()).toBe(true);
-    const generado = resultado.value as CodigoActivacion;
+    const { codigoActivacion: generado, estado } =
+      resultado.value as CodigoActivacionConEstado;
+    expect(estado).toBe(EstadoCodigoActivacion.EMITIDO);
     expect(generado.codigo.valor).toBe('K7MX2QPA');
     expect(generado.gestorId).toBe(GESTOR_ID);
     expect(generado.emitidoEn).toEqual(AHORA);
@@ -90,9 +95,10 @@ describe('ServicioCodigosActivacionImpl.generar', () => {
       const resultado = await servicio(generador).generar(GESTOR_ID);
 
       expect(generador.llamadas).toBe(2);
-      expect((resultado.value as CodigoActivacion).codigo.valor).toBe(
-        'BBBBBBBB',
-      );
+      expect(
+        (resultado.value as CodigoActivacionConEstado).codigoActivacion.codigo
+          .valor,
+      ).toBe('BBBBBBBB');
     });
 
     it(`con ${INTENTOS_GENERAR_CODIGO - 1} choques: lo consigue en el último intento`, async () => {
@@ -132,5 +138,63 @@ describe('ServicioCodigosActivacionImpl.generar', () => {
 
     expect(resultado.isLeft()).toBe(true);
     expect(resultado.value).toBeInstanceOf(UnexpectedError);
+  });
+
+  describe('consultar', () => {
+    const OTRO_GESTOR_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+    let guardado: CodigoActivacion;
+
+    beforeEach(async () => {
+      guardado = CodigoActivacion.create({
+        codigo: codigo('K7MX2QPA'),
+        gestorId: GESTOR_ID,
+        ahora: AHORA,
+      });
+      await repositorio.save(guardado);
+    });
+
+    it('devuelve un código del gestor con su estado actual', async () => {
+      const resultado = await servicio(new GeneradorFijo([])).consultar(
+        guardado.id.value,
+        GESTOR_ID,
+      );
+
+      expect(resultado.isRight()).toBe(true);
+      expect(resultado.value).toEqual({
+        codigoActivacion: guardado,
+        estado: EstadoCodigoActivacion.EMITIDO,
+      });
+    });
+
+    it('no encuentra el código de otro gestor (no revela que existe)', async () => {
+      const resultado = await servicio(new GeneradorFijo([])).consultar(
+        guardado.id.value,
+        OTRO_GESTOR_ID,
+      );
+
+      expect(resultado.value).toBeInstanceOf(CodigoActivacionNoEncontradoError);
+    });
+
+    it('no encuentra un id que no existe', async () => {
+      const resultado = await servicio(new GeneradorFijo([])).consultar(
+        '0b9a2b5e-3c55-4c9f-8a43-2f3e0d7b6c11',
+        GESTOR_ID,
+      );
+
+      expect(resultado.value).toBeInstanceOf(CodigoActivacionNoEncontradoError);
+    });
+
+    it('si falla la base de datos devuelve un UnexpectedError', async () => {
+      jest
+        .spyOn(repositorio, 'findByIdDeGestor')
+        .mockRejectedValue(new Error('conexión perdida'));
+
+      const resultado = await servicio(new GeneradorFijo([])).consultar(
+        guardado.id.value,
+        GESTOR_ID,
+      );
+
+      expect(resultado.value).toBeInstanceOf(UnexpectedError);
+    });
   });
 });
