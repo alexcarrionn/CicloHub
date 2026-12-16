@@ -23,7 +23,7 @@ npm run start:dev               # arranca la pasarela (gateway) con recarga auto
 npm run start:dev -- prestamos  # arranca otra app del monorepo
 ```
 
-`usuarios` firma los tokens con `JWT_SECRET` y la pasarela los comprueba con el mismo valor: ninguno de los dos arranca sin él. Copia `.development.env.example` a `.development.env` y pon un valor de al menos 32 bytes; el propio fichero explica cómo generarlo. Para `docker compose`, pon la misma variable en un fichero `.env`. Ninguno de los dos se sube al repo.
+`usuarios` firma los tokens con `JWT_SECRET`, y la pasarela y `estaciones-bici` los comprueban con el mismo valor: ninguno de los tres arranca sin él. Copia `.development.env.example` a `.development.env` y pon un valor de al menos 32 bytes; el propio fichero explica cómo generarlo. Para `docker compose`, pon la misma variable en un fichero `.env`. Ninguno de los dos se sube al repo.
 
 Cada app escucha HTTP en su propio puerto: la pasarela en `http://localhost:3000` y los microservicios en 3001 (usuarios), 3002 (estaciones-bici), 3003 (prestamos) y 3004 (incidencias), así que puedes arrancar varias a la vez en terminales distintas. Comprueba que responde:
 

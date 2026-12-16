@@ -5,6 +5,9 @@ import { IsNotEmpty, IsNumber, IsString } from 'class-validator';
  * Datos para dar de alta una estación. El `gestorId` no está porque sale del
  * token. Los rangos de las coordenadas y de la capacidad no se comprueban aquí
  * para no repetir la regla: los aplican los valores del dominio.
+ *
+ * Los números llevan también `@IsNotEmpty()` para que un campo que falta
+ * responda CAMPO_OBLIGATORIO y no VALOR_NO_VALIDO.
  */
 export class CrearEstacionRequestDto {
   /** Calle o plaza en la que se encuentra. */
