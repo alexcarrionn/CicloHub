@@ -55,6 +55,9 @@ comprobar "GET /api-json publica la especificación OpenAPI" 200
 peticion GET /no-existe
 comprobar "una ruta desconocida devuelve 404" 404
 
+peticion GET /api/v1/sesiones
+comprobar "una ruta protegida sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
 if [ "$fallos" -gt 0 ]; then
   echo "Han fallado $fallos comprobaciones."
   exit 1

@@ -4,7 +4,8 @@ import { configurarOpenApi, PUERTO_GATEWAY } from '@app/contratos';
 import { GatewayModule } from './gateway.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(GatewayModule);
+  // Sin leer el cuerpo: si Nest lo consume, al proxy no le queda nada que enviar.
+  const app = await NestFactory.create(GatewayModule, { bodyParser: false });
   app.enableShutdownHooks();
   configurarOpenApi(app, 'gateway');
   await app.listen(process.env.PORT ?? PUERTO_GATEWAY);
