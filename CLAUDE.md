@@ -78,7 +78,8 @@ npm run test:coverage
 npm run test:e2e          # pruebas de API con Supertest
 npm run test:api          # prueba de humo contra la API arrancada
 npm run build             # compila todas las apps (nest build --all)
-docker compose up --build # pasarela + 4 microservicios
+cp .env.example .env     # la primera vez: contraseñas locales de las bases de datos
+docker compose up --build # pasarela, 4 microservicios e infraestructura
 ```
 
 Antes de dar una tarea por terminada, ejecuta `npm run lint`, `npm run format:check`, `npm test` y `npm run test:e2e`, y comprueba que pasan.
