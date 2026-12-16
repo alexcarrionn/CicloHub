@@ -68,6 +68,9 @@ describe('Estacion', () => {
 
     expect(resultado.isLeft()).toBe(true);
     expect(resultado.value).toBeInstanceOf(GestorNecesarioError);
+    expect((resultado.value as GestorNecesarioError).errorMessage).toBe(
+      'La estación necesita el id de su gestor',
+    );
   });
 
   describe('darDeAlta', () => {

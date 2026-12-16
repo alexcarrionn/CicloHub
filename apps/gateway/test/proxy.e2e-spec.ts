@@ -65,6 +65,8 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     });
     const { port } = servicio.address() as AddressInfo;
     process.env.USUARIOS_URL = `http://localhost:${port}`;
+    // La misma máquina con otra ruta, para distinguir a qué servicio se reenvía
+    process.env.ESTACIONES_BICI_URL = `http://localhost:${port}/estaciones-bici`;
 
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
@@ -76,6 +78,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
 
   afterEach(async () => {
     delete process.env.USUARIOS_URL;
+    delete process.env.ESTACIONES_BICI_URL;
     delete process.env.JWT_SECRET;
     await app.close();
     await new Promise((resolve) => {
@@ -121,8 +124,31 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     ]);
   });
 
+  it.each(['/estaciones', '/estaciones/un-id/anclajes'])(
+    'reenvía %s a estaciones-bici, con su cuerpo y su token',
+    async (ruta) => {
+      const autorizacion = `Bearer ${firmar()}`;
+      const estacion = { nombre: 'Calle Mayor', capacidad: 10 };
+
+      await request(app.getHttpServer())
+        .post(`/api/v1${ruta}`)
+        .set('Authorization', autorizacion)
+        .send(estacion);
+
+      expect(recibidas).toEqual([
+        {
+          metodo: 'POST',
+          url: `/estaciones-bici${ruta}`,
+          autorizacion,
+          cuerpo: JSON.stringify(estacion),
+        },
+      ]);
+    },
+  );
+
   it.each([
     ['sin token', '/api/v1/sesiones', ''],
+    ['sin token a estaciones', '/api/v1/estaciones', ''],
     ['con un token caducado', '/api/v1/sesiones', `Bearer ${firmar(-1)}`],
     ['sin token en un recurso desconocido', '/api/v1/no-existe', ''],
   ])('responde 401 y no reenvía %s', async (_caso, ruta, autorizacion) => {

@@ -45,6 +45,9 @@ describe('Ubicacion', () => {
 
     expect(resultado.isLeft()).toBe(true);
     expect(resultado.value).toBeInstanceOf(DireccionNoValidaError);
+    expect((resultado.value as DireccionNoValidaError).errorMessage).toBe(
+      'La dirección no es válida',
+    );
   });
 
   it.each([
