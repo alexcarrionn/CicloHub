@@ -65,7 +65,7 @@ request/             # ficheros .rest para probar los endpoints a mano
 docs/                # entregables e informes por asignatura (docs/gap, docs/ad…)
 ```
 
-> **Estado actual:** los 4 microservicios son apps HTTP en los puertos 3001–3004, y la pasarela escucha en el 3000 con `/salud` y `/salud/servicios`. Cada app publica su OpenAPI en `/api` (Swagger UI) y `/api-json`. El bus de eventos está en las librerías (E3-137), pero todavía no hay Kafka en el `docker-compose.yml` ni script de topics (E3-139), ni proxy inverso (E3-138).
+> **Estado actual:** los 4 microservicios son apps HTTP en los puertos 3001–3004, y la pasarela escucha en el 3000 con `/salud` y `/salud/servicios`. Cada app publica su OpenAPI en `/api` (Swagger UI) y `/api-json`. El `docker-compose.yml` levanta además Kafka (un broker KRaft, con los topics creados por `scripts/crear-topics.sh`), PostgreSQL (una base y un usuario por servicio), MongoDB en replica set, Redis y KurrentDB. Faltan el seed del admin y los datos de ejemplo (E3-139) y el proxy inverso (E3-138).
 
 ## Comandos
 
@@ -82,7 +82,8 @@ npm run test:api          # prueba de humo contra la API arrancada
 npm run build             # compila todas las apps (nest build --all)
 npm run migration:generate:<servicio> -- apps/<servicio>/src/persistencia/migraciones/<Nombre>  # usuarios, estaciones-bici o prestamos
 npm run migration:run:<servicio>   # aplica las migraciones pendientes
-docker compose up --build # pasarela + 4 microservicios
+cp .env.example .env     # la primera vez: contraseñas locales de las bases de datos
+docker compose up --build # pasarela, 4 microservicios e infraestructura
 ```
 
 Antes de dar una tarea por terminada, ejecuta `npm run lint`, `npm run format:check`, `npm test` y `npm run test:e2e`, y comprueba que pasan.

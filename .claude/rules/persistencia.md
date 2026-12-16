@@ -49,6 +49,7 @@ Cambiar de base de datos o añadir otra es una decisión del equipo: pregunta an
 
 - Lo común está en **`libs/persistencia`** (`@app/persistencia`): `PersistenciaModule.forRoot(MIGRACIONES)` conecta el servicio con su PostgreSQL usando `DATABASE_URL`, sin `synchronize`; `dataSourceCli()` es la conexión de la CLI, y `migracionesDeCarpeta()` sirve para la prueba de guarda.
 - Cada servicio tiene `src/persistencia/`: `migraciones/` (las migraciones, su lista `MIGRACIONES` y la prueba de guarda) y `data-source.ts` (solo para la CLI). El `AppModule` importa `PersistenciaModule.forRoot(MIGRACIONES)`.
+- Las pruebas e2e que montan el `AppModule` entero pero aún no usan la base de datos (p. ej. el inicio de sesión con el repositorio en memoria) sustituyen la conexión con `.overrideModule(PERSISTENCIA_<SERVICIO>).useModule(...)`. Por eso el módulo exporta la constante `PERSISTENCIA_<SERVICIO>` en vez de llamar a `forRoot` dentro de `imports`: `overrideModule` solo reconoce un módulo dinámico por su referencia.
 - **Cada historia que crea o cambia tablas añade su migración** en el mismo PR. Se genera a partir de las entidades, con la base de datos levantada y `DATABASE_URL` apuntando a ella:
   ```bash
   npm run migration:generate:usuarios -- apps/usuarios/src/persistencia/migraciones/CrearGestor

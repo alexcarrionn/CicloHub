@@ -32,7 +32,16 @@ const airbnbTypescript = [plugins.typescriptEslint, ...configs.base.typescript];
 
 export default tseslint.config(
   {
-    ignores: ['eslint.config.mjs', 'dist/**', 'coverage/**', 'docs/**'],
+    // db/ tiene los scripts de inicio de las bases de datos: los ejecutan
+    // mongosh o psql dentro de los contenedores, no forman parte de las apps
+    // y usan sus propias variables globales (rs, print).
+    ignores: [
+      'eslint.config.mjs',
+      'dist/**',
+      'coverage/**',
+      'docs/**',
+      'db/**',
+    ],
   },
   eslint.configs.recommended,
   ...airbnbJavascript,
