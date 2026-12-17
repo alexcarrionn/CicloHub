@@ -1,0 +1,104 @@
+import { Test } from '@nestjs/testing';
+import { Capacidad } from '../../estaciones/dominio/capacidad';
+import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
+import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
+import { Estacion } from '../../estaciones/dominio/estacion';
+import { RepositorioEstaciones } from '../../estaciones/dominio/repositorio-estaciones';
+import { Ubicacion } from '../../estaciones/dominio/ubicacion';
+import { RepositorioEstacionesEnMemoria } from '../../estaciones/infraestructura/repositorio-estaciones-en-memoria';
+import { Bicicleta } from '../dominio/bicicleta';
+import { RepositorioBicicletas } from '../dominio/repositorio-bicicletas';
+import { RepositorioBicicletasEnMemoria } from '../infraestructura/repositorio-bicicletas-en-memoria';
+import { LimitesGestor } from './limites-gestor';
+import { ServicioBicicletas } from './servicio-bicicletas';
+import { ServicioBicicletasImpl } from './servicio-bicicletas-impl';
+
+const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
+const ESTACION_INEXISTENTE = '0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c';
+const OTRA_BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
+
+describe('ServicioBicicletasImpl', () => {
+  let repositorioBicicletas: RepositorioBicicletasEnMemoria;
+  let repositorioEstaciones: RepositorioEstacionesEnMemoria;
+  let servicio: ServicioBicicletas;
+  let estacion: Estacion;
+  let guardarEstacion: jest.SpyInstance;
+
+  beforeEach(async () => {
+    repositorioBicicletas = new RepositorioBicicletasEnMemoria();
+    repositorioEstaciones = new RepositorioEstacionesEnMemoria();
+    estacion = Estacion.darDeAlta(
+      {
+        gestorId: GESTOR_ID,
+        ubicacion: Ubicacion.create({
+          nombre: 'Calle Mayor, 1',
+          codigoPostal: '30001',
+          latitud: 37.98,
+          longitud: -1.13,
+        }).value as Ubicacion,
+        capacidad: Capacidad.create(1).value as Capacidad,
+      },
+      [],
+    ).value as Estacion;
+    await repositorioEstaciones.save(estacion);
+    // El repositorio en memoria devuelve el mismo objeto: para saber si la
+    // estación se guarda hay que mirar la llamada, no su estado.
+    guardarEstacion = jest.spyOn(repositorioEstaciones, 'save');
+
+    const modulo = await Test.createTestingModule({
+      providers: [
+        { provide: ServicioBicicletas, useClass: ServicioBicicletasImpl },
+        { provide: RepositorioBicicletas, useValue: repositorioBicicletas },
+        { provide: RepositorioEstaciones, useValue: repositorioEstaciones },
+        {
+          provide: LimitesGestor,
+          useValue: { maxBicicletas: () => Promise.resolve(null) },
+        },
+      ],
+    }).compile();
+    servicio = modulo.get(ServicioBicicletas);
+  });
+
+  it('guarda la bicicleta y la estación con el anclaje ocupado', async () => {
+    const resultado = await servicio.darDeAlta({
+      gestorId: GESTOR_ID,
+      estacionId: estacion.id.value,
+      modelo: 'Urbana 3',
+    });
+
+    expect(resultado.isRight()).toBe(true);
+    const bicicleta = resultado.value as Bicicleta;
+    expect(repositorioBicicletas.todas()).toEqual([bicicleta]);
+    expect(guardarEstacion).toHaveBeenCalledTimes(1);
+    expect(guardarEstacion).toHaveBeenCalledWith(estacion);
+    expect(estacion.anclajes[0].bicicletaId).toBe(bicicleta.id.value);
+  });
+
+  it('no guarda nada si la estación no tiene huecos', async () => {
+    estacion.anclarBicicleta(OTRA_BICICLETA_ID);
+
+    const resultado = await servicio.darDeAlta({
+      gestorId: GESTOR_ID,
+      estacionId: estacion.id.value,
+      modelo: 'Urbana 3',
+    });
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(AnclajeNoDisponibleError);
+    expect(repositorioBicicletas.todas()).toEqual([]);
+    expect(guardarEstacion).not.toHaveBeenCalled();
+  });
+
+  it('no guarda nada si la estación no existe', async () => {
+    const resultado = await servicio.darDeAlta({
+      gestorId: GESTOR_ID,
+      estacionId: ESTACION_INEXISTENTE,
+      modelo: 'Urbana 3',
+    });
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
+    expect(repositorioBicicletas.todas()).toEqual([]);
+    expect(guardarEstacion).not.toHaveBeenCalled();
+  });
+});
