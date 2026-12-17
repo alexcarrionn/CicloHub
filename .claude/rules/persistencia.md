@@ -37,13 +37,28 @@ Cambiar de base de datos o añadir otra es una decisión del equipo: pregunta an
 
 - La entidad de TypeORM (`@Entity`) vive en `infraestructura/` como `<Entidad>Entity` en `<entidad>.entity.ts`. El agregado no lleva decoradores.
 - Id `uuid` generado en el dominio, no por la base de datos.
-- Esquema con **migraciones**, no con `synchronize: true` fuera de las pruebas.
+- Esquema con **migraciones**, no con `synchronize: true` fuera de las pruebas. Es una iniciativa del equipo aprobada por la profesora (no sale del material de clase); fuente: documentación oficial de TypeORM y de `@nestjs/typeorm`. Ver «Migraciones» más abajo.
 - **Concurrencia en préstamos y anclajes** (el caso típico de la entrevista):
   - Índices únicos parciales: `UNIQUE (bici_id) WHERE fin IS NULL` y `UNIQUE (usuario_id) WHERE fin IS NULL`. Así la base de datos impide dos alquileres activos de la misma bici o del mismo usuario.
   - `SELECT ... FOR UPDATE` sobre la bici dentro de la transacción del alquiler.
   - Ocupar un anclaje con un `UPDATE` condicional atómico (`... WHERE estado = 'OPERATIVO' AND bici_id IS NULL`) y comprobar las filas afectadas.
 - Nivel de aislamiento por defecto `READ COMMITTED`. Si una operación necesita una foto estable de varias lecturas, `REPEATABLE READ` (en PostgreSQL es aislamiento por instantánea con MVCC). Documenta en el código por qué se sube.
 - La tabla `alquiler` se puede **particionar por rango** de `fecha_inicio` (una partición por mes) para la memoria de AD. Es una propuesta: no la apliques sin confirmación.
+
+## Migraciones (usuarios, estaciones-bici y prestamos)
+
+- Lo común está en **`libs/persistencia`** (`@app/persistencia`): `PersistenciaModule.forRoot(MIGRACIONES)` conecta el servicio con su PostgreSQL usando `DATABASE_URL`, sin `synchronize`; `dataSourceCli()` es la conexión de la CLI, y `migracionesDeCarpeta()` sirve para la prueba de guarda.
+- Cada servicio tiene `src/persistencia/`: `migraciones/` (las migraciones, su lista `MIGRACIONES` y la prueba de guarda) y `data-source.ts` (solo para la CLI). El `AppModule` importa `PersistenciaModule.forRoot(MIGRACIONES)`.
+- Las pruebas e2e que montan el `AppModule` entero pero aún no usan la base de datos (p. ej. el inicio de sesión con el repositorio en memoria) sustituyen la conexión con `.overrideModule(PERSISTENCIA_<SERVICIO>).useModule(...)`. Por eso el módulo exporta la constante `PERSISTENCIA_<SERVICIO>` en vez de llamar a `forRoot` dentro de `imports`: `overrideModule` solo reconoce un módulo dinámico por su referencia.
+- **Cada historia que crea o cambia tablas añade su migración** en el mismo PR. Se genera a partir de las entidades, con la base de datos levantada y `DATABASE_URL` apuntando a ella:
+  ```bash
+  npm run migration:generate:usuarios -- apps/usuarios/src/persistencia/migraciones/CrearGestor
+  npm run migration:run:usuarios      # aplica las pendientes
+  npm run migration:revert:usuarios   # deshace la última
+  ```
+- **La migración nueva se importa y se añade al final de `MIGRACIONES`** (`migraciones/index.ts`). Las apps se compilan con webpack en un único `main.js` y dentro del contenedor no hay carpeta que buscar: con un patrón de ficheros no se aplicaría ninguna y no daría error. La prueba `migraciones/migraciones.spec.ts` falla si hay un fichero de migración que no está en la lista.
+- Al arrancar, la app aplica las migraciones pendientes (`migrationsRun: true`). Se hace así porque cada servicio tiene una sola instancia. TypeORM no bloquea la tabla de migraciones, así que si un servicio llega a tener varias réplicas hay que sacarlas a un paso aparte del despliegue, antes de arrancar la app. Las entidades las registra cada contexto con `TypeOrmModule.forFeature` (`autoLoadEntities`).
+- Revisa siempre el SQL generado antes de subirlo. Una migración ya fusionada en `main` no se edita: se corrige con otra nueva.
 
 ## MongoDB con Mongoose
 

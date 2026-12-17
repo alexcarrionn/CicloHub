@@ -1,6 +1,14 @@
+import { Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { SaludController } from './salud.controller';
-import { EstacionesBiciModule } from './estaciones-bici.module';
+import {
+  EstacionesBiciModule,
+  PERSISTENCIA_ESTACIONES_BICI,
+} from './estaciones-bici.module';
+
+/** Sustituye a la conexión con PostgreSQL, que esta prueba no necesita. */
+@Module({})
+class SinBaseDeDatosModule {}
 
 describe('SaludController de estaciones y bicicletas', () => {
   beforeAll(() => {
@@ -15,7 +23,10 @@ describe('SaludController de estaciones y bicicletas', () => {
     // Se compila el módulo completo para comprobar también su configuración.
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
-    }).compile();
+    })
+      .overrideModule(PERSISTENCIA_ESTACIONES_BICI)
+      .useModule(SinBaseDeDatosModule)
+      .compile();
 
     expect(modulo.get(SaludController).comprobar()).toEqual({
       servicio: 'estaciones-bici',

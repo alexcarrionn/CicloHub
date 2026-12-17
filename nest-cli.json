@@ -64,6 +64,15 @@
         "tsConfigPath": "libs/kafka/tsconfig.lib.json"
       }
     },
+    "persistencia": {
+      "type": "library",
+      "root": "libs/persistencia",
+      "entryFile": "index",
+      "sourceRoot": "libs/persistencia/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/persistencia/tsconfig.lib.json"
+      }
+    },
     "prestamos": {
       "type": "application",
       "root": "apps/prestamos",

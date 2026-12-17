@@ -27,6 +27,8 @@
       "@app/contratos/*": ["libs/contratos/src/*"],
       "@app/kafka": ["libs/kafka/src"],
       "@app/kafka/*": ["libs/kafka/src/*"],
+      "@app/persistencia": ["libs/persistencia/src"],
+      "@app/persistencia/*": ["libs/persistencia/src/*"],
       "@app/shared": ["libs/shared/src"],
       "@app/shared/*": ["libs/shared/src/*"]
     }

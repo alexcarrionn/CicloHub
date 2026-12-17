@@ -1,4 +1,4 @@
-import { HttpStatus, INestApplication } from '@nestjs/common';
+import { HttpStatus, INestApplication, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -10,13 +10,23 @@ import {
   EMISOR_TOKEN,
 } from '@app/contratos';
 import { configurarApp } from '../src/configurar-app';
-import { EstacionesBiciModule } from '../src/estaciones-bici.module';
+import {
+  EstacionesBiciModule,
+  PERSISTENCIA_ESTACIONES_BICI,
+} from '../src/estaciones-bici.module';
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const ESTACION_INEXISTENTE = '0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c';
+
+/**
+ * Sustituye a la conexión con PostgreSQL: las estaciones aún usan el repositorio
+ * en memoria, así que estas pruebas no necesitan PostgreSQL.
+ */
+@Module({})
+class SinBaseDeDatosModule {}
 
 describe('Anclajes de una estación (E3-110, pruebas backend)', () => {
   let app: INestApplication<App>;
@@ -79,7 +89,10 @@ describe('Anclajes de una estación (E3-110, pruebas backend)', () => {
     // App nueva en cada caso: el repositorio en memoria empieza vacío.
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
-    }).compile();
+    })
+      .overrideModule(PERSISTENCIA_ESTACIONES_BICI)
+      .useModule(SinBaseDeDatosModule)
+      .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();

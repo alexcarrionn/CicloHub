@@ -1,12 +1,11 @@
 import { Test } from '@nestjs/testing';
 import { SaludController } from './salud.controller';
-import { PrestamosModule } from './prestamos.module';
 
 describe('SaludController de préstamos', () => {
   it('responde que el servicio prestamos está en marcha', async () => {
-    // Se compila el módulo completo para comprobar también su configuración.
+    // Solo el controlador: el módulo completo ya necesita la base de datos.
     const modulo = await Test.createTestingModule({
-      imports: [PrestamosModule],
+      controllers: [SaludController],
     }).compile();
 
     expect(modulo.get(SaludController).comprobar()).toEqual({
