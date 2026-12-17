@@ -72,7 +72,7 @@ docs/                # entregables e informes por asignatura (docs/gap, docs/adâ
 ```bash
 npm ci
 npm run start:dev [-- app] # desarrollo; sin app arranca gateway (ej.: npm run start:dev -- prestamos)
-                          # usuarios, estaciones-bici y prestamos necesitan DATABASE_URL (su PostgreSQL)
+                          # usuarios, estaciones-bici y prestamos (y migration:*) necesitan DATABASE_URL: ver CONTRIBUTING.md
 npm run lint              # ESLint (sin --fix, igual que la CI)
 npm run format:check      # Prettier (igual que la CI)
 npm test                  # unitarias (Jest)

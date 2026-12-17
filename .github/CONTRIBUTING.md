@@ -25,6 +25,17 @@ npm run start:dev -- prestamos  # arranca otra app del monorepo
 
 `usuarios` firma los tokens con `JWT_SECRET` y no arranca sin él. Copia `.development.env.example` a `.development.env` y pon un valor de al menos 32 bytes; el propio fichero explica cómo generarlo. Para `docker compose`, pon la misma variable en un fichero `.env`. Ninguno de los dos se sube al repo.
 
+`usuarios`, `estaciones-bici` y `prestamos` se conectan a su base de datos PostgreSQL con `DATABASE_URL` y **no arrancan sin ella**. Los scripts `migration:*` también la necesitan. Con `docker compose` ya se la pasa el `docker-compose.yml`. Para `npm run start:dev` y las migraciones, levanta solo PostgreSQL y exporta la URL del servicio en la terminal, con la contraseña que pusiste en `.env`:
+
+```bash
+docker compose up -d postgres
+export DATABASE_URL=postgres://usuarios:<POSTGRES_USUARIOS_PASSWORD>@localhost:5432/usuarios
+npm run start:dev -- usuarios
+npm run migration:run:usuarios
+```
+
+Cada servicio tiene su propia base y su propio usuario: `usuarios`, `estaciones_bici` y `prestamos` (con guion bajo), con las contraseñas `POSTGRES_<SERVICIO>_PASSWORD` del `.env`. Si arrancas varios a la vez, exporta en cada terminal la URL de su servicio. En PowerShell se escribe `$env:DATABASE_URL = "postgres://..."`.
+
 Cada app escucha HTTP en su propio puerto: la pasarela en `http://localhost:3000` y los microservicios en 3001 (usuarios), 3002 (estaciones-bici), 3003 (prestamos) y 3004 (incidencias), así que puedes arrancar varias a la vez en terminales distintas. Comprueba que responde:
 
 ```bash
