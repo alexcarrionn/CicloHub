@@ -14,4 +14,14 @@ export abstract class RepositorioEstaciones extends Repository<Estacion> {
     id: string,
     gestorId: string,
   ): Promise<Estacion | null>;
+
+  /**
+   * Igual que `findByIdDeGestor`, pero nadie más puede modificar la estación
+   * hasta que acabe la transacción. Evita que dos altas a la vez elijan el
+   * mismo anclaje.
+   */
+  abstract findByIdDeGestorParaModificar(
+    id: string,
+    gestorId: string,
+  ): Promise<Estacion | null>;
 }

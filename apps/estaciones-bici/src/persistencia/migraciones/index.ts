@@ -1,4 +1,5 @@
 import type { Migraciones } from '@app/persistencia';
+import { CrearEstacionesBici1797525001472 } from './1797525001472-CrearEstacionesBici';
 
 /**
  * Migraciones del servicio, en orden. Cada migración nueva se importa y se
@@ -8,4 +9,4 @@ import type { Migraciones } from '@app/persistencia';
  * compila con webpack en un único `main.js`: dentro del contenedor no hay
  * carpeta de migraciones que buscar, y con un patrón no se aplicaría ninguna.
  */
-export const MIGRACIONES: Migraciones = [];
+export const MIGRACIONES: Migraciones = [CrearEstacionesBici1797525001472];
