@@ -1,10 +1,14 @@
 import { Test } from '@nestjs/testing';
+import { Anclaje } from '../dominio/anclaje';
+import { AnclajeNoEncontradoError } from '../dominio/errores/anclaje-no-encontrado.error';
 import { CapacidadNoValidaError } from '../dominio/errores/capacidad-no-valida.error';
 import { CoordenadasNoValidasError } from '../dominio/errores/coordenadas-no-validas.error';
 import { DireccionNoValidaError } from '../dominio/errores/direccion-no-valida.error';
 import { EstacionDuplicadaError } from '../dominio/errores/estacion-duplicada.error';
+import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
 import { GestorNecesarioError } from '../dominio/errores/gestor-necesario.error';
 import { Estacion } from '../dominio/estacion';
+import { EstadoAnclaje } from '../dominio/estado-anclaje';
 import { EstadoEstacion } from '../dominio/estado-estacion';
 import { RepositorioEstaciones } from '../dominio/repositorio-estaciones';
 import { RepositorioEstacionesEnMemoria } from '../infraestructura/repositorio-estaciones-en-memoria';
@@ -96,5 +100,98 @@ describe('ServicioEstacionesImpl', () => {
 
     expect(resultado.isRight()).toBe(true);
     expect(repositorio.todas()).toHaveLength(2);
+  });
+
+  describe('anclajes (E3-110)', () => {
+    async function estacionGuardada(): Promise<Estacion> {
+      return (await servicio.darDeAlta(solicitud({ capacidad: 3 })))
+        .value as Estacion;
+    }
+
+    it('el alta guarda la estación con sus anclajes', async () => {
+      const estacion = await estacionGuardada();
+
+      const guardada = await repositorio.findById(estacion.id.value);
+      expect(guardada?.anclajes).toHaveLength(3);
+    });
+
+    describe('consultarAnclajes', () => {
+      it('devuelve la estación del gestor con sus anclajes', async () => {
+        const estacion = await estacionGuardada();
+
+        const resultado = await servicio.consultarAnclajes(
+          estacion.id.value,
+          GESTOR_ID,
+        );
+
+        expect(resultado.isRight()).toBe(true);
+        expect((resultado.value as Estacion).anclajes).toHaveLength(3);
+      });
+
+      it('responde que no existe si la estación es de otro gestor', async () => {
+        const estacion = await estacionGuardada();
+
+        const resultado = await servicio.consultarAnclajes(
+          estacion.id.value,
+          OTRO_GESTOR_ID,
+        );
+
+        expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
+        expect(
+          (resultado.value as EstacionNoEncontradaError).errorMessage,
+        ).toBe('No existe la estación');
+      });
+    });
+
+    describe('cambiarEstadoAnclaje', () => {
+      it('marca el anclaje como AVERIADO y guarda la estación', async () => {
+        const estacion = await estacionGuardada();
+
+        const resultado = await servicio.cambiarEstadoAnclaje({
+          gestorId: GESTOR_ID,
+          estacionId: estacion.id.value,
+          numero: 2,
+          estado: EstadoAnclaje.AVERIADO,
+        });
+
+        expect(resultado.isRight()).toBe(true);
+        expect((resultado.value as Anclaje).estado).toBe(
+          EstadoAnclaje.AVERIADO,
+        );
+        const guardada = (await repositorio.findById(
+          estacion.id.value,
+        )) as Estacion;
+        expect(guardada.capacidadUtil).toBe(2);
+      });
+
+      it('responde que no existe si la estación es de otro gestor y no cambia nada', async () => {
+        const estacion = await estacionGuardada();
+
+        const resultado = await servicio.cambiarEstadoAnclaje({
+          gestorId: OTRO_GESTOR_ID,
+          estacionId: estacion.id.value,
+          numero: 1,
+          estado: EstadoAnclaje.AVERIADO,
+        });
+
+        expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
+        expect(estacion.capacidadUtil).toBe(3);
+      });
+
+      it('devuelve el error del dominio si el anclaje no existe', async () => {
+        const estacion = await estacionGuardada();
+        const guardar = jest.spyOn(repositorio, 'save');
+
+        const resultado = await servicio.cambiarEstadoAnclaje({
+          gestorId: GESTOR_ID,
+          estacionId: estacion.id.value,
+          numero: 4,
+          estado: EstadoAnclaje.AVERIADO,
+        });
+
+        expect(resultado.value).toBeInstanceOf(AnclajeNoEncontradoError);
+        expect(guardar).not.toHaveBeenCalled();
+      });
+    });
   });
 });

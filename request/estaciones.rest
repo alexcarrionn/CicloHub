@@ -63,3 +63,43 @@ POST {{baseUrl}}/estaciones
 Content-Type: application/json
 
 { "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 10 }
+
+# --- Anclajes (E3-110) ---
+# Copia el id de la estación que devuelve el alta correcta.
+@estacionId = pega-aqui-el-id-de-la-estacion
+
+### Anclajes de la estación: 200 con cada anclaje, su número, su estado y su bici
+GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
+Authorization: Bearer {{tokenGestor}}
+
+### Marcar el anclaje 2 como averiado: 200, y la capacidad útil baja en uno
+PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/2
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "AVERIADO" }
+
+### Volver a ponerlo operativo: 200
+PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/2
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "OPERATIVO" }
+
+### Anclaje que no existe: 404 ANCLAJE_NO_ENCONTRADO
+PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/99
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "AVERIADO" }
+
+### Estado no válido: 400 VALIDACION
+PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/2
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "ROTO" }
+
+### Con rol USUARIO: 403 SIN_PERMISOS
+GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
+Authorization: Bearer {{tokenUsuario}}

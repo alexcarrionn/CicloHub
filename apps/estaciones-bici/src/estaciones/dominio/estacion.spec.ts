@@ -1,8 +1,12 @@
 import { UniqueEntityID } from '@app/shared';
+import { Anclaje } from './anclaje';
 import { Capacidad } from './capacidad';
+import { AnclajeNoEncontradoError } from './errores/anclaje-no-encontrado.error';
+import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
 import { EstacionDuplicadaError } from './errores/estacion-duplicada.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { Estacion, EstacionProps } from './estacion';
+import { EstadoAnclaje } from './estado-anclaje';
 import { EstadoEstacion } from './estado-estacion';
 import { Ubicacion } from './ubicacion';
 
@@ -19,6 +23,7 @@ function propsEstacion(cambios: Partial<EstacionProps> = {}): EstacionProps {
       longitud: -1.13,
     }).value as Ubicacion,
     capacidad: Capacidad.create(10).value as Capacidad,
+    anclajes: [],
     ...cambios,
   };
 }
@@ -53,6 +58,15 @@ describe('Estacion', () => {
     expect(estacion.estado).toBe(EstadoEstacion.ACTIVA);
     expect(estacion.ubicacion).toBe(props.ubicacion);
     expect(estacion.capacidad).toBe(props.capacidad);
+  });
+
+  it('al reconstruirla conserva sus anclajes y no crea otros', () => {
+    const anclajes = [Anclaje.nuevo(1), Anclaje.nuevo(2)];
+
+    const estacion = Estacion.create(propsEstacion({ anclajes }))
+      .value as Estacion;
+
+    expect(estacion.anclajes).toEqual(anclajes);
   });
 
   it('conserva el id de una estación guardada', () => {
@@ -141,6 +155,132 @@ describe('Estacion', () => {
       );
 
       expect(resultado.value).toBeInstanceOf(EstacionDuplicadaError);
+    });
+  });
+
+  describe('anclajes al dar de alta (E3-110)', () => {
+    function altaCon(capacidad: number): Estacion {
+      const { gestorId, ubicacion } = propsEstacion();
+      return Estacion.darDeAlta(
+        {
+          gestorId,
+          ubicacion,
+          capacidad: Capacidad.create(capacidad).value as Capacidad,
+        },
+        [],
+      ).value as Estacion;
+    }
+
+    // Valores límite de la capacidad: 1, 2 y 40
+    it.each([1, 2, 40])(
+      'con capacidad %s crea esos anclajes, todos OPERATIVO y libres',
+      (capacidad) => {
+        const estacion = altaCon(capacidad);
+
+        expect(estacion.anclajes).toHaveLength(capacidad);
+        expect(estacion.anclajes.map((a) => a.numero)).toEqual(
+          Array.from({ length: capacidad }, (_, i) => i + 1),
+        );
+        expect(
+          estacion.anclajes.every(
+            (a) => a.estado === EstadoAnclaje.OPERATIVO && a.estaLibre(),
+          ),
+        ).toBe(true);
+        expect(estacion.capacidadUtil).toBe(capacidad);
+      },
+    );
+
+    it('cada anclaje tiene su propio id', () => {
+      const ids = altaCon(3).anclajes.map((a) => a.id.value);
+
+      expect(new Set(ids).size).toBe(3);
+    });
+
+    it('no deja cambiar los anclajes desde fuera de la estación', () => {
+      const estacion = altaCon(2);
+
+      estacion.anclajes.pop();
+
+      expect(estacion.anclajes).toHaveLength(2);
+    });
+  });
+
+  describe('cambiarEstadoAnclaje', () => {
+    function estacionCon(...anclajes: Anclaje[]): Estacion {
+      return Estacion.create(propsEstacion({ anclajes })).value as Estacion;
+    }
+
+    it('marca como AVERIADO ese anclaje y no cambia los demás', () => {
+      const estacion = estacionCon(
+        Anclaje.nuevo(1),
+        Anclaje.nuevo(2),
+        Anclaje.nuevo(3),
+      );
+
+      const resultado = estacion.cambiarEstadoAnclaje(
+        2,
+        EstadoAnclaje.AVERIADO,
+      );
+
+      expect(resultado.isRight()).toBe(true);
+      expect((resultado.value as Anclaje).numero).toBe(2);
+      expect(estacion.anclajes.map((a) => a.estado)).toEqual([
+        EstadoAnclaje.OPERATIVO,
+        EstadoAnclaje.AVERIADO,
+        EstadoAnclaje.OPERATIVO,
+      ]);
+    });
+
+    it('un anclaje averiado baja la capacidad útil en uno', () => {
+      const estacion = estacionCon(Anclaje.nuevo(1), Anclaje.nuevo(2));
+
+      estacion.cambiarEstadoAnclaje(1, EstadoAnclaje.AVERIADO);
+
+      expect(estacion.capacidadUtil).toBe(1);
+      expect(estacion.capacidad.valor).toBe(10);
+    });
+
+    it.each([0, 4])(
+      'devuelve AnclajeNoEncontradoError con el número %s',
+      (numero) => {
+        const estacion = estacionCon(
+          Anclaje.nuevo(1),
+          Anclaje.nuevo(2),
+          Anclaje.nuevo(3),
+        );
+
+        const resultado = estacion.cambiarEstadoAnclaje(
+          numero,
+          EstadoAnclaje.AVERIADO,
+        );
+
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(AnclajeNoEncontradoError);
+        expect((resultado.value as AnclajeNoEncontradoError).errorMessage).toBe(
+          'No existe el anclaje en esa estación',
+        );
+        expect(estacion.capacidadUtil).toBe(3);
+      },
+    );
+
+    it('no averia un anclaje con bici', () => {
+      const ocupado = Anclaje.reconstruir(
+        {
+          numero: 1,
+          estado: EstadoAnclaje.OPERATIVO,
+          bicicletaId: 'c56a4180-65aa-42ec-a945-5fd21dec0538',
+        },
+        UniqueEntityID.create(),
+      );
+      const estacion = estacionCon(ocupado);
+
+      const resultado = estacion.cambiarEstadoAnclaje(
+        1,
+        EstadoAnclaje.AVERIADO,
+      );
+
+      expect(resultado.value).toBeInstanceOf(AnclajeOcupadoError);
+      expect(estacion.capacidadUtil).toBe(1);
     });
   });
 });

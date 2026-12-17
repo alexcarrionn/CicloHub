@@ -15,4 +15,13 @@ export class RepositorioEstacionesEnMemoria
       this.todas().filter((estacion) => estacion.gestorId === gestorId),
     );
   }
+
+  findByIdDeGestor(id: string, gestorId: string): Promise<Estacion | null> {
+    return Promise.resolve(
+      this.todas().find(
+        (estacion) =>
+          estacion.id.value === id && estacion.gestorId === gestorId,
+      ) ?? null,
+    );
+  }
 }
