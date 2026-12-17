@@ -24,6 +24,7 @@ describe('Pasarela: documentación OpenAPI (pruebas backend)', () => {
   let especificacion: EspecificacionOpenApi;
 
   beforeAll(async () => {
+    process.env.JWT_SECRET = 'secreto-solo-para-las-pruebas-de-la-pasarela';
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
     }).compile();
@@ -40,6 +41,7 @@ describe('Pasarela: documentación OpenAPI (pruebas backend)', () => {
   });
 
   afterAll(async () => {
+    delete process.env.JWT_SECRET;
     await app.close();
   });
 

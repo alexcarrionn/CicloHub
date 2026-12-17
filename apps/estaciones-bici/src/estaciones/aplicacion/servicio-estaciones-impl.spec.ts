@@ -1,0 +1,197 @@
+import { Test } from '@nestjs/testing';
+import { Anclaje } from '../dominio/anclaje';
+import { AnclajeNoEncontradoError } from '../dominio/errores/anclaje-no-encontrado.error';
+import { CapacidadNoValidaError } from '../dominio/errores/capacidad-no-valida.error';
+import { CoordenadasNoValidasError } from '../dominio/errores/coordenadas-no-validas.error';
+import { DireccionNoValidaError } from '../dominio/errores/direccion-no-valida.error';
+import { EstacionDuplicadaError } from '../dominio/errores/estacion-duplicada.error';
+import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
+import { GestorNecesarioError } from '../dominio/errores/gestor-necesario.error';
+import { Estacion } from '../dominio/estacion';
+import { EstadoAnclaje } from '../dominio/estado-anclaje';
+import { EstadoEstacion } from '../dominio/estado-estacion';
+import { RepositorioEstaciones } from '../dominio/repositorio-estaciones';
+import { RepositorioEstacionesEnMemoria } from '../infraestructura/repositorio-estaciones-en-memoria';
+import {
+  ServicioEstaciones,
+  SolicitudAltaEstacion,
+} from './servicio-estaciones';
+import { ServicioEstacionesImpl } from './servicio-estaciones-impl';
+
+const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
+const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
+
+function solicitud(
+  cambios: Partial<SolicitudAltaEstacion> = {},
+): SolicitudAltaEstacion {
+  return {
+    gestorId: GESTOR_ID,
+    nombre: 'Calle Mayor',
+    codigoPostal: '30001',
+    latitud: 37.98,
+    longitud: -1.13,
+    capacidad: 10,
+    ...cambios,
+  };
+}
+
+describe('ServicioEstacionesImpl', () => {
+  let repositorio: RepositorioEstacionesEnMemoria;
+  let servicio: ServicioEstaciones;
+
+  beforeEach(async () => {
+    repositorio = new RepositorioEstacionesEnMemoria();
+    const modulo = await Test.createTestingModule({
+      providers: [
+        { provide: ServicioEstaciones, useClass: ServicioEstacionesImpl },
+        { provide: RepositorioEstaciones, useValue: repositorio },
+      ],
+    }).compile();
+    servicio = modulo.get(ServicioEstaciones);
+  });
+
+  it('da de alta la estación con los datos de la solicitud y la guarda', async () => {
+    const resultado = await servicio.darDeAlta(solicitud());
+
+    expect(resultado.isRight()).toBe(true);
+    const estacion = resultado.value as Estacion;
+    expect(estacion.gestorId).toBe(GESTOR_ID);
+    expect(estacion.estado).toBe(EstadoEstacion.ACTIVA);
+    expect(estacion.capacidad.valor).toBe(10);
+    expect(estacion.ubicacion).toMatchObject({
+      nombre: 'Calle Mayor',
+      codigoPostal: '30001',
+      latitud: 37.98,
+      longitud: -1.13,
+    });
+    expect(repositorio.todas()).toEqual([estacion]);
+  });
+
+  it.each([
+    { cambios: { nombre: '' }, error: DireccionNoValidaError },
+    { cambios: { latitud: 90.1 }, error: CoordenadasNoValidasError },
+    { cambios: { capacidad: 41 }, error: CapacidadNoValidaError },
+    { cambios: { gestorId: '' }, error: GestorNecesarioError },
+  ])(
+    'devuelve $error.name y no guarda nada con $cambios',
+    async ({ cambios, error }) => {
+      const resultado = await servicio.darDeAlta(solicitud(cambios));
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(error);
+      expect(repositorio.todas()).toHaveLength(0);
+    },
+  );
+
+  it('rechaza una segunda estación del mismo gestor en el mismo sitio', async () => {
+    await servicio.darDeAlta(solicitud());
+
+    const resultado = await servicio.darDeAlta(solicitud());
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(EstacionDuplicadaError);
+    expect(repositorio.todas()).toHaveLength(1);
+  });
+
+  it('no tiene en cuenta las estaciones de otro gestor', async () => {
+    await servicio.darDeAlta(solicitud({ gestorId: OTRO_GESTOR_ID }));
+
+    const resultado = await servicio.darDeAlta(solicitud());
+
+    expect(resultado.isRight()).toBe(true);
+    expect(repositorio.todas()).toHaveLength(2);
+  });
+
+  describe('anclajes (E3-110)', () => {
+    async function estacionGuardada(): Promise<Estacion> {
+      return (await servicio.darDeAlta(solicitud({ capacidad: 3 })))
+        .value as Estacion;
+    }
+
+    it('el alta guarda la estación con sus anclajes', async () => {
+      const estacion = await estacionGuardada();
+
+      const guardada = await repositorio.findById(estacion.id.value);
+      expect(guardada?.anclajes).toHaveLength(3);
+    });
+
+    describe('consultarAnclajes', () => {
+      it('devuelve la estación del gestor con sus anclajes', async () => {
+        const estacion = await estacionGuardada();
+
+        const resultado = await servicio.consultarAnclajes(
+          estacion.id.value,
+          GESTOR_ID,
+        );
+
+        expect(resultado.isRight()).toBe(true);
+        expect((resultado.value as Estacion).anclajes).toHaveLength(3);
+      });
+
+      it('responde que no existe si la estación es de otro gestor', async () => {
+        const estacion = await estacionGuardada();
+
+        const resultado = await servicio.consultarAnclajes(
+          estacion.id.value,
+          OTRO_GESTOR_ID,
+        );
+
+        expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
+        expect(
+          (resultado.value as EstacionNoEncontradaError).errorMessage,
+        ).toBe('No existe la estación');
+      });
+    });
+
+    describe('cambiarEstadoAnclaje', () => {
+      it('marca el anclaje como AVERIADO y guarda la estación', async () => {
+        const estacion = await estacionGuardada();
+
+        const resultado = await servicio.cambiarEstadoAnclaje({
+          gestorId: GESTOR_ID,
+          estacionId: estacion.id.value,
+          numero: 2,
+          estado: EstadoAnclaje.AVERIADO,
+        });
+
+        expect(resultado.isRight()).toBe(true);
+        expect((resultado.value as Anclaje).estado).toBe(
+          EstadoAnclaje.AVERIADO,
+        );
+        const guardada = (await repositorio.findById(
+          estacion.id.value,
+        )) as Estacion;
+        expect(guardada.capacidadUtil).toBe(2);
+      });
+
+      it('responde que no existe si la estación es de otro gestor y no cambia nada', async () => {
+        const estacion = await estacionGuardada();
+
+        const resultado = await servicio.cambiarEstadoAnclaje({
+          gestorId: OTRO_GESTOR_ID,
+          estacionId: estacion.id.value,
+          numero: 1,
+          estado: EstadoAnclaje.AVERIADO,
+        });
+
+        expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
+        expect(estacion.capacidadUtil).toBe(3);
+      });
+
+      it('devuelve el error del dominio si el anclaje no existe', async () => {
+        const estacion = await estacionGuardada();
+        const guardar = jest.spyOn(repositorio, 'save');
+
+        const resultado = await servicio.cambiarEstadoAnclaje({
+          gestorId: GESTOR_ID,
+          estacionId: estacion.id.value,
+          numero: 4,
+          estado: EstadoAnclaje.AVERIADO,
+        });
+
+        expect(resultado.value).toBeInstanceOf(AnclajeNoEncontradoError);
+        expect(guardar).not.toHaveBeenCalled();
+      });
+    });
+  });
+});

@@ -10,6 +10,7 @@ describe('Pasarela: salud (pruebas backend)', () => {
   let fetchSimulado: jest.SpiedFunction<typeof fetch>;
 
   beforeEach(async () => {
+    process.env.JWT_SECRET = 'secreto-solo-para-las-pruebas-de-la-pasarela';
     // Los microservicios se sustituyen por un doble de fetch: estas pruebas
     // solo arrancan la pasarela. Supertest no usa fetch, así que no le afecta.
     fetchSimulado = jest
@@ -26,6 +27,7 @@ describe('Pasarela: salud (pruebas backend)', () => {
   });
 
   afterEach(async () => {
+    delete process.env.JWT_SECRET;
     fetchSimulado.mockRestore();
     await app.close();
   });

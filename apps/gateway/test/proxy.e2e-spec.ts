@@ -1,0 +1,229 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { HttpStatus, INestApplication, Logger } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { ALGORITMO_TOKEN, AUDIENCIA_TOKEN, EMISOR_TOKEN } from '@app/contratos';
+import { INTENTOS_POR_VENTANA } from '../src/seguridad/limite-inicio-sesion.middleware';
+import { GatewayModule } from '../src/gateway.module';
+
+const SECRETO = 'secreto-solo-para-las-pruebas-de-la-pasarela';
+
+/** Token como los que emite `usuarios`. */
+function firmar(expiresIn = 60): string {
+  return new JwtService().sign(
+    { sub: '3b241101-e2bb-4255-8caf-4136c566a962', rol: 'ADMIN' },
+    {
+      secret: SECRETO,
+      algorithm: ALGORITMO_TOKEN,
+      issuer: EMISOR_TOKEN,
+      audience: AUDIENCIA_TOKEN,
+      expiresIn,
+    },
+  );
+}
+
+/** Lo que le ha llegado al microservicio. */
+interface PeticionRecibida {
+  metodo?: string;
+  url?: string;
+  autorizacion?: string;
+  cuerpo: string;
+}
+
+describe('Pasarela: proxy inverso (pruebas backend)', () => {
+  let app: INestApplication<App>;
+  let servicio: Server;
+  let recibidas: PeticionRecibida[];
+
+  beforeEach(async () => {
+    recibidas = [];
+    process.env.JWT_SECRET = SECRETO;
+    // Hace de microservicio: apunta lo que recibe y responde siempre igual.
+    servicio = createServer((req, res) => {
+      let cuerpo = '';
+      req.on('data', (trozo: Buffer) => {
+        cuerpo += trozo.toString();
+      });
+      req.on('end', () => {
+        recibidas.push({
+          metodo: req.method,
+          url: req.url,
+          autorizacion: req.headers.authorization,
+          cuerpo,
+        });
+        res.writeHead(HttpStatus.UNAUTHORIZED, {
+          'Content-Type': 'application/json',
+        });
+        res.end('{"codigo":"CREDENCIALES_NO_VALIDAS"}');
+      });
+    });
+    await new Promise<void>((resolve) => {
+      servicio.listen(0, resolve);
+    });
+    const { port } = servicio.address() as AddressInfo;
+    process.env.USUARIOS_URL = `http://localhost:${port}`;
+    // La misma máquina con otra ruta, para distinguir a qué servicio se reenvía
+    process.env.ESTACIONES_BICI_URL = `http://localhost:${port}/estaciones-bici`;
+
+    const modulo = await Test.createTestingModule({
+      imports: [GatewayModule],
+    }).compile();
+    // Igual que en main.ts: la pasarela no lee el cuerpo.
+    app = modulo.createNestApplication({ bodyParser: false });
+    await app.init();
+  });
+
+  afterEach(async () => {
+    delete process.env.USUARIOS_URL;
+    delete process.env.ESTACIONES_BICI_URL;
+    delete process.env.JWT_SECRET;
+    await app.close();
+    await new Promise((resolve) => {
+      servicio.close(resolve);
+    });
+  });
+
+  it('reenvía la petición a usuarios, sin el prefijo de versión', async () => {
+    const credenciales = { email: 'ana@ejemplo.es', contrasena: 'de-prueba' };
+
+    await request(app.getHttpServer())
+      .post('/api/v1/sesiones?origen=prueba')
+      .set('Authorization', 'Bearer de-prueba')
+      .send(credenciales);
+
+    expect(recibidas).toEqual([
+      {
+        metodo: 'POST',
+        url: '/sesiones?origen=prueba',
+        autorizacion: 'Bearer de-prueba',
+        cuerpo: JSON.stringify(credenciales),
+      },
+    ]);
+  });
+
+  it('devuelve la respuesta del microservicio tal cual', () =>
+    request(app.getHttpServer())
+      .post('/api/v1/sesiones')
+      .send({})
+      .expect(HttpStatus.UNAUTHORIZED)
+      .expect('Content-Type', /json/)
+      .expect({ codigo: 'CREDENCIALES_NO_VALIDAS' }));
+
+  it('reenvía una ruta protegida con su token si es válido', async () => {
+    const autorizacion = `Bearer ${firmar()}`;
+
+    await request(app.getHttpServer())
+      .get('/api/v1/sesiones')
+      .set('Authorization', autorizacion);
+
+    expect(recibidas).toMatchObject([
+      { metodo: 'GET', url: '/sesiones', autorizacion },
+    ]);
+  });
+
+  it.each(['/estaciones', '/estaciones/un-id/anclajes'])(
+    'reenvía %s a estaciones-bici, con su cuerpo y su token',
+    async (ruta) => {
+      const autorizacion = `Bearer ${firmar()}`;
+      const estacion = { nombre: 'Calle Mayor', capacidad: 10 };
+
+      await request(app.getHttpServer())
+        .post(`/api/v1${ruta}`)
+        .set('Authorization', autorizacion)
+        .send(estacion);
+
+      expect(recibidas).toEqual([
+        {
+          metodo: 'POST',
+          url: `/estaciones-bici${ruta}`,
+          autorizacion,
+          cuerpo: JSON.stringify(estacion),
+        },
+      ]);
+    },
+  );
+
+  it.each([
+    ['sin token', '/api/v1/sesiones', ''],
+    ['sin token a estaciones', '/api/v1/estaciones', ''],
+    ['con un token caducado', '/api/v1/sesiones', `Bearer ${firmar(-1)}`],
+    ['sin token en un recurso desconocido', '/api/v1/no-existe', ''],
+  ])('responde 401 y no reenvía %s', async (_caso, ruta, autorizacion) => {
+    await request(app.getHttpServer())
+      .get(ruta)
+      .set('Authorization', autorizacion)
+      .expect(HttpStatus.UNAUTHORIZED)
+      .expect({
+        codigo: 'NO_AUTENTICADO',
+        mensaje: 'Falta el token de acceso o no es válido',
+      });
+
+    expect(recibidas).toEqual([]);
+  });
+
+  it('responde 502 con el formato común si el microservicio está caído', async () => {
+    const registro = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockReturnValue(undefined);
+    await new Promise((resolve) => {
+      servicio.close(resolve);
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/v1/sesiones')
+      .send({})
+      .expect(HttpStatus.BAD_GATEWAY)
+      .expect('Content-Type', /json/)
+      .expect({
+        codigo: 'SERVICIO_NO_DISPONIBLE',
+        mensaje: 'El servicio no está disponible. Inténtalo más tarde',
+      });
+
+    registro.mockRestore();
+  });
+
+  it('responde 429 al pasarse de intentos de inicio de sesión y no los reenvía', async () => {
+    const iniciarSesion = () =>
+      request(app.getHttpServer()).post('/api/v1/sesiones').send({});
+    // Con el servidor ya escuchando, las peticiones pueden ir a la vez.
+    await app.listen(0);
+    await Promise.all(
+      Array.from({ length: INTENTOS_POR_VENTANA }, () =>
+        iniciarSesion().expect(HttpStatus.UNAUTHORIZED),
+      ),
+    );
+
+    await iniciarSesion()
+      .expect(HttpStatus.TOO_MANY_REQUESTS)
+      .expect('Content-Type', /json/)
+      .expect('Retry-After', /^\d+$/)
+      .expect({
+        codigo: 'DEMASIADOS_INTENTOS',
+        mensaje: 'Demasiados intentos. Espera un minuto y vuelve a probar',
+      });
+
+    expect(recibidas).toHaveLength(INTENTOS_POR_VENTANA);
+  });
+
+  it('no arranca si falta JWT_SECRET', async () => {
+    process.env.JWT_SECRET = '';
+
+    const arranque = Test.createTestingModule({
+      imports: [GatewayModule],
+    }).compile();
+
+    await expect(arranque).rejects.toThrow('JWT_SECRET');
+  });
+
+  it('no reenvía un recurso desconocido', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/no-existe')
+      .set('Authorization', `Bearer ${firmar()}`)
+      .expect(HttpStatus.NOT_FOUND);
+
+    expect(recibidas).toEqual([]);
+  });
+});
