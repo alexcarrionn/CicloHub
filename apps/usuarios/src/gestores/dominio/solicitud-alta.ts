@@ -46,7 +46,7 @@ export class SolicitudAlta extends AggregateRoot<SolicitudAltaProps> {
     datos: DatosSolicitud,
   ): Either<DatoSolicitudNoValidoError, SolicitudAlta> {
     return SolicitudAlta.create({
-      ...datos,
+      ...datos, // ... spread con los datos para crear el nuevo objeto SolicitudAltaProps
       estado: EstadoSolicitud.PENDIENTE,
     });
   }

@@ -1,0 +1,72 @@
+# Solicitud de alta de un gestor con plan (E3-19), a través de la pasarela.
+# Es pública: no lleva token. Hay que tener en marcha gateway y usuarios.
+# La solicitud queda PENDIENTE hasta que el admin la revise (E3-85).
+@baseUrl = http://localhost:3000/api/v1
+
+### Solicitud correcta: 201 con la solicitud PENDIENTE y la cabecera Location
+POST {{baseUrl}}/solicitudes-alta
+Content-Type: application/json
+
+{
+  "nombre": "Lucía",
+  "apellidos": "Martínez Pérez",
+  "organizacion": "Ayuntamiento de Murcia",
+  "telefono": "+34968000000",
+  "email": "lucia@ayto-ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "plan": "BASICO"
+}
+
+### Mismo email otra vez: 409 SOLICITUD_DUPLICADA
+POST {{baseUrl}}/solicitudes-alta
+Content-Type: application/json
+
+{
+  "nombre": "Lucía",
+  "apellidos": "Martínez Pérez",
+  "organizacion": "Ayuntamiento de Murcia",
+  "telefono": "+34968000000",
+  "email": "lucia@ayto-ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "plan": "PREMIUM"
+}
+
+### Plan que no existe: 400 PLAN_NO_VALIDO
+POST {{baseUrl}}/solicitudes-alta
+Content-Type: application/json
+
+{
+  "nombre": "Pedro",
+  "apellidos": "Gómez Ruiz",
+  "organizacion": "Ayuntamiento de Cartagena",
+  "telefono": "968111111",
+  "email": "pedro@ayto-ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "plan": "ORO"
+}
+
+### Contraseña de menos de 8 caracteres: 400 CONTRASENA_NO_VALIDA
+POST {{baseUrl}}/solicitudes-alta
+Content-Type: application/json
+
+{
+  "nombre": "Pedro",
+  "apellidos": "Gómez Ruiz",
+  "organizacion": "Ayuntamiento de Cartagena",
+  "telefono": "968111111",
+  "email": "pedro@ayto-ejemplo.es",
+  "contrasena": "corta",
+  "plan": "BASICO"
+}
+
+### Campos vacíos: 400 VALIDACION con los campos que faltan
+POST {{baseUrl}}/solicitudes-alta
+Content-Type: application/json
+
+{}
+
+### Con la solicitud pendiente no se puede iniciar sesión: 401 CREDENCIALES_NO_VALIDAS
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{ "email": "lucia@ayto-ejemplo.es", "contrasena": "contrasena-de-ejemplo" }
