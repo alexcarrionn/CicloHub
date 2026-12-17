@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { configurarOpenApi, puertoServicio, SERVICIOS } from '@app/contratos';
+import { configurarApp } from './configurar-app';
 import { EstacionesBiciModule } from './estaciones-bici.module';
 
 /**
@@ -10,6 +11,7 @@ import { EstacionesBiciModule } from './estaciones-bici.module';
 async function bootstrap() {
   const app = await NestFactory.create(EstacionesBiciModule);
   app.enableShutdownHooks();
+  configurarApp(app);
   configurarOpenApi(app, SERVICIOS.ESTACIONES_BICI);
   await app.listen(puertoServicio(SERVICIOS.ESTACIONES_BICI));
 }

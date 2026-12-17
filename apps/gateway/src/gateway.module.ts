@@ -7,6 +7,7 @@ import {
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { secretoToken, VARIABLE_SECRETO_TOKEN } from '@app/contratos';
+import { EstacionesProxyMiddleware } from './proxy/estaciones-proxy.middleware';
 import { UsuariosProxyMiddleware } from './proxy/usuarios-proxy.middleware';
 import { SaludController } from './salud/salud.controller';
 import { JwtMiddleware } from './seguridad/jwt.middleware';
@@ -52,5 +53,11 @@ export class GatewayModule implements NestModule {
     consumer
       .apply(UsuariosProxyMiddleware)
       .forRoutes({ path: 'api/v1/sesiones', method: RequestMethod.ALL });
+
+    // Con `{/*ruta}` entran también sus subrecursos (/estaciones/:id/...).
+    consumer.apply(EstacionesProxyMiddleware).forRoutes({
+      path: 'api/v1/estaciones{/*ruta}',
+      method: RequestMethod.ALL,
+    });
   }
 }

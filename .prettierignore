@@ -4,3 +4,5 @@ docs/site/
 package-lock.json
 # La documentación se formatea a mano
 *.md
+reports
+.stryker-tmp
