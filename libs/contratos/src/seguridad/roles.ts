@@ -25,8 +25,9 @@ const CLAVE_ROLES = 'roles';
 export const Roles = (...roles: RolToken[]) => SetMetadata(CLAVE_ROLES, roles);
 
 /**
- * Responde 403 si el rol del token no está entre los de `@Roles(...)`. Sin
- * `@Roles`, deja pasar a cualquier usuario autenticado.
+ * Responde 403 si el rol del token no está entre los de `@Roles(...)`. Un
+ * endpoint sin `@Roles` no deja pasar a nadie: así, si a alguien se le olvida
+ * ponerlo, el endpoint queda cerrado y no abierto a cualquiera con token.
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -37,13 +38,10 @@ export class RolesGuard implements CanActivate {
       CLAVE_ROLES,
       [contexto.getHandler(), contexto.getClass()],
     );
-    if (!permitidos || permitidos.length === 0) {
-      return true;
-    }
     const { usuario } = contexto
       .switchToHttp()
       .getRequest<PeticionAutenticada>();
-    if (usuario && permitidos.includes(usuario.rol)) {
+    if (usuario && permitidos?.includes(usuario.rol)) {
       return true;
     }
     throw new ForbiddenException({

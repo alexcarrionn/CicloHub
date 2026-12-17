@@ -26,8 +26,14 @@ const GESTOR: UsuarioAutenticado = {
 };
 
 describe('RolesGuard', () => {
-  it('sin @Roles deja pasar a cualquier usuario autenticado', () => {
-    expect(guardCon(undefined).canActivate(contexto(GESTOR))).toBe(true);
+  // Cerrado por defecto: un endpoint sin @Roles no queda abierto
+  it.each([
+    ['sin @Roles', undefined],
+    ['con @Roles vacío', []],
+  ])('%s responde 403 a cualquier usuario', (_caso, roles) => {
+    expect(() => guardCon(roles).canActivate(contexto(GESTOR))).toThrow(
+      ForbiddenException,
+    );
   });
 
   it('deja pasar si el rol está entre los permitidos', () => {
