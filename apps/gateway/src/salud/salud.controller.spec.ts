@@ -9,6 +9,7 @@ describe('SaludController de la pasarela', () => {
   let fetchSimulado: jest.SpiedFunction<typeof fetch>;
 
   beforeEach(async () => {
+    process.env.JWT_SECRET = 'secreto-solo-para-las-pruebas-de-la-pasarela';
     // Los microservicios no están en marcha: se sustituye fetch por un doble.
     fetchSimulado = jest.spyOn(global, 'fetch');
     const modulo = await Test.createTestingModule({
@@ -18,6 +19,7 @@ describe('SaludController de la pasarela', () => {
   });
 
   afterEach(() => {
+    delete process.env.JWT_SECRET;
     fetchSimulado.mockRestore();
   });
 

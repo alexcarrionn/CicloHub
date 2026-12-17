@@ -10,8 +10,8 @@ import {
 import { ErrorResponseDto } from '@app/contratos';
 import { ServicioAutenticacion } from '../aplicacion/servicio-autenticacion';
 import { ErrorHttpMapper } from './error-http.mapper';
-import { IniciarSesionRequestDto } from './iniciar-sesion-request.dto';
-import { SesionResponseDto } from './sesion-response.dto';
+import { IniciarSesionRequestDto } from './dto/iniciar-sesion-request.dto';
+import { SesionResponseDto } from './dto/sesion-response.dto';
 
 @ApiTags('sesiones')
 @Controller('sesiones')

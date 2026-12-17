@@ -1,0 +1,105 @@
+# Alta de estación (E3-20), a través de la pasarela. Hay que tener en marcha
+# gateway y estaciones-bici, con el mismo JWT_SECRET en .development.env.
+#
+# Todavía no hay gestores con los que iniciar sesión, así que los tokens se
+# generan a mano y duran una hora. Desde la raíz del repo, cambia el rol por
+# USUARIO para el segundo token (no subas ninguno al repo):
+#   node --env-file=.development.env -e "console.log(new (require('@nestjs/jwt').JwtService)().sign({ sub: '3b241101-e2bb-4255-8caf-4136c566a962', rol: 'GESTOR', gestorId: '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10' }, { secret: process.env.JWT_SECRET, algorithm: 'HS256', issuer: 'ciclohub-usuarios', audience: 'ciclohub-api', expiresIn: '1h' }))"
+@baseUrl = http://localhost:3000/api/v1
+@tokenGestor = pega-aqui-el-token
+@tokenUsuario = pega-aqui-el-token
+
+### Alta correcta: 201 con la estación ACTIVA y la cabecera Location
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 10 }
+
+### Estación duplicada, a menos de 50 metros de la anterior: 409 ESTACION_DUPLICADA
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Calle Mayor, 3", "codigoPostal": "03001", "latitud": 38.3453, "longitud": -0.481, "capacidad": 10 }
+
+### Campos obligatorios: 400 VALIDACION con los cinco campos que faltan
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{}
+
+### Coordenadas fuera de rango: 400 COORDENADAS_NO_VALIDAS
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 90.1, "longitud": -0.481, "capacidad": 10 }
+
+### Capacidad no permitida: 400 CAPACIDAD_NO_VALIDA
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 41 }
+
+### El gestorId no se puede enviar: 400 VALIDACION con CAMPO_NO_PERMITIDO
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 10, "gestorId": "9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10" }
+
+### Con rol USUARIO: 403 SIN_PERMISOS
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 10 }
+
+### Sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+
+{ "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 10 }
+
+# --- Anclajes (E3-110) ---
+# Copia el id de la estación que devuelve el alta correcta.
+@estacionId = pega-aqui-el-id-de-la-estacion
+
+### Anclajes de la estación: 200 con cada anclaje, su número, su estado y su bici
+GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
+Authorization: Bearer {{tokenGestor}}
+
+### Marcar el anclaje 2 como averiado: 200, y la capacidad útil baja en uno
+PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/2
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "AVERIADO" }
+
+### Volver a ponerlo operativo: 200
+PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/2
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "OPERATIVO" }
+
+### Anclaje que no existe: 404 ANCLAJE_NO_ENCONTRADO
+PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/99
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "AVERIADO" }
+
+### Estado no válido: 400 VALIDACION
+PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/2
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "ROTO" }
+
+### Con rol USUARIO: 403 SIN_PERMISOS
+GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
+Authorization: Bearer {{tokenUsuario}}

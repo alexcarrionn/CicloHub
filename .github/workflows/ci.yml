@@ -108,7 +108,10 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Arrancar el contenedor
-        run: docker run -d --name "$CONTAINER" -p 3000:3000 "$IMAGE"
+        # La pasarela no arranca sin JWT_SECRET: se genera uno para esta ejecución.
+        run: |
+          docker run -d --name "$CONTAINER" -p 3000:3000 \
+            -e JWT_SECRET="$(openssl rand -base64 48 | tr -d '\n')" "$IMAGE"
 
       # el HEALTHCHECK del Dockerfile decide cuándo está listo el servicio
       - name: Esperar a que el contenedor esté healthy

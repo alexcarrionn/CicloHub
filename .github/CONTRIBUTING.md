@@ -23,7 +23,7 @@ npm run start:dev               # arranca la pasarela (gateway) con recarga auto
 npm run start:dev -- prestamos  # arranca otra app del monorepo
 ```
 
-`usuarios` firma los tokens con `JWT_SECRET` y no arranca sin él. Copia `.development.env.example` a `.development.env` y pon un valor de al menos 32 bytes; el propio fichero explica cómo generarlo. Para `docker compose`, pon la misma variable en un fichero `.env`. Ninguno de los dos se sube al repo.
+`usuarios` firma los tokens con `JWT_SECRET`, y la pasarela y `estaciones-bici` los comprueban con el mismo valor: ninguno de los tres arranca sin él. Copia `.development.env.example` a `.development.env` y pon un valor de al menos 32 bytes; el propio fichero explica cómo generarlo. Para `docker compose`, pon la misma variable en un fichero `.env`. Ninguno de los dos se sube al repo.
 
 `usuarios`, `estaciones-bici` y `prestamos` se conectan a su base de datos PostgreSQL con `DATABASE_URL` y **no arrancan sin ella**. Los scripts `migration:*` también la necesitan. Con `docker compose` ya se la pasa el `docker-compose.yml`. Para `npm run start:dev` y las migraciones, levanta solo PostgreSQL y exporta la URL del servicio en la terminal, con la contraseña que pusiste en `.env`:
 
