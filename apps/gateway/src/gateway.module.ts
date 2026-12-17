@@ -55,9 +55,15 @@ export class GatewayModule implements NestModule {
       .forRoutes({ path: 'api/v1/sesiones', method: RequestMethod.ALL });
 
     // Con `{/*ruta}` entran también sus subrecursos (/estaciones/:id/...).
-    consumer.apply(EstacionesProxyMiddleware).forRoutes({
-      path: 'api/v1/estaciones{/*ruta}',
-      method: RequestMethod.ALL,
-    });
+    consumer.apply(EstacionesProxyMiddleware).forRoutes(
+      {
+        path: 'api/v1/estaciones{/*ruta}',
+        method: RequestMethod.ALL,
+      },
+      {
+        path: 'api/v1/bicicletas{/*ruta}',
+        method: RequestMethod.ALL,
+      },
+    );
   }
 }

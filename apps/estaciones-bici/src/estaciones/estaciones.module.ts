@@ -30,5 +30,7 @@ import { RepositorioEstacionesEnMemoria } from './infraestructura/repositorio-es
       useClass: RepositorioEstacionesEnMemoria,
     },
   ],
+  // Los usa el módulo de bicicletas: el alta ancla la bici en una estación.
+  exports: [JwtModule, RepositorioEstaciones],
 })
 export class EstacionesModule {}
