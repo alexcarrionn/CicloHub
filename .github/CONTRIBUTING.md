@@ -162,6 +162,16 @@ npm run test:coverage   # informe de cobertura
 
 Ejecútalos **antes** de abrir el PR. La CI los volverá a ejecutar, pero descubrirlo en local es más rápido.
 
+Las pruebas de API de `usuarios`, `estaciones-bici` y `prestamos` se conectan a una **base de datos de pruebas** (`<servicio>_test`), aparte de la de desarrollo. La primera vez copia el fichero de entorno, y antes de ejecutarlas levanta su PostgreSQL:
+
+```bash
+cp .test.env.example .test.env
+docker compose --profile pruebas up -d postgres-pruebas   # escucha en localhost:5433
+npm run test:e2e
+```
+
+Guarda los datos en memoria, así que se puede parar y arrancar cuando quieras. Cada prueba prepara sus datos y vacía sus tablas con `vaciarTablas()` de `@app/persistencia/pruebas`, que se niega a tocar una base que no termine en `_test`. La CI hace lo mismo con su propio PostgreSQL, y además aplica y revierte las migraciones de cada servicio.
+
 Si añades un endpoint, añade también su comprobación en `scripts/comprobar-api.sh`: es la prueba de humo que la CI lanza contra la imagen Docker.
 
 ---
