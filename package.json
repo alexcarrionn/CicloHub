@@ -32,8 +32,18 @@
     "test:cov": "jest --coverage",
     "test:coverage": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+    "test:mutacion": "stryker run",
     "test:e2e": "jest --config ./jest-e2e.json",
     "test:api": "sh scripts/comprobar-api.sh",
+    "migration:generate:usuarios": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:generate -d apps/usuarios/src/persistencia/data-source.ts",
+    "migration:run:usuarios": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:run -d apps/usuarios/src/persistencia/data-source.ts",
+    "migration:revert:usuarios": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:revert -d apps/usuarios/src/persistencia/data-source.ts",
+    "migration:generate:estaciones-bici": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:generate -d apps/estaciones-bici/src/persistencia/data-source.ts",
+    "migration:run:estaciones-bici": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:run -d apps/estaciones-bici/src/persistencia/data-source.ts",
+    "migration:revert:estaciones-bici": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:revert -d apps/estaciones-bici/src/persistencia/data-source.ts",
+    "migration:generate:prestamos": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:generate -d apps/prestamos/src/persistencia/data-source.ts",
+    "migration:run:prestamos": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:run -d apps/prestamos/src/persistencia/data-source.ts",
+    "migration:revert:prestamos": "ts-node -r tsconfig-paths/register node_modules/typeorm/cli.js migration:revert -d apps/prestamos/src/persistencia/data-source.ts",
     "docs": "typedoc"
   },
   "dependencies": {
@@ -43,13 +53,18 @@
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.4.8",
+    "@nestjs/typeorm": "^11.0.3",
     "bcryptjs": "^3.0.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "express-rate-limit": "^8.7.6",
+    "http-proxy-middleware": "^3.0.11",
     "kafkajs": "^2.2.4",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "shallow-equal-object": "^1.1.1",
+    "typeorm": "^1.1.4",
     "uuid": "^11.1.1"
   },
   "devDependencies": {
@@ -58,6 +73,8 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
@@ -104,6 +121,7 @@
     "moduleNameMapper": {
       "^@app/contratos(|/.*)$": "<rootDir>/libs/contratos/src/$1",
       "^@app/kafka(|/.*)$": "<rootDir>/libs/kafka/src/$1",
+      "^@app/persistencia(|/.*)$": "<rootDir>/libs/persistencia/src/$1",
       "^@app/shared(|/.*)$": "<rootDir>/libs/shared/src/$1"
     }
   }

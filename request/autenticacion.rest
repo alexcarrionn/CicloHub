@@ -1,7 +1,7 @@
-# Inicio de sesión (E3-5). Se prueba directamente contra usuarios. Cuando esté
-# el proxy de la pasarela (E3-138), cambia baseUrl por
-# http://localhost:3000/api/v1
-@baseUrl = http://localhost:3001
+# Inicio de sesión (E3-5), a través de la pasarela (E3-138). Hay que tener en
+# marcha gateway y usuarios. Con más de 10 intentos por minuto se responde
+# 429 DEMASIADOS_INTENTOS.
+@baseUrl = http://localhost:3000/api/v1
 
 ### Campos vacíos: 400 VALIDACION con los dos campos
 POST {{baseUrl}}/sesiones
@@ -26,3 +26,6 @@ POST {{baseUrl}}/sesiones
 Content-Type: application/json
 
 { "email": "ana@ejemplo.es", "contrasena": "contrasena-de-prueba", "rol": "ADMIN" }
+
+### Ruta protegida sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
+GET {{baseUrl}}/sesiones

@@ -1,5 +1,17 @@
-import { Module } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { secretoToken, VARIABLE_SECRETO_TOKEN } from '@app/contratos';
+import { EstacionesProxyMiddleware } from './proxy/estaciones-proxy.middleware';
+import { UsuariosProxyMiddleware } from './proxy/usuarios-proxy.middleware';
 import { SaludController } from './salud/salud.controller';
+import { JwtMiddleware } from './seguridad/jwt.middleware';
+import { LimiteInicioSesionMiddleware } from './seguridad/limite-inicio-sesion.middleware';
 
 /**
  * Pasarela de API: la única app que se publica hacia fuera. Hace de proxy
@@ -7,6 +19,45 @@ import { SaludController } from './salud/salud.controller';
  * de reenviar. Los eventos entre servicios no pasan por aquí: van por Kafka.
  */
 @Module({
+  imports: [
+    // Las variables del entorno tienen prioridad sobre las del fichero.
+    ConfigModule.forRoot({
+      envFilePath: `.${process.env.NODE_ENV ?? 'development'}.env`,
+      isGlobal: true,
+    }),
+    // Si falta el secreto o es corto, la pasarela no arranca.
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: secretoToken({
+          [VARIABLE_SECRETO_TOKEN]: config.get<string>(VARIABLE_SECRETO_TOKEN),
+        }),
+      }),
+    }),
+  ],
   controllers: [SaludController],
 })
-export class GatewayModule {}
+export class GatewayModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    // Se registra antes que los proxies: todo /api/v1 exige token, salvo las
+    // rutas públicas de `exclude`. Un recurso nuevo queda protegido solo.
+    consumer
+      .apply(JwtMiddleware)
+      .exclude({ path: 'api/v1/sesiones', method: RequestMethod.POST })
+      .forRoutes({ path: 'api/v1/*ruta', method: RequestMethod.ALL });
+
+    consumer
+      .apply(LimiteInicioSesionMiddleware)
+      .forRoutes({ path: 'api/v1/sesiones', method: RequestMethod.POST });
+
+    consumer
+      .apply(UsuariosProxyMiddleware)
+      .forRoutes({ path: 'api/v1/sesiones', method: RequestMethod.ALL });
+
+    // Con `{/*ruta}` entran también sus subrecursos (/estaciones/:id/...).
+    consumer.apply(EstacionesProxyMiddleware).forRoutes({
+      path: 'api/v1/estaciones{/*ruta}',
+      method: RequestMethod.ALL,
+    });
+  }
+}

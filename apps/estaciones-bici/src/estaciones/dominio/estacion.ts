@@ -1,0 +1,142 @@
+import {
+  AggregateRoot,
+  Either,
+  left,
+  right,
+  UniqueEntityID,
+} from '@app/shared';
+import { Anclaje } from './anclaje';
+import { Capacidad } from './capacidad';
+import { AnclajeNoEncontradoError } from './errores/anclaje-no-encontrado.error';
+import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
+import { EstacionDuplicadaError } from './errores/estacion-duplicada.error';
+import { GestorNecesarioError } from './errores/gestor-necesario.error';
+import { Ubicacion } from './ubicacion';
+import { EstadoAnclaje } from './estado-anclaje';
+import { EstadoEstacion } from './estado-estacion';
+
+/** Dos estaciones de un gestor a menos de esta distancia son la misma. */
+const DISTANCIA_MINIMA_METROS = 50;
+
+export interface EstacionProps {
+  /** Gestor al que pertenece la estación */
+  gestorId: string;
+  /** Estado en el que está */
+  estado: EstadoEstacion;
+  /** Ubicación de la estación */
+  ubicacion: Ubicacion;
+  /** Número de anclajes con los que se da de alta */
+  capacidad: Capacidad;
+  /** Puntos de anclaje, ordenados por número (E3-110) */
+  anclajes: Anclaje[];
+}
+
+/**
+ * Lo que hace falta para dar de alta una estación. El estado y los anclajes no
+ * los decide quien llama.
+ */
+export type DatosAltaEstacion = Omit<EstacionProps, 'estado' | 'anclajes'>;
+
+/**
+ * Estación de un gestor. Cada gestor solo puede tener las estaciones que
+ * permita su plan.
+ */
+export class Estacion extends AggregateRoot<EstacionProps> {
+  private constructor(props: EstacionProps, id?: UniqueEntityID) {
+    super(props, id);
+  }
+
+  /**
+   * Para reconstruir una estación guardada se le pasa su `id`. La ubicación y
+   * la capacidad ya llegan validadas por sus propios `create`. Recibe los
+   * anclajes que ya tenía y no crea otros.
+   */
+  static create(
+    props: EstacionProps,
+    id?: UniqueEntityID,
+  ): Either<GestorNecesarioError, Estacion> {
+    if (props.gestorId.trim() === '') {
+      return left(GestorNecesarioError.create());
+    }
+
+    return right(new Estacion({ ...props, anclajes: [...props.anclajes] }, id));
+  }
+
+  /**
+   * Estación nueva: siempre empieza `ACTIVA`, no lo decide quien llama, y con
+   * tantos anclajes OPERATIVO como su capacidad, numerados desde 1.
+   *
+   * `estacionesDelGestor` son las que ya tiene ese gestor. Las de otros
+   * gestores no cuentan: pueden estar en el mismo sitio.
+   */
+  static darDeAlta(
+    datos: DatosAltaEstacion,
+    estacionesDelGestor: Estacion[],
+  ): Either<GestorNecesarioError | EstacionDuplicadaError, Estacion> {
+    const hayOtraCerca = estacionesDelGestor.some(
+      (estacion) =>
+        estacion.ubicacion.distanciaEnMetros(datos.ubicacion) <
+        DISTANCIA_MINIMA_METROS,
+    );
+    if (hayOtraCerca) {
+      return left(EstacionDuplicadaError.create());
+    }
+
+    const anclajes = Array.from({ length: datos.capacidad.valor }, (_, i) =>
+      Anclaje.nuevo(i + 1),
+    );
+    return Estacion.create({
+      ...datos,
+      estado: EstadoEstacion.ACTIVA,
+      anclajes,
+    });
+  }
+
+  get gestorId(): string {
+    return this.props.gestorId;
+  }
+
+  get estado(): EstadoEstacion {
+    return this.props.estado;
+  }
+
+  get ubicacion(): Ubicacion {
+    return this.props.ubicacion;
+  }
+
+  get capacidad(): Capacidad {
+    return this.props.capacidad;
+  }
+
+  /** Copia de los anclajes, para que no se cambien sin pasar por la estación. */
+  get anclajes(): Anclaje[] {
+    return [...this.props.anclajes];
+  }
+
+  /** Anclajes que no están averiados, tengan bici o no. */
+  get capacidadUtil(): number {
+    return this.props.anclajes.filter(
+      (anclaje) => anclaje.estado === EstadoAnclaje.OPERATIVO,
+    ).length;
+  }
+
+  /**
+   * Marca el anclaje con ese número como OPERATIVO o AVERIADO. Los demás
+   * anclajes no cambian.
+   */
+  cambiarEstadoAnclaje(
+    numero: number,
+    estado: EstadoAnclaje,
+  ): Either<AnclajeNoEncontradoError | AnclajeOcupadoError, Anclaje> {
+    const anclaje = this.props.anclajes.find((a) => a.numero === numero);
+    if (anclaje === undefined) {
+      return left(AnclajeNoEncontradoError.create());
+    }
+
+    const resultado = anclaje.cambiarEstado(estado);
+    if (resultado.isLeft()) {
+      return left(resultado.value);
+    }
+    return right(anclaje);
+  }
+}
