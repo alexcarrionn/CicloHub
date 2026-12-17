@@ -1,4 +1,4 @@
-import { HttpStatus, INestApplication } from '@nestjs/common';
+import { HttpStatus, INestApplication, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -15,13 +15,20 @@ import {
   LONGITUD_CODIGO,
 } from '../src/codigos-activacion/dominio/codigo';
 import { configurarApp } from '../src/configurar-app';
-import { UsuariosModule } from '../src/usuarios.module';
+import { PERSISTENCIA_USUARIOS, UsuariosModule } from '../src/usuarios.module';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const OTRO_GESTOR_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const MS_SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
 const FORMATO_CODIGO = new RegExp(`^[${ALFABETO_CODIGO}]{${LONGITUD_CODIGO}}$`);
+
+/**
+ * Sustituye a la conexión con PostgreSQL: los códigos aún usan el repositorio
+ * en memoria, así que estas pruebas no necesitan PostgreSQL.
+ */
+@Module({})
+class SinBaseDeDatosModule {}
 
 describe('Códigos de activación (E3-22, pruebas backend)', () => {
   let app: INestApplication<App>;
@@ -75,7 +82,10 @@ describe('Códigos de activación (E3-22, pruebas backend)', () => {
     // App nueva en cada caso: el repositorio en memoria empieza vacío.
     const modulo = await Test.createTestingModule({
       imports: [UsuariosModule],
-    }).compile();
+    })
+      .overrideModule(PERSISTENCIA_USUARIOS)
+      .useModule(SinBaseDeDatosModule)
+      .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();
