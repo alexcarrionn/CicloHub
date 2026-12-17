@@ -60,7 +60,12 @@ export class ServicioSolicitudesAltaImpl extends ServicioSolicitudesAlta {
       return left(solicitudResultado.value);
     }
 
-    await this.solicitudes.save(solicitudResultado.value);
+    const guardada = await this.solicitudes.guardarNueva(
+      solicitudResultado.value,
+    );
+    if (guardada.isLeft()) {
+      return left(guardada.value);
+    }
     return right(solicitudResultado.value);
   }
 

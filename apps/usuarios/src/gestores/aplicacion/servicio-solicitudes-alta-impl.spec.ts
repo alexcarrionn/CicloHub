@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { left } from '@app/shared';
 import { datosPersonalesDePrueba } from '../../../test/datos-personales-de-prueba';
 import { CifradorContrasenas } from '../../autenticacion/dominio/cifrador-contrasenas';
 import { Email } from '../../autenticacion/dominio/email';
@@ -92,8 +93,8 @@ describe('ServicioSolicitudesAltaImpl', () => {
     await solicitudes.save(conEstado);
   }
 
-  // Caja blanca de solicitar(): cinco decisiones (email, plan, contraseña,
-  // duplicado y datos de la solicitud), complejidad ciclomática 6.
+  // Caja blanca de solicitar(): seis decisiones (email, plan, contraseña,
+  // duplicado, datos de la solicitud y guardado), complejidad ciclomática 7.
   describe('solicitar: pruebas de camino básico', () => {
     it('C1: guarda la solicitud pendiente con la contraseña cifrada', async () => {
       const resultado = await servicio.solicitar(datosSolicitud());
@@ -148,6 +149,18 @@ describe('ServicioSolicitudesAltaImpl', () => {
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(DatoSolicitudNoValidoError);
       expect(solicitudes.todas()).toHaveLength(0);
+    });
+
+    it('C7: otra solicitud con ese email se guarda justo antes', async () => {
+      // Stub: entre la comprobación y el guardado ha entrado otra petición.
+      jest
+        .spyOn(solicitudes, 'guardarNueva')
+        .mockResolvedValue(left(SolicitudDuplicadaError.create()));
+
+      const resultado = await servicio.solicitar(datosSolicitud());
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(SolicitudDuplicadaError);
     });
   });
 
