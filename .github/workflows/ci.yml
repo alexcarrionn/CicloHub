@@ -42,6 +42,25 @@ jobs:
     needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # PostgreSQL desechable para las pruebas de API: el mismo que el servicio
+    # postgres-pruebas del docker-compose.yml, con la misma URL que
+    # .test.env.example.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: pruebas
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5433
+      PGPASSWORD: pruebas
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,7 +68,25 @@ jobs:
       - run: npm ci
       - name: Tests unitarios con cobertura
         run: npm run test:coverage
-      - name: Tests e2e
+      - name: Preparar las bases de datos de pruebas
+        run: |
+          sh db/postgres-pruebas/crear-bases-pruebas.sh
+          cp .test.env.example .test.env
+      # Sobre una base vacía: aplica todas las migraciones y deshace la última,
+      # para comprobar que su down funciona. Las pruebas de API la vuelven a
+      # aplicar al arrancar cada servicio.
+      - name: Aplicar y revertir las migraciones
+        run: |
+          set -a; . ./.test.env; set +a
+          for servicio in usuarios estaciones-bici prestamos; do
+            variable="DATABASE_URL_$(echo "$servicio" | tr 'a-z-' 'A-Z_')"
+            export DATABASE_URL="$(printenv "$variable")"
+            echo "::group::$servicio"
+            npm run migration:run:$servicio
+            npm run migration:revert:$servicio
+            echo "::endgroup::"
+          done
+      - name: Pruebas de API contra PostgreSQL
         run: npm run test:e2e
       - name: Subir cobertura a Codecov
         uses: codecov/codecov-action@v5
