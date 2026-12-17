@@ -14,6 +14,7 @@ import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { Ubicacion } from './ubicacion';
 import { EstadoAnclaje } from './estado-anclaje';
 import { EstadoEstacion } from './estado-estacion';
+import { AnclajeNoDisponibleError } from './errores/anclaje-no-disponible.error';
 
 /** Dos estaciones de un gestor a menos de esta distancia son la misma. */
 const DISTANCIA_MINIMA_METROS = 50;
@@ -134,6 +135,23 @@ export class Estacion extends AggregateRoot<EstacionProps> {
     }
 
     const resultado = anclaje.cambiarEstado(estado);
+    if (resultado.isLeft()) {
+      return left(resultado.value);
+    }
+    return right(anclaje);
+  }
+
+  /** Metodo en el que la bici ocupa el primer anclaje operativo y libre y devule un error en caso de que no haya ninguno */
+  anclarBicicleta(
+    bicicletaId: string,
+  ): Either<AnclajeNoDisponibleError, Anclaje> {
+    const anclaje = this.props.anclajes.find((a) => a.estaDisponible());
+    if (anclaje === undefined) {
+      return left(AnclajeNoDisponibleError.create());
+    }
+
+    // Si hay uno operativo y libre lo ocupa y lo devuelve
+    const resultado = anclaje.ocupar(bicicletaId);
     if (resultado.isLeft()) {
       return left(resultado.value);
     }

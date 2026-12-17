@@ -1,0 +1,27 @@
+import { RepositorioEnMemoria } from '@app/shared';
+import { RepositorioBicicletas } from '../dominio/repositorio-bicicletas';
+import { Bicicleta } from '../dominio/bicicleta';
+
+/**
+ * Repositorio en memoria, para las pruebas y hasta que esté la base de datos.
+ * Después se sustituye en el módulo por el de TypeORM.
+ */
+export class RepositorioBicicletasEnMemoria
+  extends RepositorioEnMemoria<Bicicleta>
+  implements RepositorioBicicletas
+{
+  findByGestor(gestorId: string): Promise<Bicicleta[]> {
+    return Promise.resolve(
+      this.todas().filter((bicicleta) => bicicleta.gestorId === gestorId),
+    );
+  }
+
+  findByIdDeGestor(id: string, gestorId: string): Promise<Bicicleta | null> {
+    return Promise.resolve(
+      this.todas().find(
+        (bicicleta) =>
+          bicicleta.id.value === id && bicicleta.gestorId === gestorId,
+      ) ?? null,
+    );
+  }
+}
