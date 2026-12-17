@@ -1,26 +1,24 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { EstacionesModule } from '../estaciones/estaciones.module';
 import { BicicletasController } from './api/bicicletas.controller';
 import { LimitesGestor } from './aplicacion/limites-gestor';
 import { ServicioBicicletas } from './aplicacion/servicio-bicicletas';
 import { ServicioBicicletasImpl } from './aplicacion/servicio-bicicletas-impl';
-import { RepositorioBicicletas } from './dominio/repositorio-bicicletas';
+import { Transaccion } from './aplicacion/transaccion';
+import { BicicletaEntity } from './infraestructura/bicicleta.entity';
 import { LimitesGestorProvisional } from './infraestructura/limites-gestor-provisional';
-import { RepositorioBicicletasEnMemoria } from './infraestructura/repositorio-bicicletas-en-memoria';
+import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
 
 /** Contexto de bicicletas: por ahora, su alta. */
 @Module({
-  // Da el repositorio de estaciones y lo que necesita JwtGuard. El repositorio
-  // no se registra otra vez aquí: sería otro distinto, sin estaciones.
-  imports: [EstacionesModule],
+  // EstacionesModule da las tablas de estaciones y lo que necesita JwtGuard.
+  imports: [TypeOrmModule.forFeature([BicicletaEntity]), EstacionesModule],
   controllers: [BicicletasController],
   providers: [
     { provide: ServicioBicicletas, useClass: ServicioBicicletasImpl },
-    // PROVISIONAL: se cambia por el de TypeORM cuando esté la base de datos.
-    {
-      provide: RepositorioBicicletas,
-      useClass: RepositorioBicicletasEnMemoria,
-    },
+    // Los repositorios los crea ella, para que compartan la transacción.
+    { provide: Transaccion, useClass: TransaccionTypeorm },
     // PROVISIONAL: hasta decidir cómo llega el plan del gestor a este servicio.
     { provide: LimitesGestor, useClass: LimitesGestorProvisional },
   ],

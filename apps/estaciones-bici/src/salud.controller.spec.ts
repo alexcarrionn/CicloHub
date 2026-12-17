@@ -1,14 +1,10 @@
-import { Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { SaludController } from './salud.controller';
 import {
   EstacionesBiciModule,
   PERSISTENCIA_ESTACIONES_BICI,
 } from './estaciones-bici.module';
-
-/** Sustituye a la conexión con PostgreSQL, que esta prueba no necesita. */
-@Module({})
-class SinBaseDeDatosModule {}
+import { SinBaseDeDatosModule } from '../test/sin-base-de-datos.module';
 
 describe('SaludController de estaciones y bicicletas', () => {
   beforeAll(() => {

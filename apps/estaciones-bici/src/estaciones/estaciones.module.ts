@@ -1,16 +1,20 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { secretoToken, VARIABLE_SECRETO_TOKEN } from '@app/contratos';
 import { EstacionesController } from './api/estaciones.controller';
 import { ServicioEstaciones } from './aplicacion/servicio-estaciones';
 import { ServicioEstacionesImpl } from './aplicacion/servicio-estaciones-impl';
 import { RepositorioEstaciones } from './dominio/repositorio-estaciones';
-import { RepositorioEstacionesEnMemoria } from './infraestructura/repositorio-estaciones-en-memoria';
+import { AnclajeEntity } from './infraestructura/anclaje.entity';
+import { EstacionEntity } from './infraestructura/estacion.entity';
+import { RepositorioEstacionesTypeorm } from './infraestructura/repositorio-estaciones-typeorm';
 
 /** Contexto de estaciones: por ahora, su alta. */
 @Module({
   imports: [
+    TypeOrmModule.forFeature([EstacionEntity, AnclajeEntity]),
     // Lo usa JwtGuard. Si falta el secreto o es corto, el servicio no arranca.
     JwtModule.registerAsync({
       inject: [ConfigService],
@@ -24,13 +28,12 @@ import { RepositorioEstacionesEnMemoria } from './infraestructura/repositorio-es
   controllers: [EstacionesController],
   providers: [
     { provide: ServicioEstaciones, useClass: ServicioEstacionesImpl },
-    // PROVISIONAL: se cambia por el de TypeORM cuando esté la base de datos.
     {
       provide: RepositorioEstaciones,
-      useClass: RepositorioEstacionesEnMemoria,
+      useClass: RepositorioEstacionesTypeorm,
     },
   ],
-  // Los usa el módulo de bicicletas: el alta ancla la bici en una estación.
-  exports: [JwtModule, RepositorioEstaciones],
+  // Lo usa el JwtGuard del módulo de bicicletas.
+  exports: [JwtModule],
 })
 export class EstacionesModule {}

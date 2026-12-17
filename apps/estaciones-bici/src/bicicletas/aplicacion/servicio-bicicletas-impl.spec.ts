@@ -3,15 +3,15 @@ import { Capacidad } from '../../estaciones/dominio/capacidad';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { Estacion } from '../../estaciones/dominio/estacion';
-import { RepositorioEstaciones } from '../../estaciones/dominio/repositorio-estaciones';
 import { Ubicacion } from '../../estaciones/dominio/ubicacion';
 import { RepositorioEstacionesEnMemoria } from '../../estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { Bicicleta } from '../dominio/bicicleta';
-import { RepositorioBicicletas } from '../dominio/repositorio-bicicletas';
 import { RepositorioBicicletasEnMemoria } from '../infraestructura/repositorio-bicicletas-en-memoria';
+import { TransaccionEnMemoria } from '../infraestructura/transaccion-en-memoria';
 import { LimitesGestor } from './limites-gestor';
 import { ServicioBicicletas } from './servicio-bicicletas';
 import { ServicioBicicletasImpl } from './servicio-bicicletas-impl';
+import { Transaccion } from './transaccion';
 
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const ESTACION_INEXISTENTE = '0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c';
@@ -48,8 +48,13 @@ describe('ServicioBicicletasImpl', () => {
     const modulo = await Test.createTestingModule({
       providers: [
         { provide: ServicioBicicletas, useClass: ServicioBicicletasImpl },
-        { provide: RepositorioBicicletas, useValue: repositorioBicicletas },
-        { provide: RepositorioEstaciones, useValue: repositorioEstaciones },
+        {
+          provide: Transaccion,
+          useValue: new TransaccionEnMemoria({
+            bicicletas: repositorioBicicletas,
+            estaciones: repositorioEstaciones,
+          }),
+        },
         {
           provide: LimitesGestor,
           useValue: { maxBicicletas: () => Promise.resolve(null) },

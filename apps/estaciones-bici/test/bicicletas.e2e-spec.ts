@@ -1,4 +1,4 @@
-import { HttpStatus, INestApplication, Module } from '@nestjs/common';
+import { HttpStatus, INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -11,26 +11,25 @@ import {
 } from '@app/contratos';
 import { BicicletaResponseDto } from '../src/bicicletas/api/dto/bici-response.dto';
 import { LimitesGestor } from '../src/bicicletas/aplicacion/limites-gestor';
+import { Transaccion } from '../src/bicicletas/aplicacion/transaccion';
 import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
+import { RepositorioBicicletasEnMemoria } from '../src/bicicletas/infraestructura/repositorio-bicicletas-en-memoria';
+import { TransaccionEnMemoria } from '../src/bicicletas/infraestructura/transaccion-en-memoria';
 import { configurarApp } from '../src/configurar-app';
 import {
   EstacionesBiciModule,
   PERSISTENCIA_ESTACIONES_BICI,
 } from '../src/estaciones-bici.module';
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
+import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
+import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
+import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 /** Máximo del plan en estas pruebas, para no tener que crear 100 bicicletas. */
 const MAX_BICICLETAS = 2;
-
-/**
- * Sustituye a la conexión con PostgreSQL: las bicicletas aún usan el repositorio
- * en memoria, así que estas pruebas no necesitan PostgreSQL.
- */
-@Module({})
-class SinBaseDeDatosModule {}
 
 describe('Alta de bicicleta (E3-21, pruebas backend)', () => {
   let app: INestApplication<App>;
@@ -90,11 +89,17 @@ describe('Alta de bicicleta (E3-21, pruebas backend)', () => {
 
   beforeEach(async () => {
     // App nueva en cada caso: los repositorios en memoria empiezan vacíos.
+    const estaciones = new RepositorioEstacionesEnMemoria();
+    const bicicletas = new RepositorioBicicletasEnMemoria();
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
     })
       .overrideModule(PERSISTENCIA_ESTACIONES_BICI)
       .useModule(SinBaseDeDatosModule)
+      .overrideProvider(RepositorioEstaciones)
+      .useValue(estaciones)
+      .overrideProvider(Transaccion)
+      .useValue(new TransaccionEnMemoria({ bicicletas, estaciones }))
       .overrideProvider(LimitesGestor)
       .useValue({ maxBicicletas: () => Promise.resolve(MAX_BICICLETAS) })
       .compile();

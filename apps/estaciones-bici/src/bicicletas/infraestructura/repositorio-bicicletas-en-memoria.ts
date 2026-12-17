@@ -3,8 +3,7 @@ import { RepositorioBicicletas } from '../dominio/repositorio-bicicletas';
 import { Bicicleta } from '../dominio/bicicleta';
 
 /**
- * Repositorio en memoria, para las pruebas y hasta que esté la base de datos.
- * Después se sustituye en el módulo por el de TypeORM.
+ * Repositorio en memoria, para las pruebas. La aplicación usa el de TypeORM.
  */
 export class RepositorioBicicletasEnMemoria
   extends RepositorioEnMemoria<Bicicleta>

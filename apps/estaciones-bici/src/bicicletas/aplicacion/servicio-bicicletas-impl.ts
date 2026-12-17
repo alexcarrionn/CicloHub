@@ -1,33 +1,47 @@
 import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
-import { RepositorioEstaciones } from '../../estaciones/dominio/repositorio-estaciones';
 import { Bicicleta } from '../dominio/bicicleta';
-import { RepositorioBicicletas } from '../dominio/repositorio-bicicletas';
 import { LimitesGestor } from './limites-gestor';
 import {
   ErrorAltaBicicleta,
   ServicioBicicletas,
   SolicitudAltaBicicleta,
 } from './servicio-bicicletas';
+import { RepositoriosTransaccion, Transaccion } from './transaccion';
 
 @Injectable()
 export class ServicioBicicletasImpl extends ServicioBicicletas {
   constructor(
-    private readonly repositorioBicicletas: RepositorioBicicletas,
-    private readonly repositorioEstaciones: RepositorioEstaciones,
+    private readonly transaccion: Transaccion,
     private readonly limitesGestor: LimitesGestor,
   ) {
     super();
   }
 
-  async darDeAlta({
-    gestorId,
-    estacionId,
-    modelo,
-  }: SolicitudAltaBicicleta): Promise<Either<ErrorAltaBicicleta, Bicicleta>> {
+  async darDeAlta(
+    solicitud: SolicitudAltaBicicleta,
+  ): Promise<Either<ErrorAltaBicicleta, Bicicleta>> {
+    const maxBicicletas = await this.limitesGestor.maxBicicletas(
+      solicitud.gestorId,
+    );
+    // La bici y la estación se guardan juntas, o no se guarda ninguna
+    return this.transaccion.ejecutar((repositorios) =>
+      ServicioBicicletasImpl.anclarNueva(
+        solicitud,
+        maxBicicletas,
+        repositorios,
+      ),
+    );
+  }
+
+  private static async anclarNueva(
+    { gestorId, estacionId, modelo }: SolicitudAltaBicicleta,
+    maxBicicletas: number | null,
+    { bicicletas, estaciones }: RepositoriosTransaccion,
+  ): Promise<Either<ErrorAltaBicicleta, Bicicleta>> {
     // Solo las estaciones del gestor: si es de otro, como si no existiera
-    const estacion = await this.repositorioEstaciones.findByIdDeGestor(
+    const estacion = await estaciones.findByIdDeGestorParaModificar(
       estacionId,
       gestorId,
     );
@@ -35,10 +49,8 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
       return left(EstacionNoEncontradaError.create());
     }
 
-    // Pedimos lo que hace falta para comprobar el límite del plan
-    const maxBicicletas = await this.limitesGestor.maxBicicletas(gestorId);
-    const bicicletasDelGestor =
-      await this.repositorioBicicletas.findByGestor(gestorId);
+    // Hacen falta para comprobar el límite del plan
+    const bicicletasDelGestor = await bicicletas.findByGestor(gestorId);
 
     const bicicletaResultado = Bicicleta.darDeAlta(
       { gestorId, modelo },
@@ -57,8 +69,8 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
     }
 
     // Se guarda al final, cuando ya no puede fallar ninguna regla
-    await this.repositorioBicicletas.save(bicicleta);
-    await this.repositorioEstaciones.save(estacion);
+    await bicicletas.save(bicicleta);
+    await estaciones.save(estacion);
     return right(bicicleta);
   }
 }
