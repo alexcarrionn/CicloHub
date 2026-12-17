@@ -1,7 +1,12 @@
+import { PersistenciaModule } from '@app/persistencia';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AutenticacionModule } from './autenticacion/autenticacion.module';
+import { MIGRACIONES } from './persistencia/migraciones';
 import { SaludController } from './salud.controller';
+
+/** Conexión con PostgreSQL. Se exporta para poder sustituirla en las pruebas. */
+export const PERSISTENCIA_USUARIOS = PersistenciaModule.forRoot(MIGRACIONES);
 
 /**
  * Microservicio de usuarios. Cada contexto del dominio se añade como un
@@ -14,6 +19,7 @@ import { SaludController } from './salud.controller';
       envFilePath: `.${process.env.NODE_ENV ?? 'development'}.env`,
       isGlobal: true,
     }),
+    PERSISTENCIA_USUARIOS,
     AutenticacionModule,
   ],
   controllers: [SaludController],

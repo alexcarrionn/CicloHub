@@ -1,4 +1,4 @@
-import { HttpStatus, INestApplication } from '@nestjs/common';
+import { HttpStatus, INestApplication, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { hash } from 'bcryptjs';
@@ -17,10 +17,17 @@ import { RepositorioUsuarios } from '../src/autenticacion/dominio/repositorio-us
 import { Rol } from '../src/autenticacion/dominio/rol';
 import { COSTE_BCRYPT } from '../src/autenticacion/infraestructura/cifrador-contrasenas-bcrypt';
 import { configurarApp } from '../src/configurar-app';
-import { UsuariosModule } from '../src/usuarios.module';
+import { PERSISTENCIA_USUARIOS, UsuariosModule } from '../src/usuarios.module';
 import { datosPersonalesDePrueba } from './datos-personales-de-prueba';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
+
+/**
+ * Sustituye a la conexión con PostgreSQL: el inicio de sesión aún usa el repositorio
+ * en memoria, así que estas pruebas no necesitan PostgreSQL.
+ */
+@Module({})
+class SinBaseDeDatosModule {}
 const CONTRASENA = 'contrasena-de-prueba';
 const GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const EMAIL_USUARIO = 'ana@ejemplo.es';
@@ -96,7 +103,10 @@ describe('POST /sesiones (pruebas backend)', () => {
     // App nueva en cada caso: el repositorio en memoria empieza vacío.
     const modulo = await Test.createTestingModule({
       imports: [UsuariosModule],
-    }).compile();
+    })
+      .overrideModule(PERSISTENCIA_USUARIOS)
+      .useModule(SinBaseDeDatosModule)
+      .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();
@@ -237,7 +247,10 @@ describe('Arranque de usuarios (pruebas backend)', () => {
 
     const arranque = Test.createTestingModule({
       imports: [UsuariosModule],
-    }).compile();
+    })
+      .overrideModule(PERSISTENCIA_USUARIOS)
+      .useModule(SinBaseDeDatosModule)
+      .compile();
 
     await expect(arranque).rejects.toThrow('JWT_SECRET');
   });
