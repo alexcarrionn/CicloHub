@@ -1,7 +1,12 @@
 import {
   Body,
   Controller,
+  Get,
   HttpStatus,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Patch,
   Post,
   Req,
   Res,
@@ -13,7 +18,10 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -24,6 +32,10 @@ import type { PeticionAutenticada } from '../../seguridad/peticion-autenticada';
 import { Roles } from '../../seguridad/roles.decorator';
 import { RolesGuard } from '../../seguridad/roles.guard';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
+import { AnclajeMapper } from './anclaje.mapper';
+import { AnclajeResponseDto } from './dto/anclaje-response.dto';
+import { AnclajesEstacionResponseDto } from './dto/anclajes-estacion-response.dto';
+import { CambiarEstadoAnclajeRequestDto } from './dto/cambiar-estado-anclaje-request.dto';
 import { CrearEstacionRequestDto } from './dto/crear-estacion-request.dto';
 import { EstacionResponseDto } from './dto/estacion-response.dto';
 import { ErrorHttpMapper } from './error-http.mapper';
@@ -86,5 +98,86 @@ export class EstacionesController {
     const estacion = EstacionMapper.aDto(resultado.value);
     const url = `${peticion.protocol}://${peticion.get('host')}${peticion.path}/${estacion.id}`;
     respuesta.status(HttpStatus.CREATED).location(url).json(estacion);
+  }
+
+  @Get(':id/anclajes')
+  @Roles('GESTOR')
+  @ApiOperation({
+    summary: 'Anclajes de una estación del gestor, con su estado (E3-110)',
+  })
+  @ApiParam({ name: 'id', description: 'Id de la estación' })
+  @ApiOkResponse({ type: AnclajesEstacionResponseDto })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'El id no es un UUID',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'NO_AUTENTICADO',
+  })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'SIN_PERMISOS' })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'ESTACION_NO_ENCONTRADA: no existe o es de otro gestor',
+  })
+  async consultarAnclajes(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() peticion: PeticionAutenticada,
+  ): Promise<AnclajesEstacionResponseDto> {
+    const resultado = await this.servicio.consultarAnclajes(
+      id,
+      peticion.usuario.gestorId ?? '',
+    );
+    if (resultado.isLeft()) {
+      throw ErrorHttpMapper.aHttp(resultado.value);
+    }
+    return AnclajeMapper.deEstacion(resultado.value);
+  }
+
+  @Patch(':id/anclajes/:numero')
+  @Roles('GESTOR')
+  @ApiOperation({
+    summary: 'Marca un anclaje como OPERATIVO o AVERIADO (E3-110)',
+  })
+  @ApiParam({ name: 'id', description: 'Id de la estación' })
+  @ApiParam({
+    name: 'numero',
+    description: 'Número del anclaje en la estación',
+  })
+  @ApiOkResponse({ type: AnclajeResponseDto })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'VALIDACION, o el id o el número no son válidos',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'NO_AUTENTICADO',
+  })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'SIN_PERMISOS' })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'ESTACION_NO_ENCONTRADA o ANCLAJE_NO_ENCONTRADO',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'ANCLAJE_OCUPADO: tiene una bici anclada',
+  })
+  async cambiarEstadoAnclaje(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('numero', ParseIntPipe) numero: number,
+    @Body() datos: CambiarEstadoAnclajeRequestDto,
+    @Req() peticion: PeticionAutenticada,
+  ): Promise<AnclajeResponseDto> {
+    const resultado = await this.servicio.cambiarEstadoAnclaje({
+      estacionId: id,
+      numero,
+      estado: datos.estado,
+      // Sale siempre del token. Si falta, no encuentra ninguna estación.
+      gestorId: peticion.usuario.gestorId ?? '',
+    });
+    if (resultado.isLeft()) {
+      throw ErrorHttpMapper.aHttp(resultado.value);
+    }
+    return AnclajeMapper.aDto(resultado.value);
   }
 }
