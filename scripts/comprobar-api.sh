@@ -62,6 +62,15 @@ comprobar "una ruta protegida sin token devuelve 401" 401 '{"codigo":"NO_AUTENTI
 peticion POST /api/v1/estaciones '{}'
 comprobar "dar de alta una estación sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
+# Es pública: no puede pedir token. En la CI no está usuarios y la pasarela
+# responde 502; con usuarios en marcha, un cuerpo vacío da 400.
+peticion POST /api/v1/solicitudes-alta '{}'
+if [ "$status" = "401" ]; then
+  ko "la solicitud de alta de un gestor no pide token (HTTP 401): $body"
+else
+  ok "la solicitud de alta de un gestor no pide token"
+fi
+
 if [ "$fallos" -gt 0 ]; then
   echo "Han fallado $fallos comprobaciones."
   exit 1

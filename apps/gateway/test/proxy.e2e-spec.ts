@@ -112,6 +112,22 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
       .expect('Content-Type', /json/)
       .expect({ codigo: 'CREDENCIALES_NO_VALIDAS' }));
 
+  it('reenvía la solicitud de alta a usuarios sin pedir token', async () => {
+    const solicitud = { email: 'lucia@ayto-ejemplo.es', plan: 'BASICO' };
+
+    await request(app.getHttpServer())
+      .post('/api/v1/solicitudes-alta')
+      .send(solicitud);
+
+    expect(recibidas).toEqual([
+      {
+        metodo: 'POST',
+        url: '/solicitudes-alta',
+        cuerpo: JSON.stringify(solicitud),
+      },
+    ]);
+  });
+
   it('reenvía una ruta protegida con su token si es válido', async () => {
     const autorizacion = `Bearer ${firmar()}`;
 

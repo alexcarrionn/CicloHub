@@ -43,7 +43,11 @@ export class GatewayModule implements NestModule {
     // rutas públicas de `exclude`. Un recurso nuevo queda protegido solo.
     consumer
       .apply(JwtMiddleware)
-      .exclude({ path: 'api/v1/sesiones', method: RequestMethod.POST })
+      .exclude(
+        { path: 'api/v1/sesiones', method: RequestMethod.POST },
+        // Quien pide el alta como gestor todavía no tiene cuenta (E3-19).
+        { path: 'api/v1/solicitudes-alta', method: RequestMethod.POST },
+      )
       .forRoutes({ path: 'api/v1/*ruta', method: RequestMethod.ALL });
 
     consumer
@@ -52,7 +56,10 @@ export class GatewayModule implements NestModule {
 
     consumer
       .apply(UsuariosProxyMiddleware)
-      .forRoutes({ path: 'api/v1/sesiones', method: RequestMethod.ALL });
+      .forRoutes(
+        { path: 'api/v1/sesiones', method: RequestMethod.ALL },
+        { path: 'api/v1/solicitudes-alta', method: RequestMethod.ALL },
+      );
 
     // Con `{/*ruta}` entran también sus subrecursos (/estaciones/:id/...).
     consumer.apply(EstacionesProxyMiddleware).forRoutes({
