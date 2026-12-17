@@ -36,6 +36,15 @@ npm run migration:run:usuarios
 
 Cada servicio tiene su propia base y su propio usuario: `usuarios`, `estaciones_bici` y `prestamos` (con guion bajo), con las contraseñas `POSTGRES_<SERVICIO>_PASSWORD` del `.env`. Si arrancas varios a la vez, exporta en cada terminal la URL de su servicio. En PowerShell se escribe `$env:DATABASE_URL = "postgres://..."`.
 
+Las pruebas e2e que guardan en PostgreSQL (de momento las de `usuarios`) usan **otra base de datos**, en `DATABASE_URL_PRUEBAS`, porque vacían las tablas al terminar cada caso. Créala una vez y exporta su URL antes de `npm run test:e2e`; en la CI la pone el workflow:
+
+```bash
+docker compose up -d postgres
+docker compose exec postgres createdb -U postgres -O usuarios usuarios_pruebas
+export DATABASE_URL_PRUEBAS=postgres://usuarios:<POSTGRES_USUARIOS_PASSWORD>@localhost:5432/usuarios_pruebas
+npm run test:e2e
+```
+
 Cada app escucha HTTP en su propio puerto: la pasarela en `http://localhost:3000` y los microservicios en 3001 (usuarios), 3002 (estaciones-bici), 3003 (prestamos) y 3004 (incidencias), así que puedes arrancar varias a la vez en terminales distintas. Comprueba que responde:
 
 ```bash
