@@ -5,11 +5,14 @@ import {
   right,
   UniqueEntityID,
 } from '@app/shared';
+import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
+import { BicicletaNoEnTransitoError } from './errores/bicicleta-no-en-transito.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { LimiteBicicletasError } from './errores/limite-bicicletas.error';
 import { ModeloNoValidoError } from './errores/modelo-no-valido.error';
 import { EstadoBici } from './estado-bici';
 import { BicicletaDadaDeAltaEvent } from './eventos/bicicleta-dada-de-alta.event';
+import { EstadoBicicletaCambiadoEvent } from './eventos/estado-bicicleta-cambiado.event';
 
 const PREFIJO_CODIGO = 'BICI-';
 const LONGITUD_CODIGO = 12;
@@ -132,6 +135,51 @@ export class Bicicleta extends AggregateRoot<BiciProps> {
 
   get motivoBaja(): string | null {
     return this.props.motivoBaja;
+  }
+
+  /** Si se puede alquilar o recoger (E3-132). */
+  estaDisponible(): boolean {
+    return this.props.estado === EstadoBici.DISPONIBLE;
+  }
+
+  /** Si está en camino entre dos estaciones (E3-132). */
+  estaEnTransito(): boolean {
+    return this.props.estado === EstadoBici.EN_TRANSITO;
+  }
+
+  /**
+   * La recoge un transportista para llevarla a otra estación (E3-132). Solo
+   * una bici DISPONIBLE: pasa a EN_TRANSITO y deja de poder alquilarse.
+   */
+  recoger(ahora: Date): Either<BicicletaNoDisponibleError, void> {
+    if (!this.estaDisponible()) {
+      return left(BicicletaNoDisponibleError.create());
+    }
+    this.cambiarEstado(EstadoBici.EN_TRANSITO, ahora);
+    return right(undefined);
+  }
+
+  /** La deja en la estación de destino: de EN_TRANSITO vuelve a DISPONIBLE. */
+  entregar(ahora: Date): Either<BicicletaNoEnTransitoError, void> {
+    if (!this.estaEnTransito()) {
+      return left(BicicletaNoEnTransitoError.create());
+    }
+    this.cambiarEstado(EstadoBici.DISPONIBLE, ahora);
+    return right(undefined);
+  }
+
+  private cambiarEstado(estado: EstadoBici, ahora: Date): void {
+    const anterior = this.props.estado;
+    this.props.estado = estado;
+    this.addDomainEvent(
+      new EstadoBicicletaCambiadoEvent(
+        this.id.value,
+        this.props.gestorId,
+        anterior,
+        estado,
+        ahora,
+      ),
+    );
   }
 
   /** Sale del id, que ya es único. Es más corto para poder leerlo en la bici. */
