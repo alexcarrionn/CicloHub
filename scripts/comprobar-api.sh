@@ -58,9 +58,13 @@ comprobar "una ruta desconocida devuelve 404" 404
 peticion GET /api/v1/sesiones
 comprobar "una ruta protegida sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
-# Solo el 401: en la CI no está estaciones-bici, que es quien da el alta.
+# Solo el 401 en estas dos: en la CI no está estaciones-bici, que es quien da
+# el alta.
 peticion POST /api/v1/estaciones '{}'
 comprobar "dar de alta una estación sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
+peticion POST /api/v1/bicicletas '{}'
+comprobar "dar de alta una bicicleta sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
 # Es pública: no puede pedir token. En la CI no está usuarios y la pasarela
 # responde 502; con usuarios en marcha, un cuerpo vacío da 400.

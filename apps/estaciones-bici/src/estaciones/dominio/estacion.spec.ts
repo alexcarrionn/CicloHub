@@ -1,6 +1,7 @@
 import { UniqueEntityID } from '@app/shared';
-import { Anclaje } from './anclaje';
+import { Anclaje, AnclajeProps } from './anclaje';
 import { Capacidad } from './capacidad';
+import { AnclajeNoDisponibleError } from './errores/anclaje-no-disponible.error';
 import { AnclajeNoEncontradoError } from './errores/anclaje-no-encontrado.error';
 import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
 import { EstacionDuplicadaError } from './errores/estacion-duplicada.error';
@@ -281,6 +282,81 @@ describe('Estacion', () => {
 
       expect(resultado.value).toBeInstanceOf(AnclajeOcupadoError);
       expect(estacion.capacidadUtil).toBe(1);
+    });
+  });
+
+  // Caja blanca: bucle que busca el primer anclaje operativo y libre
+  describe('anclarBicicleta (E3-21)', () => {
+    const BICICLETA_ID = '0d5f6a1e-8c3b-4f27-9a64-7b1e2c3d4f50';
+    const OTRA_BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
+
+    const libre = { estado: EstadoAnclaje.OPERATIVO, bicicletaId: null };
+    const ocupado = {
+      estado: EstadoAnclaje.OPERATIVO,
+      bicicletaId: OTRA_BICICLETA_ID,
+    };
+    const averiado = { estado: EstadoAnclaje.AVERIADO, bicicletaId: null };
+
+    /** Estación con esos anclajes, numerados desde 1. */
+    function estacionCon(
+      ...anclajes: Pick<AnclajeProps, 'estado' | 'bicicletaId'>[]
+    ): Estacion {
+      return Estacion.create(
+        propsEstacion({
+          anclajes: anclajes.map((anclaje, i) =>
+            Anclaje.reconstruir(
+              { ...anclaje, numero: i + 1 },
+              UniqueEntityID.create(),
+            ),
+          ),
+        }),
+      ).value as Estacion;
+    }
+
+    const bicisAncladas = (estacion: Estacion) =>
+      estacion.anclajes.map((anclaje) => anclaje.bicicletaId);
+
+    it('ocupa el primer anclaje si está libre, aunque haya más libres', () => {
+      const estacion = estacionCon(libre, libre, libre);
+
+      const resultado = estacion.anclarBicicleta(BICICLETA_ID);
+
+      expect(resultado.isRight()).toBe(true);
+      expect((resultado.value as Anclaje).numero).toBe(1);
+      expect(bicisAncladas(estacion)).toEqual([BICICLETA_ID, null, null]);
+    });
+
+    it('ocupa el último anclaje si es el único operativo y libre', () => {
+      const estacion = estacionCon(ocupado, averiado, libre);
+
+      const resultado = estacion.anclarBicicleta(BICICLETA_ID);
+
+      expect(resultado.isRight()).toBe(true);
+      expect((resultado.value as Anclaje).numero).toBe(3);
+      expect(bicisAncladas(estacion)).toEqual([
+        OTRA_BICICLETA_ID,
+        null,
+        BICICLETA_ID,
+      ]);
+    });
+
+    it.each([
+      ['ninguno está libre', ocupado],
+      ['todos están averiados', averiado],
+    ])('no ancla la bicicleta si %s', (_caso, anclaje) => {
+      const estacion = estacionCon(anclaje, anclaje);
+
+      const resultado = estacion.anclarBicicleta(BICICLETA_ID);
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(AnclajeNoDisponibleError);
+      expect((resultado.value as AnclajeNoDisponibleError).errorMessage).toBe(
+        'La estación no tiene huecos disponibles',
+      );
+      expect(bicisAncladas(estacion)).toEqual([
+        anclaje.bicicletaId,
+        anclaje.bicicletaId,
+      ]);
     });
   });
 });

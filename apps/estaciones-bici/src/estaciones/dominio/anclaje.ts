@@ -1,6 +1,7 @@
 import { Either, Entity, left, right, UniqueEntityID } from '@app/shared';
 import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
 import { EstadoAnclaje } from './estado-anclaje';
+import { AnclajeNoDisponibleError } from './errores/anclaje-no-disponible.error';
 
 export interface AnclajeProps {
   /** Posición del anclaje en su estación, de 1 a la capacidad. */
@@ -65,6 +66,20 @@ export class Anclaje extends Entity<AnclajeProps> {
       return left(AnclajeOcupadoError.create());
     }
     this.props.estado = estado;
+    return right(undefined);
+  }
+
+  /** Metodo que dice si un anclaje esta disponible o no */
+  estaDisponible(): boolean {
+    return this.props.estado === EstadoAnclaje.OPERATIVO && this.estaLibre();
+  }
+
+  /** Metodo que sirve para ocupar un anclaje con una bicicleta */
+  ocupar(bicicletaId: string): Either<AnclajeNoDisponibleError, void> {
+    if (!this.estaDisponible()) {
+      return left(AnclajeNoDisponibleError.create());
+    }
+    this.props.bicicletaId = bicicletaId;
     return right(undefined);
   }
 }

@@ -147,6 +147,28 @@ services:
       timeout: 3s
       retries: 10
 
+  # PostgreSQL de las pruebas de API (npm run test:e2e). Va aparte del de
+  # desarrollo para que vaciar tablas en las pruebas nunca toque esos datos.
+  # Solo se levanta a mano, con el perfil pruebas:
+  #   docker compose --profile pruebas up -d postgres-pruebas
+  # Guarda los datos en memoria: al pararlo se pierden y al arrancarlo se
+  # vuelven a crear las bases vacías.
+  postgres-pruebas:
+    image: postgres:16
+    profiles: [pruebas]
+    ports: ['127.0.0.1:5433:5432']
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: pruebas
+    tmpfs: [/var/lib/postgresql/data]
+    volumes:
+      - ./db/postgres-pruebas:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   # ---- MongoDB: replica set rs0 de tres nodos (modelo de lectura de incidencias) ----
   # Desde tu máquina solo se publica el primer nodo; conéctate con
   # mongodb://localhost:27017/?directConnection=true

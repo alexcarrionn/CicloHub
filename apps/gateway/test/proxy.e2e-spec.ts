@@ -140,31 +140,34 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     ]);
   });
 
-  it.each(['/estaciones', '/estaciones/un-id/anclajes'])(
-    'reenvía %s a estaciones-bici, con su cuerpo y su token',
-    async (ruta) => {
-      const autorizacion = `Bearer ${firmar()}`;
-      const estacion = { nombre: 'Calle Mayor', capacidad: 10 };
+  it.each([
+    '/estaciones',
+    '/estaciones/un-id/anclajes',
+    '/bicicletas',
+    '/bicicletas/un-id',
+  ])('reenvía %s a estaciones-bici, con su cuerpo y su token', async (ruta) => {
+    const autorizacion = `Bearer ${firmar()}`;
+    const estacion = { nombre: 'Calle Mayor', capacidad: 10 };
 
-      await request(app.getHttpServer())
-        .post(`/api/v1${ruta}`)
-        .set('Authorization', autorizacion)
-        .send(estacion);
+    await request(app.getHttpServer())
+      .post(`/api/v1${ruta}`)
+      .set('Authorization', autorizacion)
+      .send(estacion);
 
-      expect(recibidas).toEqual([
-        {
-          metodo: 'POST',
-          url: `/estaciones-bici${ruta}`,
-          autorizacion,
-          cuerpo: JSON.stringify(estacion),
-        },
-      ]);
-    },
-  );
+    expect(recibidas).toEqual([
+      {
+        metodo: 'POST',
+        url: `/estaciones-bici${ruta}`,
+        autorizacion,
+        cuerpo: JSON.stringify(estacion),
+      },
+    ]);
+  });
 
   it.each([
     ['sin token', '/api/v1/sesiones', ''],
     ['sin token a estaciones', '/api/v1/estaciones', ''],
+    ['sin token a bicicletas', '/api/v1/bicicletas', ''],
     ['con un token caducado', '/api/v1/sesiones', `Bearer ${firmar(-1)}`],
     ['sin token en un recurso desconocido', '/api/v1/no-existe', ''],
   ])('responde 401 y no reenvía %s', async (_caso, ruta, autorizacion) => {
