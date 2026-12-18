@@ -9,3 +9,7 @@ export * from './seguridad/token';
 export * from './errores/error-campo.dto';
 export * from './errores/error-response.dto';
 export * from './errores/error-validacion';
+export * from './seguridad/usuario-autenticado';
+export * from './seguridad/autenticacion.guard';
+export * from './seguridad/roles';
+export * from './seguridad/seguridad.module';
