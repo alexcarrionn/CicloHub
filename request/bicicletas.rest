@@ -1,0 +1,77 @@
+# Alta de bicicleta (E3-21), a través de la pasarela. Hay que tener en marcha
+# gateway y estaciones-bici, con el mismo JWT_SECRET en .development.env.
+#
+# Los tokens se generan a mano con el comando de estaciones.rest, uno con el rol
+# GESTOR y otro con el rol USUARIO (no subas ninguno al repo).
+@baseUrl = http://localhost:3000/api/v1
+@tokenGestor = pega-aqui-el-token
+@tokenUsuario = pega-aqui-el-token
+
+### Antes de empezar, una estación con un solo anclaje: 201
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Plaza de Santo Domingo, 1", "codigoPostal": "30008", "latitud": 37.9884, "longitud": -1.1307, "capacidad": 1 }
+
+# Copia el id de la estación que devuelve la petición anterior.
+@estacionId = pega-aqui-el-id-de-la-estacion
+
+### Alta correcta: 201 con la bici DISPONIBLE, su código y la cabecera Location
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{estacionId}}", "modelo": "Urbana 3" }
+
+### La bici está en el anclaje: 200, con su id en bicicletaId
+GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
+Authorization: Bearer {{tokenGestor}}
+
+### Otra bici en la misma estación, que ya está llena: 409 ESTACION_SIN_HUECOS
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{estacionId}}", "modelo": "Urbana 3" }
+
+### Campos obligatorios: 400 VALIDACION con los dos campos que faltan
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{}
+
+### Modelo con solo espacios: 400 MODELO_NO_VALIDO
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{estacionId}}", "modelo": "   " }
+
+### El gestorId no se puede enviar: 400 VALIDACION con CAMPO_NO_PERMITIDO
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{estacionId}}", "modelo": "Urbana 3", "gestorId": "9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10" }
+
+### Estación que no existe, o que es de otro gestor: 404 ESTACION_NO_ENCONTRADA
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c", "modelo": "Urbana 3" }
+
+### Con rol USUARIO: 403 SIN_PERMISOS
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "estacionId": "{{estacionId}}", "modelo": "Urbana 3" }
+
+### Sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+
+{ "estacionId": "{{estacionId}}", "modelo": "Urbana 3" }

@@ -1,6 +1,7 @@
 import { PersistenciaModule } from '@app/persistencia';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { BicicletasModule } from './bicicletas/bicicletas.module';
 import { EstacionesModule } from './estaciones/estaciones.module';
 import { MIGRACIONES } from './persistencia/migraciones';
 import { SaludController } from './salud.controller';
@@ -22,6 +23,7 @@ export const PERSISTENCIA_ESTACIONES_BICI =
     }),
     PERSISTENCIA_ESTACIONES_BICI,
     EstacionesModule,
+    BicicletasModule,
   ],
   controllers: [SaludController],
 })
