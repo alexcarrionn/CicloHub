@@ -12,6 +12,7 @@ import { UsuariosProxyMiddleware } from './proxy/usuarios-proxy.middleware';
 import { SaludController } from './salud/salud.controller';
 import { JwtMiddleware } from './seguridad/jwt.middleware';
 import { LimiteInicioSesionMiddleware } from './seguridad/limite-inicio-sesion.middleware';
+import { LimiteSolicitudesAltaMiddleware } from './seguridad/limite-solicitudes-alta.middleware';
 
 /**
  * Pasarela de API: la única app que se publica hacia fuera. Hace de proxy
@@ -53,6 +54,11 @@ export class GatewayModule implements NestModule {
     consumer
       .apply(LimiteInicioSesionMiddleware)
       .forRoutes({ path: 'api/v1/sesiones', method: RequestMethod.POST });
+
+    consumer.apply(LimiteSolicitudesAltaMiddleware).forRoutes({
+      path: 'api/v1/solicitudes-alta',
+      method: RequestMethod.POST,
+    });
 
     consumer
       .apply(UsuariosProxyMiddleware)
