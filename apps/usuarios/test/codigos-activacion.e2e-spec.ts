@@ -1,4 +1,4 @@
-import { HttpStatus, INestApplication, Module } from '@nestjs/common';
+import { HttpStatus, INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -9,26 +9,25 @@ import {
   ContenidoToken,
   EMISOR_TOKEN,
 } from '@app/contratos';
+import {
+  comprobarBaseDePruebas,
+  urlBaseDePruebas,
+  vaciarTablas,
+} from '@app/persistencia/pruebas';
+import { DataSource } from 'typeorm';
 import { CodigoActivacionResponseDto } from '../src/codigos-activacion/api/codigo-activacion-response.dto';
 import {
   ALFABETO_CODIGO,
   LONGITUD_CODIGO,
 } from '../src/codigos-activacion/dominio/codigo';
 import { configurarApp } from '../src/configurar-app';
-import { PERSISTENCIA_USUARIOS, UsuariosModule } from '../src/usuarios.module';
+import { UsuariosModule } from '../src/usuarios.module';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const OTRO_GESTOR_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const MS_SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
 const FORMATO_CODIGO = new RegExp(`^[${ALFABETO_CODIGO}]{${LONGITUD_CODIGO}}$`);
-
-/**
- * Sustituye a la conexión con PostgreSQL: los códigos aún usan el repositorio
- * en memoria, así que estas pruebas no necesitan PostgreSQL.
- */
-@Module({})
-class SinBaseDeDatosModule {}
 
 describe('Códigos de activación (E3-22, pruebas backend)', () => {
   let app: INestApplication<App>;
@@ -70,29 +69,31 @@ describe('Códigos de activación (E3-22, pruebas backend)', () => {
     return respuesta;
   }
 
-  beforeAll(() => {
+  let dataSource: DataSource;
+
+  // Contra la base de datos de pruebas (usuarios_test): la app aplica las
+  // migraciones al arrancar y cada caso empieza con la tabla vacía.
+  beforeAll(async () => {
     process.env.JWT_SECRET = SECRETO;
-  });
-
-  afterAll(() => {
-    delete process.env.JWT_SECRET;
-  });
-
-  beforeEach(async () => {
-    // App nueva en cada caso: el repositorio en memoria empieza vacío.
+    process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_USUARIOS');
     const modulo = await Test.createTestingModule({
       imports: [UsuariosModule],
-    })
-      .overrideModule(PERSISTENCIA_USUARIOS)
-      .useModule(SinBaseDeDatosModule)
-      .compile();
+    }).compile();
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();
+    dataSource = app.get(DataSource);
+    await comprobarBaseDePruebas(dataSource);
   });
 
-  afterEach(async () => {
-    await app.close();
+  beforeEach(async () => {
+    await vaciarTablas(dataSource, ['codigos_activacion']);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    delete process.env.JWT_SECRET;
+    delete process.env.DATABASE_URL;
   });
 
   describe('POST /codigos-activacion', () => {

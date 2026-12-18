@@ -4,8 +4,8 @@ import { CodigoActivacion } from '../dominio/codigo-activacion';
 import { RepositorioCodigosActivacion } from '../dominio/repositorio-codigos-activacion';
 
 /**
- * Repositorio en memoria, para las pruebas y hasta que esté PostgreSQL
- * (E3-139). Después se sustituye en el módulo por el de TypeORM.
+ * Repositorio en memoria para las pruebas unitarias. La app usa el de TypeORM
+ * (`RepositorioCodigosActivacionTypeorm`).
  */
 export class RepositorioCodigosActivacionEnMemoria
   extends RepositorioEnMemoria<CodigoActivacion>

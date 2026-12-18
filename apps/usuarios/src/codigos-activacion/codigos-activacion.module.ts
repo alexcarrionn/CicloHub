@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { SeguridadModule } from '@app/contratos';
 import { CodigosActivacionController } from './api/codigos-activacion.controller';
 import { ServicioCodigosActivacion } from './aplicacion/servicio-codigos-activacion';
@@ -8,19 +9,23 @@ import { Reloj } from './dominio/reloj';
 import { RepositorioCodigosActivacion } from './dominio/repositorio-codigos-activacion';
 import { GeneradorCodigoAleatorio } from './infraestructura/generador-codigo-aleatorio';
 import { RelojSistema } from './infraestructura/reloj-sistema';
-import { RepositorioCodigosActivacionEnMemoria } from './infraestructura/repositorio-codigos-activacion-en-memoria';
+import { CodigoActivacionEntity } from './infraestructura/codigo-activacion.entity';
+import { RepositorioCodigosActivacionTypeorm } from './infraestructura/repositorio-codigos-activacion-typeorm';
 
 /**
- * Códigos de activación (E3-22). De momento con el repositorio en memoria; el
- * de TypeORM llega cuando esté PostgreSQL (E3-139).
+ * Códigos de activación (E3-22), guardados en PostgreSQL con TypeORM. El
+ * repositorio en memoria queda para las pruebas unitarias.
  */
 @Module({
-  imports: [SeguridadModule],
+  imports: [
+    SeguridadModule,
+    TypeOrmModule.forFeature([CodigoActivacionEntity]),
+  ],
   controllers: [CodigosActivacionController],
   providers: [
     {
       provide: RepositorioCodigosActivacion,
-      useClass: RepositorioCodigosActivacionEnMemoria,
+      useClass: RepositorioCodigosActivacionTypeorm,
     },
     { provide: GeneradorCodigo, useClass: GeneradorCodigoAleatorio },
     { provide: Reloj, useClass: RelojSistema },

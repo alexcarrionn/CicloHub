@@ -1,5 +1,6 @@
 import { HttpStatus, INestApplication, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
 import { hash } from 'bcryptjs';
 import request from 'supertest';
@@ -16,6 +17,7 @@ import { EstadoUsuario } from '../src/autenticacion/dominio/estado-usuario';
 import { RepositorioUsuarios } from '../src/autenticacion/dominio/repositorio-usuarios';
 import { Rol } from '../src/autenticacion/dominio/rol';
 import { COSTE_BCRYPT } from '../src/autenticacion/infraestructura/cifrador-contrasenas-bcrypt';
+import { CodigoActivacionEntity } from '../src/codigos-activacion/infraestructura/codigo-activacion.entity';
 import { configurarApp } from '../src/configurar-app';
 import { PERSISTENCIA_USUARIOS, UsuariosModule } from '../src/usuarios.module';
 import { datosPersonalesDePrueba } from './datos-personales-de-prueba';
@@ -28,6 +30,12 @@ const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
  */
 @Module({})
 class SinBaseDeDatosModule {}
+
+/**
+ * Sin conexión, la tabla de códigos de activación (E3-22) tampoco existe: se
+ * sustituye por un objeto vacío, porque el inicio de sesión no la usa.
+ */
+const SIN_TABLA_CODIGOS = getRepositoryToken(CodigoActivacionEntity);
 const CONTRASENA = 'contrasena-de-prueba';
 const GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const EMAIL_USUARIO = 'ana@ejemplo.es';
@@ -106,6 +114,8 @@ describe('POST /sesiones (pruebas backend)', () => {
     })
       .overrideModule(PERSISTENCIA_USUARIOS)
       .useModule(SinBaseDeDatosModule)
+      .overrideProvider(SIN_TABLA_CODIGOS)
+      .useValue({})
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
@@ -250,6 +260,8 @@ describe('Arranque de usuarios (pruebas backend)', () => {
     })
       .overrideModule(PERSISTENCIA_USUARIOS)
       .useModule(SinBaseDeDatosModule)
+      .overrideProvider(SIN_TABLA_CODIGOS)
+      .useValue({})
       .compile();
 
     await expect(arranque).rejects.toThrow('JWT_SECRET');
