@@ -6,16 +6,17 @@ Fuente: enunciado definitivo del caso de estudio (MISUM 2026/27). Las dudas de i
 
 El enunciado describe el producto completo. **Este cuatrimestre solo se hace el backend del MVP**, sin front de CicloHub. Lo que no esté en esta lista, no lo implementes sin preguntar.
 
-- **Roles:** `ADMIN`, `GESTOR` y `USUARIO`. El admin se crea con una semilla (*seed*). **El gestor solicita el alta** (email, contraseña y plan Básico o Premium) y la solicitud queda `PENDIENTE`; el gestor no puede iniciar sesión hasta que **el admin la autoriza** (fijando los límites de uso diario y semanal) o la rechaza (`AUTORIZADA` o `RECHAZADA`). Así lo pidió el profesor el 9 de diciembre. Los operarios quedan para el segundo cuatrimestre.
-- **usuarios:** solicitud de alta del gestor y su autorización o rechazo por el admin, planes, códigos de activación, alta del usuario con código, login con JWT, baja y consulta de usuarios.
+- **Roles:** `ADMIN`, `GESTOR` y `USUARIO`. El admin se crea con una semilla (*seed*). **El gestor solicita el alta** (email, contraseña y plan Básico o Premium) y la solicitud queda `PENDIENTE`; el gestor no puede iniciar sesión hasta que **el admin la autoriza** o la rechaza (`AUTORIZADA` o `RECHAZADA`). Así lo pidió el profesor el 9 de diciembre. El admin no fija límites: los máximos de estaciones y bicis salen del plan, y los límites de uso los fija el gestor, como dice el enunciado. Los operarios quedan para el segundo cuatrimestre.
+- **usuarios:** solicitud de alta del gestor y su autorización o rechazo por el admin, planes, **límites de uso que configura cada gestor** para sus usuarios, códigos de activación, alta del usuario con código, login con JWT, baja y consulta de usuarios.
 - **estaciones-bici:** estaciones (alta, cierre, baja si están vacías), anclajes como entidad débil de la estación (`OPERATIVO` o `AVERIADO`) y bicicletas (alta y baja, histórico de estaciones). Límites del plan Básico.
 - **Estados de la bici:** `DISPONIBLE`, `ALQUILADA`, `EN_TRANSITO` (la lleva un transportista), `NO_DISPONIBLE` y `BAJA`. **No hay reservas este cuatrimestre.**
 - **prestamos:** solo alquileres. Alquilar una bici disponible, devolverla en un anclaje libre, un alquiler activo como máximo y **límites de uso diarios y semanales**:
   - Día natural y semana de lunes a domingo, en hora de Madrid.
   - El alquiler cuenta en el día en que empezó.
   - Un alquiler en curso no se corta al pasar el límite: solo impide el siguiente.
+  - Prestamos guarda una copia de los límites de cada gestor con los eventos `GestorAutorizado` y `LimitesGestorCambiados`.
 - **incidencias (mínimo):** se crean solas con los eventos `AveriaReportada` y `EstacionLlena`, y el gestor las lista. Sin operarios ni ciclo de vida completo.
-- **Segundo cuatrimestre:** reservas, bloqueos por reservas caducadas, operarios, ciclo completo de incidencias, estadísticas, historial con gráficas y el front de CicloHub.
+- **Segundo cuatrimestre:** reservas, bloqueos de usuarios (por reservas caducadas o por superar los límites de uso) y su reactivación, operarios, ciclo completo de incidencias, estadísticas, historial con gráficas y el front de CicloHub.
 - **Aparte (DFS front):** la app de **transportistas** que trasladan bicis entre estaciones. Va separada del backend (ver `frontend-transportistas.md`).
 
 ## Actores (producto completo)
