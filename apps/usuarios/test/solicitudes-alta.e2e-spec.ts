@@ -1,7 +1,13 @@
-import { HttpStatus, INestApplication, Module } from '@nestjs/common';
+import { HttpStatus, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import {
+  comprobarBaseDePruebas,
+  urlBaseDePruebas,
+  vaciarTablas,
+} from '@app/persistencia/pruebas';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { DataSource } from 'typeorm';
 import { Email } from '../src/autenticacion/dominio/email';
 import { EstadoUsuario } from '../src/autenticacion/dominio/estado-usuario';
 import { RepositorioUsuarios } from '../src/autenticacion/dominio/repositorio-usuarios';
@@ -9,14 +15,13 @@ import { Rol } from '../src/autenticacion/dominio/rol';
 import { Usuario } from '../src/autenticacion/dominio/usuario';
 import { configurarApp } from '../src/configurar-app';
 import { EstadoSolicitud } from '../src/gestores/dominio/estado-solicitud';
-import { RepositorioSolicitudesAlta } from '../src/gestores/dominio/repositorio-solicitudes-alta';
-import { SolicitudAlta } from '../src/gestores/dominio/solicitud-alta';
-import { RepositorioSolicitudesAltaEnMemoria } from '../src/gestores/infraestructura/repositorio-solicitudes-alta-en-memoria';
-import { PERSISTENCIA_USUARIOS, UsuariosModule } from '../src/usuarios.module';
+import { SolicitudAltaEntity } from '../src/gestores/infraestructura/solicitud-alta.entity';
+import { UsuariosModule } from '../src/usuarios.module';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const EMAIL = 'lucia@ayto-ejemplo.es';
 const CONTRASENA = 'contrasena-de-prueba';
+const TABLA_SOLICITUDES = 'solicitudes_alta';
 
 /** Una solicitud correcta, con los cambios que necesite cada caso. */
 function cuerpoSolicitud(cambios: Record<string, unknown> = {}) {
@@ -32,48 +37,38 @@ function cuerpoSolicitud(cambios: Record<string, unknown> = {}) {
   };
 }
 
-/**
- * Sustituye a la conexión con PostgreSQL: las solicitudes aún se guardan en el
- * repositorio en memoria.
- */
-@Module({})
-class SinBaseDeDatosModule {}
-
 describe('POST /solicitudes-alta (pruebas backend)', () => {
   let app: INestApplication<App>;
+  let dataSource: DataSource;
 
   const solicitar = (cuerpo: object) =>
     request(app.getHttpServer()).post('/solicitudes-alta').send(cuerpo);
 
-  /** Solicitudes guardadas, para comprobar el efecto de cada petición. */
-  const guardadas = () =>
-    app
-      .get<RepositorioSolicitudesAltaEnMemoria>(RepositorioSolicitudesAlta)
-      .todas();
+  /** Filas de la tabla, para comprobar el efecto de cada petición. */
+  const guardadas = () => dataSource.getRepository(SolicitudAltaEntity).find();
 
-  beforeAll(() => {
+  beforeAll(async () => {
     process.env.JWT_SECRET = SECRETO;
-  });
-
-  afterAll(() => {
-    delete process.env.JWT_SECRET;
-  });
-
-  beforeEach(async () => {
-    // App nueva en cada caso: los repositorios en memoria empiezan vacíos.
+    process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_USUARIOS');
     const modulo = await Test.createTestingModule({
       imports: [UsuariosModule],
-    })
-      .overrideModule(PERSISTENCIA_USUARIOS)
-      .useModule(SinBaseDeDatosModule)
-      .compile();
+    }).compile();
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();
+    dataSource = app.get(DataSource);
+    // Antes de vaciar nada: si no es la base de pruebas, no se sigue.
+    await comprobarBaseDePruebas(dataSource);
   });
 
-  afterEach(async () => {
+  beforeEach(async () => {
+    await vaciarTablas(dataSource, [TABLA_SOLICITUDES]);
+  });
+
+  afterAll(async () => {
     await app.close();
+    delete process.env.JWT_SECRET;
+    delete process.env.DATABASE_URL;
   });
 
   describe('Escenario: Solicitud correcta', () => {
@@ -99,11 +94,23 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
       );
     });
 
-    it('la guarda pendiente y con la contraseña cifrada, nunca en claro', async () => {
-      await solicitar(cuerpoSolicitud()).expect(HttpStatus.CREATED);
+    it('la guarda pendiente, con los datos enviados y la contraseña cifrada, nunca en claro', async () => {
+      const respuesta = await solicitar(cuerpoSolicitud()).expect(
+        HttpStatus.CREATED,
+      );
 
-      const [solicitud] = guardadas();
-      expect(guardadas()).toHaveLength(1);
+      const filas = await guardadas();
+      expect(filas).toHaveLength(1);
+      const [solicitud] = filas;
+      expect(solicitud).toMatchObject({
+        id: (respuesta.body as { id: string }).id,
+        nombre: 'Lucía',
+        apellidos: 'Martínez Pérez',
+        organizacion: 'Ayuntamiento de Murcia',
+        telefono: '+34968000000',
+        email: EMAIL,
+        plan: 'BASICO',
+      });
       expect(solicitud.estado).toBe(EstadoSolicitud.PENDIENTE);
       expect(solicitud.hashContrasena).not.toBe(CONTRASENA);
       expect(solicitud.hashContrasena).toMatch(/^\$2[aby]\$/);
@@ -118,7 +125,7 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
           expect(respuesta.body).toMatchObject({ codigo: 'PLAN_NO_VALIDO' });
         });
 
-      expect(guardadas()).toHaveLength(0);
+      expect(await guardadas()).toHaveLength(0);
     });
   });
 
@@ -135,7 +142,7 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
         expect(respuesta.body).toMatchObject({
           codigo: 'CONTRASENA_NO_VALIDA',
         });
-        expect(guardadas()).toHaveLength(0);
+        expect(await guardadas()).toHaveLength(0);
       }
     });
   });
@@ -159,7 +166,7 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
         codigo: 'VALIDACION',
         errores: [{ campo, codigo: 'CAMPO_OBLIGATORIO' }],
       });
-      expect(guardadas()).toHaveLength(0);
+      expect(await guardadas()).toHaveLength(0);
     });
 
     it.each([
@@ -177,7 +184,7 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
           codigo: 'VALIDACION',
           errores: [{ campo, codigo }],
         });
-        expect(guardadas()).toHaveLength(0);
+        expect(await guardadas()).toHaveLength(0);
       },
     );
   });
@@ -193,12 +200,25 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
             codigo: 'SOLICITUD_DUPLICADA',
           });
         });
-      expect(guardadas()).toHaveLength(1);
+      expect(await guardadas()).toHaveLength(1);
+    });
+
+    it('con dos solicitudes a la vez del mismo email, guarda una y la otra responde 409', async () => {
+      const respuestas = await Promise.all([
+        solicitar(cuerpoSolicitud()),
+        solicitar(cuerpoSolicitud()),
+      ]);
+
+      const codigos = respuestas.map((respuesta) => respuesta.status).sort();
+      expect(codigos).toEqual([HttpStatus.CREATED, HttpStatus.CONFLICT]);
+      expect(await guardadas()).toHaveLength(1);
     });
 
     it('responde 409 si ya hay un gestor con ese email', async () => {
+      // Email propio: los usuarios aún están en memoria y duran toda la suite.
+      const emailGestor = 'gestor-existente@ayto-ejemplo.es';
       const gestor = Usuario.create({
-        email: Email.create(EMAIL).value as Email,
+        email: Email.create(emailGestor).value as Email,
         hashContrasena: 'hash-de-prueba',
         rol: Rol.GESTOR,
         estado: EstadoUsuario.ACTIVO,
@@ -207,9 +227,11 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
       }).value as Usuario;
       await app.get(RepositorioUsuarios).save(gestor);
 
-      await solicitar(cuerpoSolicitud()).expect(HttpStatus.CONFLICT);
+      await solicitar(cuerpoSolicitud({ email: emailGestor })).expect(
+        HttpStatus.CONFLICT,
+      );
 
-      expect(guardadas()).toHaveLength(0);
+      expect(await guardadas()).toHaveLength(0);
     });
   });
 
@@ -230,21 +252,10 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
 
     it('con la solicitud rechazada, no puede iniciar sesión', async () => {
       await solicitar(cuerpoSolicitud()).expect(HttpStatus.CREATED);
-      const [pendiente] = guardadas();
-      const rechazada = SolicitudAlta.create(
-        {
-          nombre: pendiente.nombre,
-          apellidos: pendiente.apellidos,
-          organizacion: pendiente.organizacion,
-          telefono: pendiente.telefono,
-          email: pendiente.email,
-          hashContrasena: pendiente.hashContrasena,
-          plan: pendiente.plan,
-          estado: EstadoSolicitud.RECHAZADA,
-        },
-        pendiente.id,
-      ).value as SolicitudAlta;
-      await app.get(RepositorioSolicitudesAlta).save(rechazada);
+      // El rechazo por el admin aún no tiene endpoint: se prepara en la tabla.
+      await dataSource
+        .getRepository(SolicitudAltaEntity)
+        .update({ email: EMAIL }, { estado: EstadoSolicitud.RECHAZADA });
 
       await request(app.getHttpServer())
         .post('/sesiones')
