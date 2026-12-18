@@ -93,6 +93,7 @@ Las pruebas del controlador **no** comprueban el código HTTP ni la serializaci�
 ## Integración con dependencias (tema 8)
 
 - **Base de datos:** real y de pruebas, nunca la de producción ni un mock del ORM. Se configura como explica «Pruebas con base de datos (sesión 10)».
+  En este repo: `postgres-pruebas` y `@app/persistencia/pruebas`, ver `persistencia.md`.
 - **Otros microservicios y Kafka:** dobles del puerto (`EventBusPort`, cliente HTTP de `OcuparAnclaje`). Prueba el **flujo positivo y el negativo**: el otro servicio responde bien, devuelve error o no responde (por ejemplo, que se publique `LiberarAnclaje` como compensación).
 - **Estrategia incremental** (nada de *big bang*). Por defecto *bottom-up*: primero el repositorio contra la base de datos real, después servicio y API encima.
 

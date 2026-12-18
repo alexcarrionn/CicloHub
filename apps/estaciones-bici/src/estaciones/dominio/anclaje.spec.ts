@@ -1,5 +1,6 @@
 import { UniqueEntityID } from '@app/shared';
 import { Anclaje } from './anclaje';
+import { AnclajeNoDisponibleError } from './errores/anclaje-no-disponible.error';
 import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
 import { EstadoAnclaje } from './estado-anclaje';
 
@@ -83,5 +84,43 @@ describe('Anclaje', () => {
         true,
       );
     });
+  });
+
+  // Caja blanca: las dos condiciones de estaDisponible (operativo y libre)
+  describe('ocupar (E3-21)', () => {
+    const OTRA_BICICLETA_ID = '0d5f6a1e-8c3b-4f27-9a64-7b1e2c3d4f50';
+
+    it('ancla la bici en un anclaje operativo y libre', () => {
+      const anclaje = Anclaje.nuevo(1);
+
+      const resultado = anclaje.ocupar(BICICLETA_ID);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(anclaje.bicicletaId).toBe(BICICLETA_ID);
+      expect(anclaje.estaDisponible()).toBe(false);
+    });
+
+    it.each([
+      {
+        caso: 'ocupado',
+        estado: EstadoAnclaje.OPERATIVO,
+        bicicletaId: BICICLETA_ID,
+      },
+      { caso: 'averiado', estado: EstadoAnclaje.AVERIADO, bicicletaId: null },
+    ])(
+      'no ancla la bici en un anclaje $caso y no lo cambia',
+      ({ estado, bicicletaId }) => {
+        const anclaje = Anclaje.reconstruir(
+          { numero: 1, estado, bicicletaId },
+          UniqueEntityID.create(),
+        );
+
+        const resultado = anclaje.ocupar(OTRA_BICICLETA_ID);
+
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(AnclajeNoDisponibleError);
+        expect(anclaje.bicicletaId).toBe(bicicletaId);
+      },
+    );
   });
 });
