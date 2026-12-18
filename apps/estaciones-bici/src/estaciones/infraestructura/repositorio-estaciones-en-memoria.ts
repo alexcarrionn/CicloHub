@@ -31,4 +31,17 @@ export class RepositorioEstacionesEnMemoria
   ): Promise<Estacion | null> {
     return this.findByIdDeGestor(id, gestorId);
   }
+
+  findByBicicletaParaModificar(
+    bicicletaId: string,
+    gestorId: string,
+  ): Promise<Estacion | null> {
+    return Promise.resolve(
+      this.todas().find(
+        (estacion) =>
+          estacion.gestorId === gestorId &&
+          estacion.anclajes.some((a) => a.bicicletaId === bicicletaId),
+      ) ?? null,
+    );
+  }
 }

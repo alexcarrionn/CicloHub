@@ -38,6 +38,20 @@ export class RepositorioBicicletasTypeorm extends RepositorioBicicletas {
       : BicicletaPersistenciaMapper.aDominio(entity);
   }
 
+  /** SELECT ... FOR UPDATE: la fila queda bloqueada hasta el final. */
+  async findByIdDeGestorParaModificar(
+    id: string,
+    gestorId: string,
+  ): Promise<Bicicleta | null> {
+    const entity = await this.tabla.findOne({
+      where: { id, gestorId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    return entity === null
+      ? null
+      : BicicletaPersistenciaMapper.aDominio(entity);
+  }
+
   async remove(id: string): Promise<boolean> {
     const { affected } = await this.tabla.delete({ id });
     return affected === 1;

@@ -52,6 +52,20 @@ export class RepositorioEstacionesTypeorm extends RepositorioEstaciones {
     return this.buscar({ id, gestorId });
   }
 
+  async findByBicicletaParaModificar(
+    bicicletaId: string,
+    gestorId: string,
+  ): Promise<Estacion | null> {
+    // Primero qué estación tiene la bici, y luego se lee bloqueada como las demás
+    const conLaBici = await this.tabla.findOne({
+      select: { id: true },
+      where: { gestorId, anclajes: { bicicletaId } },
+    });
+    return conLaBici === null
+      ? null
+      : this.findByIdDeGestorParaModificar(conLaBici.id, gestorId);
+  }
+
   remove(id: string): Promise<boolean> {
     return this.tabla.manager.transaction(async (manager) => {
       await manager.delete(AnclajeEntity, { estacion: { id } });

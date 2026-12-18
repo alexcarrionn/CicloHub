@@ -123,4 +123,16 @@ describe('Anclaje', () => {
       },
     );
   });
+
+  describe('liberar (E3-132)', () => {
+    it('deja libre un anclaje con bici y no cambia su estado', () => {
+      const anclaje = conBici();
+
+      anclaje.liberar();
+
+      expect(anclaje.bicicletaId).toBeNull();
+      expect(anclaje.estaLibre()).toBe(true);
+      expect(anclaje.estado).toBe(EstadoAnclaje.OPERATIVO);
+    });
+  });
 });

@@ -23,4 +23,12 @@ export class RepositorioBicicletasEnMemoria
       ) ?? null,
     );
   }
+
+  /** En memoria no hay nada que bloquear. */
+  findByIdDeGestorParaModificar(
+    id: string,
+    gestorId: string,
+  ): Promise<Bicicleta | null> {
+    return this.findByIdDeGestor(id, gestorId);
+  }
 }
