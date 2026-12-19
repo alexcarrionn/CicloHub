@@ -14,7 +14,7 @@ El enunciado describe el producto completo. **Este cuatrimestre solo se hace el 
   - Día natural y semana de lunes a domingo, en hora de Madrid.
   - El alquiler cuenta en el día en que empezó.
   - Un alquiler en curso no se corta al pasar el límite: solo impide el siguiente.
-  - Prestamos guarda una copia de los límites de cada gestor con los eventos `GestorAutorizado` y `LimitesGestorCambiados`.
+  - Prestamos guarda una copia de los límites de cada gestor con el evento `LimitesGestorCambiados`. Un gestor que no los ha configurado no tiene límite.
 - **incidencias (mínimo):** se crean solas con los eventos `AveriaReportada` y `EstacionLlena`, y el gestor las lista. Sin operarios ni ciclo de vida completo.
 - **Segundo cuatrimestre:** reservas, bloqueos de usuarios (por reservas caducadas o por superar los límites de uso) y su reactivación, operarios, ciclo completo de incidencias, estadísticas, historial con gráficas y el front de CicloHub.
 - **Aparte (DFS front):** la app de **transportistas** que trasladan bicis entre estaciones. Va separada del backend (ver `frontend-transportistas.md`).
