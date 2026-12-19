@@ -1,0 +1,57 @@
+import { Either } from '@app/shared';
+import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
+import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
+import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
+import { Bicicleta } from '../dominio/bicicleta';
+import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
+import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
+import { BicicletaNoEnTransitoError } from '../dominio/errores/bicicleta-no-en-transito.error';
+import { PasoPorEstacion } from '../dominio/paso-por-estacion';
+
+/** Recoger una bici. El `gestorId` sale siempre del token. */
+export interface SolicitudRecogida {
+  gestorId: string;
+  bicicletaId: string;
+}
+
+/** Entregar una bici en la estación de destino. */
+export interface SolicitudEntrega extends SolicitudRecogida {
+  estacionId: string;
+}
+
+export type ErrorRecogida =
+  | BicicletaNoEncontradaError
+  | BicicletaNoDisponibleError
+  | BicicletaNoAncladaError;
+
+export type ErrorEntrega =
+  | BicicletaNoEncontradaError
+  | BicicletaNoEnTransitoError
+  | EstacionNoEncontradaError
+  | AnclajeNoDisponibleError;
+
+export type ErrorTraslado = ErrorRecogida | ErrorEntrega;
+
+/**
+ * Puerto del servicio que lleva bicis de una estación a otra (E3-132). Por
+ * ahora lo usa el gestor; cuando exista el transportista (E3-88) será él.
+ */
+export abstract class ServicioTraslados {
+  /** La bici DISPONIBLE pasa a EN_TRANSITO y deja libre su anclaje. */
+  abstract recoger(
+    solicitud: SolicitudRecogida,
+  ): Promise<Either<ErrorRecogida, Bicicleta>>;
+
+  /**
+   * La bici EN_TRANSITO ocupa un anclaje libre de la estación de destino,
+   * vuelve a DISPONIBLE y queda apuntado el paso en su histórico.
+   */
+  abstract entregar(
+    solicitud: SolicitudEntrega,
+  ): Promise<Either<ErrorEntrega, Bicicleta>>;
+
+  /** Estaciones en las que se ha dejado la bici, de la más antigua a la última. */
+  abstract historial(
+    solicitud: SolicitudRecogida,
+  ): Promise<Either<BicicletaNoEncontradaError, PasoPorEstacion[]>>;
+}

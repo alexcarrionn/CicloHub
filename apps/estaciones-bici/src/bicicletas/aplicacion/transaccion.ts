@@ -1,10 +1,13 @@
 import { RepositorioEstaciones } from '../../estaciones/dominio/repositorio-estaciones';
 import { RepositorioBicicletas } from '../dominio/repositorio-bicicletas';
+import { RepositorioHistorialBicicletas } from '../dominio/repositorio-historial-bicicletas';
 
 /** Repositorios que guardan dentro de la misma transacción. */
 export interface RepositoriosTransaccion {
   bicicletas: RepositorioBicicletas;
   estaciones: RepositorioEstaciones;
+  /** Estaciones por las que pasa cada bici (E3-132). */
+  historial: RepositorioHistorialBicicletas;
 }
 
 /**

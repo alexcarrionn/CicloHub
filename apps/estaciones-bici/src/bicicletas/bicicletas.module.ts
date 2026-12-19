@@ -2,21 +2,32 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EstacionesModule } from '../estaciones/estaciones.module';
 import { BicicletasController } from './api/bicicletas.controller';
+import { TrasladosController } from './api/traslados.controller';
 import { LimitesGestor } from './aplicacion/limites-gestor';
+import { Reloj } from './aplicacion/reloj';
 import { ServicioBicicletas } from './aplicacion/servicio-bicicletas';
 import { ServicioBicicletasImpl } from './aplicacion/servicio-bicicletas-impl';
+import { ServicioTraslados } from './aplicacion/servicio-traslados';
+import { ServicioTrasladosImpl } from './aplicacion/servicio-traslados-impl';
 import { Transaccion } from './aplicacion/transaccion';
 import { BicicletaEntity } from './infraestructura/bicicleta.entity';
 import { LimitesGestorProvisional } from './infraestructura/limites-gestor-provisional';
+import { PasoPorEstacionEntity } from './infraestructura/paso-por-estacion.entity';
+import { RelojSistema } from './infraestructura/reloj-sistema';
 import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
 
-/** Contexto de bicicletas: por ahora, su alta. */
+/** Contexto de bicicletas: su alta y llevarlas de una estación a otra. */
 @Module({
   // EstacionesModule da las tablas de estaciones y lo que necesita JwtGuard.
-  imports: [TypeOrmModule.forFeature([BicicletaEntity]), EstacionesModule],
-  controllers: [BicicletasController],
+  imports: [
+    TypeOrmModule.forFeature([BicicletaEntity, PasoPorEstacionEntity]),
+    EstacionesModule,
+  ],
+  controllers: [BicicletasController, TrasladosController],
   providers: [
     { provide: ServicioBicicletas, useClass: ServicioBicicletasImpl },
+    { provide: ServicioTraslados, useClass: ServicioTrasladosImpl },
+    { provide: Reloj, useClass: RelojSistema },
     // Los repositorios los crea ella, para que compartan la transacción.
     { provide: Transaccion, useClass: TransaccionTypeorm },
     // PROVISIONAL: hasta decidir cómo llega el plan del gestor a este servicio.
