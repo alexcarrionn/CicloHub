@@ -61,6 +61,7 @@
     "http-proxy-middleware": "^3.0.11",
     "kafkajs": "^2.2.4",
     "pg": "^8.23.1",
+    "redis": "^6.4.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "shallow-equal-object": "^1.1.1",
