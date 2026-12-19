@@ -1,16 +1,7 @@
 import { Either, left, right, ValueObject } from '@app/shared';
+import { Coordenadas } from './coordenadas';
 import { CoordenadasNoValidasError } from './errores/coordenadas-no-validas.error';
 import { DireccionNoValidaError } from './errores/direccion-no-valida.error';
-
-/** En grados. La mínima es la misma en negativo. */
-const LATITUD_MAXIMA = 90;
-const LONGITUD_MAXIMA = 180;
-
-const RADIO_TIERRA_METROS = 6_371_000;
-
-function aRadianes(grados: number): number {
-  return (grados * Math.PI) / 180;
-}
 
 export interface UbicacionProps {
   /** Nombre de la calle o plaza en la que se encuentra */
@@ -25,7 +16,10 @@ export interface UbicacionProps {
 
 /** Ubicación de la estación que da de alta el GESTOR. */
 export class Ubicacion extends ValueObject<UbicacionProps> {
-  private constructor(props: UbicacionProps) {
+  private constructor(
+    props: UbicacionProps,
+    private readonly posicion: Coordenadas,
+  ) {
     super(props);
   }
 
@@ -35,19 +29,29 @@ export class Ubicacion extends ValueObject<UbicacionProps> {
     // Primero normalizamos
     const nombre = props.nombre.trim();
     const codigoPostal = props.codigoPostal.trim();
-    const { latitud, longitud } = props;
 
     if (nombre === '' || codigoPostal === '') {
       return left(DireccionNoValidaError.create());
     }
-    if (
-      !Ubicacion.estaEnRango(latitud, LATITUD_MAXIMA) ||
-      !Ubicacion.estaEnRango(longitud, LONGITUD_MAXIMA)
-    ) {
+    const coordenadas = Coordenadas.create({
+      latitud: props.latitud,
+      longitud: props.longitud,
+    });
+    if (coordenadas.isLeft()) {
       return left(CoordenadasNoValidasError.create());
     }
 
-    return right(new Ubicacion({ nombre, codigoPostal, latitud, longitud }));
+    return right(
+      new Ubicacion(
+        {
+          nombre,
+          codigoPostal,
+          latitud: props.latitud,
+          longitud: props.longitud,
+        },
+        coordenadas.value,
+      ),
+    );
   }
 
   get nombre(): string {
@@ -66,25 +70,12 @@ export class Ubicacion extends ValueObject<UbicacionProps> {
     return this.props.longitud;
   }
 
-  /** Devuelve la distancia en metros */
-  distanciaEnMetros(otra: Ubicacion): number {
-    // Pasamos a radianes la latitud y la longitud
-    const latitud = aRadianes(this.latitud);
-    const otraLatitud = aRadianes(otra.latitud);
-    const diferenciaLatitud = otraLatitud - latitud;
-    const diferenciaLongitud = aRadianes(otra.longitud - this.longitud);
-
-    // Utilizamos la fórmula de Haversine
-    const haversine =
-      Math.sin(diferenciaLatitud / 2) ** 2 +
-      Math.cos(latitud) *
-        Math.cos(otraLatitud) *
-        Math.sin(diferenciaLongitud / 2) ** 2;
-    return 2 * RADIO_TIERRA_METROS * Math.asin(Math.sqrt(haversine));
+  get coordenadas(): Coordenadas {
+    return this.posicion;
   }
 
-  /** Con `NaN` la comparación da `false`, así que también queda rechazado. */
-  private static estaEnRango(grados: number, maximo: number): boolean {
-    return Math.abs(grados) <= maximo;
+  /** Devuelve la distancia en metros */
+  distanciaEnMetros(otra: Ubicacion): number {
+    return this.posicion.distanciaEnMetros(otra.posicion);
   }
 }
