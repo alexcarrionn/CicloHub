@@ -211,8 +211,8 @@ describe('Alta de bicicleta (E3-21, pruebas backend)', () => {
 
     expect(respuesta.status).toBe(HttpStatus.FORBIDDEN);
     expect(respuesta.body).toEqual({
-      codigo: 'SIN_PERMISOS',
-      mensaje: 'No tienes permisos para realizar esta acción',
+      codigo: 'ROL_NO_PERMITIDO',
+      mensaje: 'Tu rol no tiene permiso para esta operación',
     });
     expect(await bicisAncladas(estacionId)).toEqual([null]);
   });

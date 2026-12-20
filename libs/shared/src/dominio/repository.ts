@@ -5,16 +5,16 @@ import { Entity } from './entity';
  * qué base de datos hay debajo: cada servicio lo implementa en su capa de
  * infraestructura (TypeORM, Mongoose…) con un mapper entre el modelo de
  * dominio y el de persistencia.
- *
  * Cada agregado declara el suyo extendiendo este, con sus consultas propias:
  *
  * ```ts
- * export abstract class RepositorioBicicletas extends Repository<Bicicleta> {
- *   abstract findByCodigo(gestorId: string, codigo: string): Promise<Bicicleta | null>;
+ * export abstract class RepositorioGestores extends Repository<Gestor> {
+ *   abstract findByEmail(email: string): Promise<Gestor | null>;
  * }
  * ```
  *
- * Las consultas de datos de un gestor reciben su `gestorId` y filtran por él.
+ * Si el agregado pertenece a un gestor, extiende `RepositorioDeGestor`, que
+ * añade la búsqueda filtrada por gestor.
  */
 export abstract class Repository<T extends Entity<unknown>> {
   abstract save(entity: T): Promise<void>;

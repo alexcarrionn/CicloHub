@@ -1,4 +1,4 @@
-import { Repository } from '@app/shared';
+import { RepositorioDeGestor } from '@app/shared';
 import { Codigo } from './codigo';
 import { CodigoActivacion } from './codigo-activacion';
 
@@ -6,16 +6,11 @@ import { CodigoActivacion } from './codigo-activacion';
  * Puerto del almacén de códigos de activación. En la base de datos el código
  * tiene un índice único, que es la garantía final contra duplicados.
  *
- * `save`, `findById` y `remove` vienen de `Repository`. Como `findById` no
- * filtra por gestor, lo que llegue por HTTP usa `findByIdDeGestor`.
+ * `save`, `findById` y `remove` vienen de `Repository`, y `findByIdDeGestor`
+ * de `RepositorioDeGestor`. Como `findById` no filtra por gestor, lo que llegue
+ * por HTTP usa `findByIdDeGestor`.
  */
-export abstract class RepositorioCodigosActivacion extends Repository<CodigoActivacion> {
-  /** Busca un código del gestor; devuelve `null` si no existe o es de otro. */
-  abstract findByIdDeGestor(
-    id: string,
-    gestorId: string,
-  ): Promise<CodigoActivacion | null>;
-
+export abstract class RepositorioCodigosActivacion extends RepositorioDeGestor<CodigoActivacion> {
   /** Si ya existe un código con ese texto, de cualquier gestor. */
   abstract existeCodigo(codigo: Codigo): Promise<boolean>;
 
