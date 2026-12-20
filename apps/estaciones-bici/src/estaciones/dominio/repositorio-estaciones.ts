@@ -24,4 +24,14 @@ export abstract class RepositorioEstaciones extends Repository<Estacion> {
     id: string,
     gestorId: string,
   ): Promise<Estacion | null>;
+
+  /**
+   * La estación del gestor en la que está anclada la bici, bloqueada como en
+   * `findByIdDeGestorParaModificar`. Devuelve `null` si no está anclada en
+   * ninguna estación suya (E3-132).
+   */
+  abstract findByBicicletaParaModificar(
+    bicicletaId: string,
+    gestorId: string,
+  ): Promise<Estacion | null>;
 }

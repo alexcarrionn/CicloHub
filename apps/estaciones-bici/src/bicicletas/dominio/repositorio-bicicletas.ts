@@ -14,4 +14,13 @@ export abstract class RepositorioBicicletas extends Repository<Bicicleta> {
     id: string,
     gestorId: string,
   ): Promise<Bicicleta | null>;
+
+  /**
+   * Igual que `findByIdDeGestor`, pero nadie más puede modificar la bici hasta
+   * que acabe la transacción: así no se recoge o entrega dos veces a la vez.
+   */
+  abstract findByIdDeGestorParaModificar(
+    id: string,
+    gestorId: string,
+  ): Promise<Bicicleta | null>;
 }

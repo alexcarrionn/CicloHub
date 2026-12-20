@@ -15,6 +15,7 @@ import { Ubicacion } from './ubicacion';
 import { EstadoAnclaje } from './estado-anclaje';
 import { EstadoEstacion } from './estado-estacion';
 import { AnclajeNoDisponibleError } from './errores/anclaje-no-disponible.error';
+import { BicicletaNoAncladaError } from './errores/bicicleta-no-anclada.error';
 
 /** Dos estaciones de un gestor a menos de esta distancia son la misma. */
 const DISTANCIA_MINIMA_METROS = 50;
@@ -155,6 +156,23 @@ export class Estacion extends AggregateRoot<EstacionProps> {
     if (resultado.isLeft()) {
       return left(resultado.value);
     }
+    return right(anclaje);
+  }
+
+  /**
+   * Libera el anclaje en el que está la bici, cuando la recogen para llevarla a
+   * otra estación (E3-132). Devuelve el anclaje que queda libre.
+   */
+  liberarBicicleta(
+    bicicletaId: string,
+  ): Either<BicicletaNoAncladaError, Anclaje> {
+    const anclaje = this.props.anclajes.find(
+      (a) => a.bicicletaId === bicicletaId,
+    );
+    if (anclaje === undefined) {
+      return left(BicicletaNoAncladaError.create());
+    }
+    anclaje.liberar();
     return right(anclaje);
   }
 }

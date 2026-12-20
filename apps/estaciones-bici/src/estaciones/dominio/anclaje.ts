@@ -82,4 +82,9 @@ export class Anclaje extends Entity<AnclajeProps> {
     this.props.bicicletaId = bicicletaId;
     return right(undefined);
   }
+
+  /** Deja el anclaje libre, por ejemplo cuando se recoge su bici (E3-132). */
+  liberar(): void {
+    this.props.bicicletaId = null;
+  }
 }
