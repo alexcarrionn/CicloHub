@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createClient, RedisClientType } from 'redis';
+import { createClient } from 'redis';
 import { ClienteRedis } from './cliente-redis';
 
 jest.mock('redis', () => ({ createClient: jest.fn() }));
@@ -30,7 +30,10 @@ describe('ClienteRedis', () => {
   const entornoOriginal = process.env.NODE_ENV;
 
   function adaptador(): ClienteRedis {
-    crearCliente.mockReturnValue(clienteRedis as unknown as RedisClientType);
+    const clienteRedisCreado = clienteRedis as unknown as ReturnType<
+      typeof createClient
+    >;
+    crearCliente.mockReturnValue(clienteRedisCreado);
     return new ClienteRedis({
       get: () => 'redis://redis-pruebas:6379',
     } as unknown as ConfigService);

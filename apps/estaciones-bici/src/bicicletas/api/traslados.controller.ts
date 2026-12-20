@@ -7,7 +7,6 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -21,11 +20,15 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ErrorResponseDto, ESQUEMA_JWT } from '@app/contratos';
-import { JwtGuard } from '../../seguridad/jwt.guard';
-import type { PeticionAutenticada } from '../../seguridad/peticion-autenticada';
-import { Roles } from '../../seguridad/roles.decorator';
-import { RolesGuard } from '../../seguridad/roles.guard';
+import {
+  AutenticacionGuard,
+  ErrorResponseDto,
+  ESQUEMA_JWT,
+  Roles,
+  RolesGuard,
+  UsuarioActual,
+} from '@app/contratos';
+import type { UsuarioAutenticado } from '@app/contratos';
 import { ServicioTraslados } from '../aplicacion/servicio-traslados';
 import { BiciMapper } from './bicicletas.mapper';
 import { BicicletaResponseDto } from './dto/bici-response.dto';
@@ -41,12 +44,15 @@ import { PasoPorEstacionMapper } from './paso-por-estacion.mapper';
 @ApiTags('bicicletas')
 @ApiBearerAuth(ESQUEMA_JWT)
 @Controller('bicicletas')
-@UseGuards(JwtGuard, RolesGuard)
+@UseGuards(AutenticacionGuard, RolesGuard)
 @ApiUnauthorizedResponse({
   type: ErrorResponseDto,
   description: 'NO_AUTENTICADO',
 })
-@ApiForbiddenResponse({ type: ErrorResponseDto, description: 'SIN_PERMISOS' })
+@ApiForbiddenResponse({
+  type: ErrorResponseDto,
+  description: 'ROL_NO_PERMITIDO',
+})
 export class TrasladosController {
   constructor(private readonly servicio: ServicioTraslados) {}
 
@@ -69,10 +75,10 @@ export class TrasladosController {
   })
   async recoger(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() peticion: PeticionAutenticada,
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<BicicletaResponseDto> {
     const resultado = await this.servicio.recoger({
-      gestorId: peticion.usuario.gestorId ?? '',
+      gestorId: usuario.gestorId ?? '',
       bicicletaId: id,
     });
     if (resultado.isLeft()) {
@@ -102,10 +108,10 @@ export class TrasladosController {
   async entregar(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() datos: EntregarBicicletaRequestDto,
-    @Req() peticion: PeticionAutenticada,
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<BicicletaResponseDto> {
     const resultado = await this.servicio.entregar({
-      gestorId: peticion.usuario.gestorId ?? '',
+      gestorId: usuario.gestorId ?? '',
       bicicletaId: id,
       estacionId: datos.estacionId,
     });
@@ -129,10 +135,10 @@ export class TrasladosController {
   })
   async historial(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() peticion: PeticionAutenticada,
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<PasoPorEstacionResponseDto[]> {
     const resultado = await this.servicio.historial({
-      gestorId: peticion.usuario.gestorId ?? '',
+      gestorId: usuario.gestorId ?? '',
       bicicletaId: id,
     });
     if (resultado.isLeft()) {

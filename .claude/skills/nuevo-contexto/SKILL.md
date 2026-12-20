@@ -25,6 +25,7 @@ npx nest g library persistencia
 unique-entity-id.ts   entity.ts   value-object.ts   aggregate-root.ts
 domain-event.ts       domain-error.ts       unexpected-error.ts
 either.ts             repository.ts (abstract Repository<T>)
+                      repositorio-de-gestor.ts (abstract RepositorioDeGestor<T>)
 repositorio-en-memoria.ts (doble para las pruebas de aplicación)
 ```
 

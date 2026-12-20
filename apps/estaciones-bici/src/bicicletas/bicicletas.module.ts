@@ -19,7 +19,7 @@ import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
 
 /** Contexto de bicicletas: su alta y llevarlas de una estación a otra. */
 @Module({
-  // EstacionesModule da las tablas de estaciones y lo que necesita JwtGuard.
+  // EstacionesModule da las tablas de estaciones y EstacionesModule da las tablas de estaciones y SeguridadModule, que usan los guards.
   imports: [
     TypeOrmModule.forFeature([
       BicicletaEntity,

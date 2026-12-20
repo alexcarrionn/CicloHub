@@ -209,7 +209,11 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
     });
 
     it('403: un usuario que no es gestor no puede recoger bicis', async () => {
-      const tokenUsuario = await token({ sub: 'usuario-1', rol: 'USUARIO' });
+      const tokenUsuario = await token({
+        sub: 'usuario-1',
+        rol: 'USUARIO',
+        gestorId: GESTOR_ID,
+      });
 
       await request(app.getHttpServer())
         .post(`/bicicletas/${NO_EXISTE}/recogida`)
