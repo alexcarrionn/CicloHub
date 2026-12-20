@@ -108,7 +108,8 @@ El dominio no se acopla al transporte:
 
 | Evento | Publica | Escucha |
 |---|---|---|
-| `GestorAutorizado`, `LimitesGestorCambiados` | usuarios | prestamos |
+| `GestorAutorizado` (con el plan) | usuarios | estaciones-bici |
+| `LimitesGestorCambiados` | usuarios | prestamos |
 | `BicicletaDadaDeAlta`, `BicicletaDadaDeBaja`, `EstadoBicicletaCambiado` | estaciones-bici | prestamos |
 | `BicicletaAlquilada`, `BicicletaDevuelta` | prestamos | estaciones-bici |
 | `AveriaReportada` | prestamos | incidencias |
@@ -116,6 +117,8 @@ El dominio no se acopla al transporte:
 | `LiberarAnclaje` (compensación) | prestamos | estaciones-bici |
 
 Si una tarea necesita un evento que no está aquí, propónlo y espera el visto bueno.
+
+**El plan del gestor llega por evento, no en el JWT** (decisión del equipo, 18 de diciembre). estaciones-bici guarda una copia del plan de cada gestor con `GestorAutorizado`, y su puerto `LimitesGestor` la lee para aplicar los máximos del plan Básico. Así el token no cambia y no hay planes viejos en tokens ya emitidos. Los límites de uso los fija el gestor y llegan a prestamos con `LimitesGestorCambiados`; si prestamos no tiene límites de un gestor, es que no ha configurado ninguno y se trata como «sin límite».
 
 ## Comunicación síncrona
 
