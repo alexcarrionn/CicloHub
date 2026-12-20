@@ -5,6 +5,7 @@ import type { Response } from 'express';
 import { left, right } from '@app/shared';
 import type { PeticionAutenticada } from '../../seguridad/peticion-autenticada';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
+import { ServicioEstacionesCercanas } from '../aplicacion/servicio-estaciones-cercanas';
 import { Anclaje } from '../dominio/anclaje';
 import { AnclajeNoEncontradoError } from '../dominio/errores/anclaje-no-encontrado.error';
 import { AnclajeOcupadoError } from '../dominio/errores/anclaje-ocupado.error';
@@ -55,6 +56,7 @@ describe('EstacionesController', () => {
   const darDeAlta = jest.fn();
   const consultarAnclajes = jest.fn();
   const cambiarEstadoAnclaje = jest.fn();
+  const buscarCercanas = jest.fn();
   // Respuesta de Express: cada método devuelve la propia respuesta
   const respuesta = {
     status: jest.fn(),
@@ -79,6 +81,10 @@ describe('EstacionesController', () => {
         {
           provide: ServicioEstaciones,
           useValue: { darDeAlta, consultarAnclajes, cambiarEstadoAnclaje },
+        },
+        {
+          provide: ServicioEstacionesCercanas,
+          useValue: { buscar: buscarCercanas },
         },
         // Lo necesita JwtGuard, que aquí no se ejecuta
         { provide: JwtService, useValue: {} },
@@ -181,6 +187,65 @@ describe('EstacionesController', () => {
       );
       expect((excepcion as HttpException).getResponse()).toMatchObject({
         codigo: 'ESTACION_NO_ENCONTRADA',
+      });
+    });
+  });
+
+  describe('GET cercanas', () => {
+    it('delega con el gestor del token y devuelve distancia y disponibilidad', async () => {
+      const datos = {
+        gestorId: GESTOR_ID,
+        latitud: 38.34,
+        longitud: -0.48,
+        radioKm: 3,
+      };
+      buscarCercanas.mockResolvedValue(
+        right([
+          {
+            id: 'estacion-1',
+            nombre: 'Calle Mayor',
+            codigoPostal: '03001',
+            latitud: 38.34,
+            longitud: -0.48,
+            capacidad: 10,
+            estado: 'ACTIVA',
+            distanciaMetros: 125.5,
+            bicicletasDisponibles: 2,
+          },
+        ]),
+      );
+
+      const resultado = await controlador.buscarCercanas(
+        { latitud: datos.latitud, longitud: datos.longitud, radioKm: 3 },
+        peticionDe(GESTOR_ID),
+      );
+
+      expect(buscarCercanas).toHaveBeenCalledWith(datos);
+      expect(resultado).toMatchObject([
+        {
+          id: 'estacion-1',
+          distanciaMetros: 125.5,
+          bicicletasDisponibles: 2,
+        },
+      ]);
+    });
+
+    it('traduce coordenadas inválidas a HTTP 400', async () => {
+      buscarCercanas.mockResolvedValue(
+        left(CoordenadasNoValidasError.create()),
+      );
+
+      const excepcion = await controlador
+        .buscarCercanas({ latitud: 90.1, longitud: 0 }, peticionDe(GESTOR_ID))
+        .catch((lanzada: unknown) => lanzada);
+
+      expect(excepcion).toBeInstanceOf(HttpException);
+      expect((excepcion as HttpException).getStatus()).toBe(
+        HttpStatus.BAD_REQUEST,
+      );
+      expect((excepcion as HttpException).getResponse()).toMatchObject({
+        codigo: 'COORDENADAS_NO_VALIDAS',
+        mensaje: 'Coordenadas no válidas',
       });
     });
   });
