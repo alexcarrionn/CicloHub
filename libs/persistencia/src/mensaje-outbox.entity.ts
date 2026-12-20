@@ -19,7 +19,7 @@ export class MensajeOutboxEntity {
   clave!: string;
 
   @Column({ name: 'payload', type: 'jsonb' })
-  payload!: Record<string, unknown>;
+  payload!: object;
 
   @Column({
     name: 'creado_en',

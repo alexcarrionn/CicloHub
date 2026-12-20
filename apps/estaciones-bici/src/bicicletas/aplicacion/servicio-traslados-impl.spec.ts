@@ -12,9 +12,11 @@ import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disp
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { BicicletaNoEnTransitoError } from '../dominio/errores/bicicleta-no-en-transito.error';
 import { EstadoBici } from '../dominio/estado-bici';
+import { EstadoBicicletaCambiadoEvent } from '../dominio/eventos/estado-bicicleta-cambiado.event';
 import { PasoPorEstacion } from '../dominio/paso-por-estacion';
 import { RepositorioBicicletasEnMemoria } from '../infraestructura/repositorio-bicicletas-en-memoria';
 import { RepositorioHistorialBicicletasEnMemoria } from '../infraestructura/repositorio-historial-bicicletas-en-memoria';
+import { RepositorioOutboxEnMemoria } from '../infraestructura/repositorio-outbox-en-memoria';
 import { TransaccionEnMemoria } from '../infraestructura/transaccion-en-memoria';
 import { Reloj } from './reloj';
 import { ServicioTraslados } from './servicio-traslados';
@@ -47,6 +49,7 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
   let bicicletas: RepositorioBicicletasEnMemoria;
   let estaciones: RepositorioEstacionesEnMemoria;
   let historial: RepositorioHistorialBicicletasEnMemoria;
+  let outbox: RepositorioOutboxEnMemoria;
   let servicio: ServicioTraslados;
   let origen: Estacion;
   let destino: Estacion;
@@ -58,6 +61,7 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
     bicicletas = new RepositorioBicicletasEnMemoria();
     estaciones = new RepositorioEstacionesEnMemoria();
     historial = new RepositorioHistorialBicicletasEnMemoria();
+    outbox = new RepositorioOutboxEnMemoria();
     origen = estacionDe(GESTOR_ID, 2, 37.98);
     destino = estacionDe(GESTOR_ID, 1, 38.1);
     bicicleta = Bicicleta.darDeAlta(
@@ -65,6 +69,7 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
       null,
       [],
     ).value as Bicicleta;
+    bicicleta.pullDomainEvents();
     origen.anclarBicicleta(bicicleta.id.value);
     await estaciones.save(origen);
     await estaciones.save(destino);
@@ -83,6 +88,7 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
             bicicletas,
             estaciones,
             historial,
+            outbox,
           }),
         },
         { provide: Reloj, useValue: { ahora: () => AHORA } },
@@ -110,6 +116,14 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
       expect(origen.anclajes.map((a) => a.bicicletaId)).toEqual([null, null]);
       expect(guardarBici).toHaveBeenCalledWith(bicicleta);
       expect(guardarEstacion).toHaveBeenCalledWith(origen);
+      expect(outbox.eventos).toHaveLength(1);
+      expect(outbox.eventos[0]).toBeInstanceOf(EstadoBicicletaCambiadoEvent);
+      expect(outbox.eventos[0]).toMatchObject({
+        bicicletaId: bicicleta.id.value,
+        gestorId: GESTOR_ID,
+        estadoAnterior: EstadoBici.DISPONIBLE,
+        estadoNuevo: EstadoBici.EN_TRANSITO,
+      });
     });
 
     it.each([
@@ -126,6 +140,7 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
       await recoger();
       guardarBici.mockClear();
       guardarEstacion.mockClear();
+      outbox.limpiar();
 
       const resultado = await recoger();
 
@@ -174,6 +189,7 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
       await recoger();
       guardarBici.mockClear();
       guardarEstacion.mockClear();
+      outbox.limpiar();
     });
 
     it('ancla la bici en el destino, la pone DISPONIBLE y apunta el paso', async () => {
@@ -192,6 +208,14 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
           llegadaEn: AHORA,
         }),
       ]);
+      expect(outbox.eventos).toHaveLength(1);
+      expect(outbox.eventos[0]).toBeInstanceOf(EstadoBicicletaCambiadoEvent);
+      expect(outbox.eventos[0]).toMatchObject({
+        bicicletaId: bicicleta.id.value,
+        gestorId: GESTOR_ID,
+        estadoAnterior: EstadoBici.EN_TRANSITO,
+        estadoNuevo: EstadoBici.DISPONIBLE,
+      });
     });
 
     it('puede dejarla en la misma estación de la que salió', async () => {
