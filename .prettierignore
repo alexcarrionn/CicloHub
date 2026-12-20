@@ -6,3 +6,6 @@ package-lock.json
 *.md
 reports
 .stryker-tmp
+# Tailwind y Sass generan estos CSS; los parciales HBS usan sintaxis no compatible con Prettier.
+apps/transportistas/public/css/*.css
+apps/transportistas/views/**/*.hbs
