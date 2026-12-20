@@ -5,6 +5,10 @@ import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 @Index('IDX_outbox_pendientes', ['creadoEn', 'idEvento'], {
   where: '"publicado_en" IS NULL',
 })
+@Index('IDX_outbox_pendientes_orden', ['clave', 'secuencia'], {
+  where: '"publicado_en" IS NULL',
+})
+@Index('UQ_outbox_clave_secuencia', ['clave', 'secuencia'], { unique: true })
 export class MensajeOutboxEntity {
   @PrimaryColumn('uuid', { name: 'id_evento' })
   idEvento!: string;
@@ -17,6 +21,10 @@ export class MensajeOutboxEntity {
 
   @Column({ name: 'clave', type: 'varchar' })
   clave!: string;
+
+  /** Orden incremental de los eventos del agregado. */
+  @Column({ name: 'secuencia', type: 'bigint' })
+  secuencia!: string;
 
   @Column({ name: 'payload', type: 'jsonb' })
   payload!: object;

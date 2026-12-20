@@ -103,6 +103,30 @@ describe('KafkaEventBus', () => {
 
       expect(falso.productor.connect).toHaveBeenCalledTimes(1);
     });
+
+    it('puede aplazar la conexión y reintentarla al publicar', async () => {
+      const publicadorDiferido = new KafkaEventBus(
+        falso.kafka as unknown as Kafka,
+        false,
+      );
+      falso.productor.connect
+        .mockRejectedValueOnce(new Error('broker no disponible'))
+        .mockResolvedValueOnce(undefined);
+
+      await publicadorDiferido.onModuleInit();
+      expect(falso.productor.connect).not.toHaveBeenCalled();
+
+      await expect(
+        publicadorDiferido.publish(BICICLETA_ALQUILADA, {}, 'b-1'),
+      ).rejects.toThrow('broker no disponible');
+      expect(falso.productor.send).not.toHaveBeenCalled();
+
+      await publicadorDiferido.publish(BICICLETA_ALQUILADA, {}, 'b-1');
+
+      expect(falso.productor.connect).toHaveBeenCalledTimes(2);
+      expect(falso.productor.send).toHaveBeenCalledTimes(1);
+      await publicadorDiferido.onModuleDestroy();
+    });
   });
 
   describe('publish', () => {
@@ -303,6 +327,7 @@ describe('KafkaEventBus', () => {
   });
 
   it('desconecta el consumidor y el productor al cerrar', async () => {
+    await bus.onModuleInit();
     await bus.subscribe(GESTOR_AUTORIZADO, jest.fn(), 'prestamos');
     await bus.onApplicationBootstrap();
 

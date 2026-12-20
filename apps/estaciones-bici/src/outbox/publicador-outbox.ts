@@ -78,7 +78,7 @@ export class PublicadorOutbox implements OnModuleInit, OnModuleDestroy {
   async publicarPendientes(): Promise<number> {
     const pendientes = await this.outbox.find({
       where: { publicadoEn: IsNull() },
-      order: { creadoEn: 'ASC', idEvento: 'ASC' },
+      order: { clave: 'ASC', secuencia: 'ASC' },
       take: TAMANO_LOTE,
     });
 

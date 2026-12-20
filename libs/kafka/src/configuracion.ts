@@ -1,6 +1,11 @@
 /** Token de inyección del cliente `Kafka` de kafkajs. */
 export const KAFKA_CLIENTE = Symbol('KAFKA_CLIENTE');
 
+/** Permite al relay aplazar la conexión hasta que publique su primer mensaje. */
+export const KAFKA_CONECTAR_PRODUCTOR_AL_INICIO = Symbol(
+  'KAFKA_CONECTAR_PRODUCTOR_AL_INICIO',
+);
+
 /**
  * Veces que se intenta procesar un mensaje antes de mandarlo al topic de
  * mensajes fallidos. Sin este tope, un mensaje que siempre falla bloquearía

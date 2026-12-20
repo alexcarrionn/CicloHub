@@ -12,7 +12,10 @@ import { EstadoBicicletaCambiadoEvent } from '../dominio/eventos/estado-biciclet
 
 /** Convierte eventos de bicicleta en mensajes durables para su publicación. */
 export class MapeadorEventosOutbox {
-  static aPersistencia(evento: DomainEvent): MensajeOutboxEntity {
+  static aPersistencia(
+    evento: DomainEvent,
+    secuencia = '1',
+  ): MensajeOutboxEntity {
     if (evento instanceof BicicletaDadaDeAltaEvent) {
       const sobre = crearEventoIntegracion<DatosBicicletaDadaDeAlta>({
         tipo: EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA,
@@ -23,7 +26,7 @@ export class MapeadorEventosOutbox {
         },
       });
 
-      return this.crearMensaje(sobre, evento.bicicletaId);
+      return this.crearMensaje(sobre, evento.bicicletaId, secuencia);
     }
 
     if (evento instanceof EstadoBicicletaCambiadoEvent) {
@@ -38,7 +41,7 @@ export class MapeadorEventosOutbox {
         },
       });
 
-      return this.crearMensaje(sobre, evento.bicicletaId);
+      return this.crearMensaje(sobre, evento.bicicletaId, secuencia);
     }
 
     throw new Error(
@@ -49,12 +52,14 @@ export class MapeadorEventosOutbox {
   private static crearMensaje(
     sobre: ReturnType<typeof crearEventoIntegracion>,
     clave: string,
+    secuencia: string,
   ): MensajeOutboxEntity {
     const mensaje = new MensajeOutboxEntity();
     mensaje.idEvento = sobre.idEvento;
     mensaje.tipo = sobre.tipo;
     mensaje.topic = TOPIC_DE_EVENTO[sobre.tipo];
     mensaje.clave = clave;
+    mensaje.secuencia = secuencia;
     mensaje.payload = sobre;
     mensaje.publicadoEn = null;
     mensaje.intentos = 0;

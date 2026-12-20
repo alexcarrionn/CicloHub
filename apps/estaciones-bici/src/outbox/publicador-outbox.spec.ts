@@ -25,6 +25,7 @@ function mensajePendiente(
     tipo: EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA,
     topic: TOPICS.ESTACIONES_BICI,
     clave: BICICLETA_ID,
+    secuencia: '1',
     payload: SOBRE_EVENTO,
     creadoEn: new Date('2026-12-20T12:00:00.000Z'),
     publicadoEn: null,
@@ -81,6 +82,19 @@ describe('PublicadorOutbox', () => {
         ultimoError: null,
       }),
     );
+    expect(tablaOutbox.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order: { clave: 'ASC', secuencia: 'ASC' },
+      }),
+    );
+  });
+
+  it('no publica ni modifica nada cuando no hay pendientes', async () => {
+    const retraso = await publicador.publicarPendientes();
+
+    expect(retraso).toBeGreaterThan(0);
+    expect(bus.publish).not.toHaveBeenCalled();
+    expect(tablaOutbox.update).not.toHaveBeenCalled();
   });
 
   it('deja pendiente e incrementa intentos si Kafka falla', async () => {
@@ -123,6 +137,58 @@ describe('PublicadorOutbox', () => {
     );
   });
 
+  it('conserva pendiente un mensaje cuyo tipo no existe en el contrato', async () => {
+    tablaOutbox.find.mockResolvedValue([
+      mensajePendiente({ tipo: 'EventoInventado' }),
+    ]);
+
+    await publicador.publicarPendientes();
+
+    expect(bus.publish).not.toHaveBeenCalled();
+    expect(tablaOutbox.increment).toHaveBeenCalledTimes(1);
+    expect(tablaOutbox.update).toHaveBeenCalledWith(
+      { idEvento: SOBRE_EVENTO.idEvento },
+      {
+        ultimoError:
+          'Error: Tipo de evento Outbox desconocido: EventoInventado',
+      },
+    );
+  });
+
+  it('mantiene pendiente un evento si el ACK llega pero no se marca publicado', async () => {
+    tablaOutbox.find.mockResolvedValue([mensajePendiente()]);
+    tablaOutbox.update
+      .mockResolvedValueOnce({ affected: 0 })
+      .mockResolvedValueOnce({ affected: 1 });
+
+    const retraso = await publicador.publicarPendientes();
+
+    expect(bus.publish).toHaveBeenCalledTimes(1);
+    expect(tablaOutbox.increment).toHaveBeenCalledTimes(1);
+    expect(tablaOutbox.update).toHaveBeenNthCalledWith(
+      2,
+      { idEvento: SOBRE_EVENTO.idEvento },
+      {
+        ultimoError:
+          'Error: No se pudo marcar el mensaje Outbox como publicado',
+      },
+    );
+    expect(retraso).toBeGreaterThan(0);
+  });
+
+  it('aplica backoff máximo y admite errores del broker que no son Error', async () => {
+    tablaOutbox.find.mockResolvedValue([mensajePendiente({ intentos: 8 })]);
+    bus.publish.mockRejectedValue('Kafka fuera de servicio');
+
+    const retraso = await publicador.publicarPendientes();
+
+    expect(tablaOutbox.update).toHaveBeenCalledWith(
+      { idEvento: SOBRE_EVENTO.idEvento },
+      { ultimoError: 'Kafka fuera de servicio' },
+    );
+    expect(retraso).toBe(30_000);
+  });
+
   it('recupera y publica pendientes al arrancar una nueva instancia', async () => {
     jest.useFakeTimers();
     tablaOutbox.find.mockResolvedValue([mensajePendiente()]);
@@ -143,5 +209,21 @@ describe('PublicadorOutbox', () => {
     );
 
     await publicador.onModuleDestroy();
+  });
+
+  it('reintenta la lectura si falla la base al iniciar el relay', async () => {
+    jest.useFakeTimers();
+    tablaOutbox.find.mockRejectedValue(new Error('PostgreSQL no disponible'));
+
+    publicador.onModuleInit();
+    await jest.advanceTimersByTimeAsync(0);
+    await publicador.onModuleDestroy();
+
+    expect(tablaOutbox.find).toHaveBeenCalledTimes(1);
+    expect(bus.publish).not.toHaveBeenCalled();
+  });
+
+  it('permite cerrarse cuando nunca llegó a programar un ciclo', async () => {
+    await expect(publicador.onModuleDestroy()).resolves.toBeUndefined();
   });
 });

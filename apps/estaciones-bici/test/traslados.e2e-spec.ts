@@ -26,7 +26,13 @@ const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const NO_EXISTE = '0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c';
-const TABLAS = ['historial_bicicletas', 'anclajes', 'bicicletas', 'estaciones'];
+const TABLAS = [
+  'outbox',
+  'historial_bicicletas',
+  'anclajes',
+  'bicicletas',
+  'estaciones',
+];
 
 /**
  * Recoger una bici de una estación y dejarla en otra (E3-132), contra la base

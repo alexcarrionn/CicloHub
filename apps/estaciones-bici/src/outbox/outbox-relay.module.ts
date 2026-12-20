@@ -15,7 +15,9 @@ import { MIGRACIONES } from '../persistencia/migraciones';
       isGlobal: true,
     }),
     PersistenciaModule.forRoot(MIGRACIONES),
-    KafkaModule.forRoot(SERVICIOS.ESTACIONES_BICI),
+    KafkaModule.forRoot(SERVICIOS.ESTACIONES_BICI, {
+      conectarProductorAlInicio: false,
+    }),
     TypeOrmModule.forFeature([MensajeOutboxEntity]),
   ],
   providers: [PublicadorOutbox],
