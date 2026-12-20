@@ -37,10 +37,6 @@ export class ClienteRedis
   }
 
   async onModuleInit(): Promise<void> {
-    // En pruebas la caché se omite; así la suite no necesita un Redis local.
-    if (process.env.NODE_ENV === 'test') {
-      return;
-    }
     let temporizador: NodeJS.Timeout | undefined;
     try {
       await Promise.race([

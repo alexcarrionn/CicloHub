@@ -83,12 +83,12 @@ describe('ClienteRedis', () => {
     expect(clienteRedis.on).toHaveBeenCalledWith('error', expect.any(Function));
   });
 
-  it('no intenta conectar durante las pruebas', async () => {
+  it('intenta conectar también en test usando el cliente simulado', async () => {
     const instancia = adaptador();
 
     await instancia.onModuleInit();
 
-    expect(clienteRedis.connect).not.toHaveBeenCalled();
+    expect(clienteRedis.connect).toHaveBeenCalledTimes(1);
   });
 
   it('inicia la conexión sin bloquear el arranque en un entorno normal', async () => {
