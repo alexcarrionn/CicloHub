@@ -62,6 +62,38 @@ describe('RepositorioOutboxTypeorm', () => {
     ]);
   });
 
+  it('mantiene secuencias independientes para cada agregado en eventos intercalados', async () => {
+    const manager = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce([{ ultimaSecuencia: '4' }])
+        .mockResolvedValueOnce([{ ultimaSecuencia: '0' }]),
+    };
+    const tabla = {
+      manager,
+      save: jest.fn().mockResolvedValue(undefined),
+    };
+    const repositorio = new RepositorioOutboxTypeorm(
+      tabla as unknown as Repository<MensajeOutboxEntity>,
+    );
+    const ocurridoEn = new Date('2026-12-20T12:00:00.000Z');
+
+    await repositorio.guardarEventos([
+      new BicicletaDadaDeAltaEvent('bici-a', 'gestor-1', ocurridoEn),
+      new BicicletaDadaDeAltaEvent('bici-b', 'gestor-1', ocurridoEn),
+      new BicicletaDadaDeAltaEvent('bici-a', 'gestor-1', ocurridoEn),
+      new BicicletaDadaDeAltaEvent('bici-b', 'gestor-1', ocurridoEn),
+    ]);
+
+    expect(manager.query).toHaveBeenCalledTimes(2);
+    expect(tabla.save).toHaveBeenCalledWith([
+      expect.objectContaining({ clave: 'bici-a', secuencia: '5' }),
+      expect.objectContaining({ clave: 'bici-b', secuencia: '1' }),
+      expect.objectContaining({ clave: 'bici-a', secuencia: '6' }),
+      expect.objectContaining({ clave: 'bici-b', secuencia: '2' }),
+    ]);
+  });
+
   it('no ejecuta una escritura si no hay eventos', async () => {
     const tabla = {
       manager: { query: jest.fn() },

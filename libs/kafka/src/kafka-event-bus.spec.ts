@@ -10,8 +10,12 @@ import {
 import { INTENTOS_MAXIMOS } from './configuracion';
 import { CABECERA_ERROR, KafkaEventBus } from './kafka-event-bus';
 
-const { BICICLETA_ALQUILADA, BICICLETA_DEVUELTA, GESTOR_AUTORIZADO } =
-  EVENTOS_INTEGRACION;
+const {
+  BICICLETA_ALQUILADA,
+  BICICLETA_DADA_DE_ALTA,
+  BICICLETA_DEVUELTA,
+  GESTOR_AUTORIZADO,
+} = EVENTOS_INTEGRACION;
 
 /** Dobles del productor, el consumidor y el cliente de kafkajs. */
 function crearKafkaFalso() {
@@ -104,6 +108,14 @@ describe('KafkaEventBus', () => {
       expect(falso.productor.connect).toHaveBeenCalledTimes(1);
     });
 
+    it('reutiliza la conexión establecida para publicaciones posteriores', async () => {
+      await bus.publish(BICICLETA_ALQUILADA, {}, 'b-1');
+      await bus.publish(BICICLETA_ALQUILADA, {}, 'b-2');
+
+      expect(falso.productor.connect).toHaveBeenCalledTimes(1);
+      expect(falso.productor.send).toHaveBeenCalledTimes(2);
+    });
+
     it('puede aplazar la conexión y reintentarla al publicar', async () => {
       const publicadorDiferido = new KafkaEventBus(
         falso.kafka as unknown as Kafka,
@@ -127,6 +139,41 @@ describe('KafkaEventBus', () => {
       expect(falso.productor.send).toHaveBeenCalledTimes(1);
       await publicadorDiferido.onModuleDestroy();
     });
+
+    it('comparte una conexión diferida entre publicaciones concurrentes', async () => {
+      const publicadorDiferido = new KafkaEventBus(
+        falso.kafka as unknown as Kafka,
+        false,
+      );
+      let conectar!: () => void;
+      falso.productor.connect.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            conectar = resolve;
+          }),
+      );
+      await publicadorDiferido.onModuleInit();
+
+      const primeraPublicacion = publicadorDiferido.publish(
+        BICICLETA_ALQUILADA,
+        {},
+        'b-1',
+      );
+      const segundaPublicacion = publicadorDiferido.publish(
+        BICICLETA_ALQUILADA,
+        {},
+        'b-2',
+      );
+
+      expect(falso.productor.connect).toHaveBeenCalledTimes(1);
+      expect(falso.productor.send).not.toHaveBeenCalled();
+
+      conectar();
+      await Promise.all([primeraPublicacion, segundaPublicacion]);
+
+      expect(falso.productor.send).toHaveBeenCalledTimes(2);
+      await publicadorDiferido.onModuleDestroy();
+    });
   });
 
   describe('publish', () => {
@@ -141,6 +188,30 @@ describe('KafkaEventBus', () => {
             key: 'b-1',
             value: '{"bicicletaId":"b-1"}',
             headers: { tipo: 'BicicletaAlquilada' },
+          },
+        ],
+      });
+    });
+
+    it('publica los eventos de E3-140 en el topic de estaciones-bici', async () => {
+      const sobre = {
+        idEvento: 'df650bea-116b-4c0d-9e45-e3064894a418',
+        tipo: BICICLETA_DADA_DE_ALTA,
+        ocurridoEn: '2026-12-20T12:00:00.000Z',
+        version: 1,
+        datos: { bicicletaId: 'bici-1', gestorId: 'gestor-1' },
+      };
+
+      await bus.publish(BICICLETA_DADA_DE_ALTA, sobre, 'bici-1');
+
+      expect(falso.productor.send).toHaveBeenCalledWith({
+        topic: TOPICS.ESTACIONES_BICI,
+        acks: -1,
+        messages: [
+          {
+            key: 'bici-1',
+            value: JSON.stringify(sobre),
+            headers: { tipo: BICICLETA_DADA_DE_ALTA },
           },
         ],
       });

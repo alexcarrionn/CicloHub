@@ -35,6 +35,17 @@ function mensajePendiente(
   };
 }
 
+function loteDeMensajes(cantidad: number): MensajeOutboxEntity[] {
+  return Array.from({ length: cantidad }, (_, indice) => {
+    const idEvento = `00000000-0000-4000-8000-${String(indice + 1).padStart(12, '0')}`;
+    return mensajePendiente({
+      idEvento,
+      secuencia: String(indice + 1),
+      payload: { ...SOBRE_EVENTO, idEvento },
+    });
+  });
+}
+
 describe('PublicadorOutbox', () => {
   let tablaOutbox: {
     find: jest.Mock;
@@ -64,17 +75,27 @@ describe('PublicadorOutbox', () => {
 
   it('publica por tipo y clave y marca el mensaje después de la confirmación', async () => {
     tablaOutbox.find.mockResolvedValue([mensajePendiente()]);
+    let confirmarAck!: () => void;
+    bus.publish.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          confirmarAck = resolve;
+        }),
+    );
 
-    await publicador.publicarPendientes();
+    const ciclo = publicador.publicarPendientes();
+    await Promise.resolve();
 
     expect(bus.publish).toHaveBeenCalledWith(
       EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA,
       SOBRE_EVENTO,
       BICICLETA_ID,
     );
-    expect(bus.publish.mock.invocationCallOrder[0]).toBeLessThan(
-      tablaOutbox.update.mock.invocationCallOrder[0],
-    );
+    expect(tablaOutbox.update).not.toHaveBeenCalled();
+
+    confirmarAck();
+    await ciclo;
+
     expect(tablaOutbox.update).toHaveBeenCalledWith(
       { idEvento: SOBRE_EVENTO.idEvento },
       expect.objectContaining({
@@ -88,6 +109,26 @@ describe('PublicadorOutbox', () => {
       }),
     );
   });
+
+  it.each([0, 1, 2, 7, 99, 100, 101])(
+    'procesa hasta 100 mensajes cuando hay %i pendientes',
+    async (cantidadPendiente) => {
+      const limiteDelLote = Math.min(cantidadPendiente, 100);
+      const mensajes = loteDeMensajes(cantidadPendiente);
+      tablaOutbox.find.mockImplementation(({ take }: { take: number }) =>
+        Promise.resolve(mensajes.slice(0, take)),
+      );
+
+      await publicador.publicarPendientes();
+
+      expect(tablaOutbox.find).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+      expect(bus.publish).toHaveBeenCalledTimes(limiteDelLote);
+      expect(tablaOutbox.update).toHaveBeenCalledTimes(limiteDelLote);
+      expect(tablaOutbox.increment).not.toHaveBeenCalled();
+    },
+  );
 
   it('no publica ni modifica nada cuando no hay pendientes', async () => {
     const retraso = await publicador.publicarPendientes();
@@ -116,6 +157,39 @@ describe('PublicadorOutbox', () => {
       { idEvento: SOBRE_EVENTO.idEvento },
       expect.objectContaining({
         publicadoEn: CUALQUIER_FECHA,
+      }),
+    );
+  });
+
+  it('reintenta el mensaje pendiente en la siguiente lectura tras fallar Kafka', async () => {
+    let lecturas = 0;
+    tablaOutbox.find.mockImplementation(() => {
+      const intentos = lecturas;
+      lecturas += 1;
+      return Promise.resolve([mensajePendiente({ intentos })]);
+    });
+    bus.publish
+      .mockRejectedValueOnce(new Error('broker no disponible'))
+      .mockResolvedValueOnce(undefined);
+
+    const retraso = await publicador.publicarPendientes();
+    const pendientes = await publicador.publicarPendientes();
+
+    expect(retraso).toBe(1_000);
+    expect(pendientes).toBe(1_000);
+    expect(bus.publish).toHaveBeenCalledTimes(2);
+    expect(tablaOutbox.increment).toHaveBeenCalledTimes(1);
+    expect(tablaOutbox.update).toHaveBeenNthCalledWith(
+      1,
+      { idEvento: SOBRE_EVENTO.idEvento },
+      { ultimoError: 'Error: broker no disponible' },
+    );
+    expect(tablaOutbox.update).toHaveBeenNthCalledWith(
+      2,
+      { idEvento: SOBRE_EVENTO.idEvento },
+      expect.objectContaining({
+        publicadoEn: CUALQUIER_FECHA,
+        ultimoError: null,
       }),
     );
   });
@@ -189,6 +263,36 @@ describe('PublicadorOutbox', () => {
     expect(retraso).toBe(30_000);
   });
 
+  it.each([
+    [0, 1_000],
+    [1, 2_000],
+    [2, 4_000],
+    [3, 8_000],
+    [4, 16_000],
+    [5, 30_000],
+  ])(
+    'aplica el retraso de reintento correspondiente al intento previo %i',
+    async (intentosPrevios, retrasoEsperado) => {
+      tablaOutbox.find.mockResolvedValue([
+        mensajePendiente({ intentos: intentosPrevios }),
+      ]);
+      bus.publish.mockRejectedValue(new Error('Kafka no disponible'));
+
+      const retraso = await publicador.publicarPendientes();
+
+      expect(retraso).toBe(retrasoEsperado);
+      expect(tablaOutbox.increment).toHaveBeenCalledWith(
+        { idEvento: SOBRE_EVENTO.idEvento },
+        'intentos',
+        1,
+      );
+      expect(tablaOutbox.update).not.toHaveBeenCalledWith(
+        { idEvento: SOBRE_EVENTO.idEvento },
+        expect.objectContaining({ publicadoEn: CUALQUIER_FECHA }),
+      );
+    },
+  );
+
   it('recupera y publica pendientes al arrancar una nueva instancia', async () => {
     jest.useFakeTimers();
     tablaOutbox.find.mockResolvedValue([mensajePendiente()]);
@@ -209,6 +313,32 @@ describe('PublicadorOutbox', () => {
     );
 
     await publicador.onModuleDestroy();
+  });
+
+  it('no programa otro ciclo si se detiene mientras espera el ACK', async () => {
+    jest.useFakeTimers();
+    tablaOutbox.find.mockResolvedValue([mensajePendiente()]);
+    let confirmarAck!: () => void;
+    bus.publish.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          confirmarAck = resolve;
+        }),
+    );
+
+    publicador.onModuleInit();
+    await jest.advanceTimersByTimeAsync(0);
+    await Promise.resolve();
+    const cierre = publicador.onModuleDestroy();
+
+    confirmarAck();
+    await cierre;
+
+    expect(tablaOutbox.update).toHaveBeenCalledWith(
+      { idEvento: SOBRE_EVENTO.idEvento },
+      expect.objectContaining({ publicadoEn: CUALQUIER_FECHA }),
+    );
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it('reintenta la lectura si falla la base al iniciar el relay', async () => {
