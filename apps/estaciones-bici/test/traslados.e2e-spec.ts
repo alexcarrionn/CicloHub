@@ -177,6 +177,19 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
       });
     });
 
+    it('404: no recoge una bici de otro gestor y no la toca', async () => {
+      const origen = await darDeAltaEstacion(1);
+      const bici = await darDeAltaBici(origen);
+
+      const respuesta = await recoger(bici, OTRO_GESTOR_ID);
+
+      expect(respuesta.status).toBe(HttpStatus.NOT_FOUND);
+      expect(respuesta.body).toMatchObject({
+        codigo: 'BICICLETA_NO_ENCONTRADA',
+      });
+      expect(await bicisAncladas(origen)).toEqual([bici]);
+    });
+
     it('400: el id de la bici tiene que ser un UUID', async () => {
       const respuesta = await recoger('no-es-un-uuid');
 
