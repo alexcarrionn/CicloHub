@@ -1,7 +1,7 @@
-import { HttpStatus, INestApplication, Module } from '@nestjs/common';
+import { HttpStatus, INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
+import { urlBaseDePruebas } from '@app/persistencia/pruebas';
 import { hash } from 'bcryptjs';
 import request from 'supertest';
 import { App } from 'supertest/types';
@@ -17,25 +17,12 @@ import { EstadoUsuario } from '../src/autenticacion/dominio/estado-usuario';
 import { RepositorioUsuarios } from '../src/autenticacion/dominio/repositorio-usuarios';
 import { Rol } from '../src/autenticacion/dominio/rol';
 import { COSTE_BCRYPT } from '../src/autenticacion/infraestructura/cifrador-contrasenas-bcrypt';
-import { CodigoActivacionEntity } from '../src/codigos-activacion/infraestructura/codigo-activacion.entity';
 import { configurarApp } from '../src/configurar-app';
-import { PERSISTENCIA_USUARIOS, UsuariosModule } from '../src/usuarios.module';
+import { UsuariosModule } from '../src/usuarios.module';
 import { datosPersonalesDePrueba } from './datos-personales-de-prueba';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 
-/**
- * Sustituye a la conexión con PostgreSQL: el inicio de sesión aún usa el repositorio
- * en memoria, así que estas pruebas no necesitan PostgreSQL.
- */
-@Module({})
-class SinBaseDeDatosModule {}
-
-/**
- * Sin conexión, la tabla de códigos de activación (E3-22) tampoco existe: se
- * sustituye por un objeto vacío, porque el inicio de sesión no la usa.
- */
-const SIN_TABLA_CODIGOS = getRepositoryToken(CodigoActivacionEntity);
 const CONTRASENA = 'contrasena-de-prueba';
 const GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const EMAIL_USUARIO = 'ana@ejemplo.es';
@@ -96,11 +83,15 @@ describe('POST /sesiones (pruebas backend)', () => {
 
   beforeAll(async () => {
     process.env.JWT_SECRET = SECRETO;
+    // Los usuarios aún están en memoria, pero el servicio arranca con su base
+    // de datos (las solicitudes de alta ya se guardan en PostgreSQL).
+    process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_USUARIOS');
     hashContrasena = await hash(CONTRASENA, COSTE_BCRYPT);
   });
 
   afterAll(() => {
     delete process.env.JWT_SECRET;
+    delete process.env.DATABASE_URL;
   });
 
   afterEach(async () => {
@@ -111,12 +102,7 @@ describe('POST /sesiones (pruebas backend)', () => {
     // App nueva en cada caso: el repositorio en memoria empieza vacío.
     const modulo = await Test.createTestingModule({
       imports: [UsuariosModule],
-    })
-      .overrideModule(PERSISTENCIA_USUARIOS)
-      .useModule(SinBaseDeDatosModule)
-      .overrideProvider(SIN_TABLA_CODIGOS)
-      .useValue({})
-      .compile();
+    }).compile();
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();
@@ -248,8 +234,13 @@ describe('POST /sesiones (pruebas backend)', () => {
 });
 
 describe('Arranque de usuarios (pruebas backend)', () => {
+  beforeAll(() => {
+    process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_USUARIOS');
+  });
+
   afterAll(() => {
     delete process.env.JWT_SECRET;
+    delete process.env.DATABASE_URL;
   });
 
   it('no arranca si falta JWT_SECRET', async () => {
@@ -257,12 +248,7 @@ describe('Arranque de usuarios (pruebas backend)', () => {
 
     const arranque = Test.createTestingModule({
       imports: [UsuariosModule],
-    })
-      .overrideModule(PERSISTENCIA_USUARIOS)
-      .useModule(SinBaseDeDatosModule)
-      .overrideProvider(SIN_TABLA_CODIGOS)
-      .useValue({})
-      .compile();
+    }).compile();
 
     await expect(arranque).rejects.toThrow('JWT_SECRET');
   });

@@ -7,6 +7,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { ALGORITMO_TOKEN, AUDIENCIA_TOKEN, EMISOR_TOKEN } from '@app/contratos';
 import { INTENTOS_POR_VENTANA } from '../src/seguridad/limite-inicio-sesion.middleware';
+import { SOLICITUDES_POR_VENTANA } from '../src/seguridad/limite-solicitudes-alta.middleware';
 import { GatewayModule } from '../src/gateway.module';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-la-pasarela';
@@ -111,6 +112,22 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
       .expect(HttpStatus.UNAUTHORIZED)
       .expect('Content-Type', /json/)
       .expect({ codigo: 'CREDENCIALES_NO_VALIDAS' }));
+
+  it('reenvía la solicitud de alta a usuarios sin pedir token', async () => {
+    const solicitud = { email: 'lucia@ayto-ejemplo.es', plan: 'BASICO' };
+
+    await request(app.getHttpServer())
+      .post('/api/v1/solicitudes-alta')
+      .send(solicitud);
+
+    expect(recibidas).toEqual([
+      {
+        metodo: 'POST',
+        url: '/solicitudes-alta',
+        cuerpo: JSON.stringify(solicitud),
+      },
+    ]);
+  });
 
   it('reenvía una ruta protegida con su token si es válido', async () => {
     const autorizacion = `Bearer ${firmar()}`;
@@ -226,6 +243,42 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
       });
 
     expect(recibidas).toHaveLength(INTENTOS_POR_VENTANA);
+  });
+
+  it('responde 429 al pasarse de solicitudes de alta y no las reenvía', async () => {
+    const solicitarAlta = () =>
+      request(app.getHttpServer()).post('/api/v1/solicitudes-alta').send({});
+    await app.listen(0);
+    await Promise.all(
+      Array.from({ length: SOLICITUDES_POR_VENTANA }, () =>
+        solicitarAlta().expect(HttpStatus.UNAUTHORIZED),
+      ),
+    );
+
+    await solicitarAlta()
+      .expect(HttpStatus.TOO_MANY_REQUESTS)
+      .expect('Content-Type', /json/)
+      .expect('Retry-After', /^\d+$/)
+      .expect({
+        codigo: 'DEMASIADAS_SOLICITUDES',
+        mensaje: 'Demasiadas solicitudes de alta. Vuelve a probar más tarde',
+      });
+
+    expect(recibidas).toHaveLength(SOLICITUDES_POR_VENTANA);
+  });
+
+  it('el límite de solicitudes de alta no gasta intentos de inicio de sesión', async () => {
+    await app.listen(0);
+    await Promise.all(
+      Array.from({ length: SOLICITUDES_POR_VENTANA + 1 }, () =>
+        request(app.getHttpServer()).post('/api/v1/solicitudes-alta').send({}),
+      ),
+    );
+
+    await request(app.getHttpServer())
+      .post('/api/v1/sesiones')
+      .send({})
+      .expect(HttpStatus.UNAUTHORIZED);
   });
 
   it('no arranca si falta JWT_SECRET', async () => {

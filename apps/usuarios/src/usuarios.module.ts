@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AutenticacionModule } from './autenticacion/autenticacion.module';
 import { CodigosActivacionModule } from './codigos-activacion/codigos-activacion.module';
+import { GestoresModule } from './gestores/gestores.module';
 import { MIGRACIONES } from './persistencia/migraciones';
 import { SaludController } from './salud.controller';
 
@@ -23,6 +24,7 @@ export const PERSISTENCIA_USUARIOS = PersistenciaModule.forRoot(MIGRACIONES);
     PERSISTENCIA_USUARIOS,
     AutenticacionModule,
     CodigosActivacionModule,
+    GestoresModule,
   ],
   controllers: [SaludController],
 })

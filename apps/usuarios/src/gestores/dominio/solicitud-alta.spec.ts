@@ -1,0 +1,112 @@
+import { UniqueEntityID } from '@app/shared';
+import { Email } from '../../autenticacion/dominio/email';
+import { DatoSolicitudNoValidoError } from './errores/dato-solicitud-no-valido.error';
+import { EstadoSolicitud } from './estado-solicitud';
+import { NombrePlan, Plan } from './plan';
+import { DatosSolicitud, SolicitudAlta } from './solicitud-alta';
+
+const ID_SOLICITUD = '6f0c7a52-1d8e-4b7a-9c3e-2a1b5d4e8f90';
+
+/** Datos de una solicitud correcta, con los cambios que necesite cada caso. */
+function datosSolicitud(cambios: Partial<DatosSolicitud> = {}): DatosSolicitud {
+  return {
+    nombre: 'Lucía',
+    apellidos: 'Martínez Pérez',
+    organizacion: 'Ayuntamiento de Murcia',
+    telefono: '+34968000000',
+    email: Email.create('lucia@ayto-ejemplo.es').value as Email,
+    hashContrasena: 'hash-de-prueba',
+    plan: Plan.create('BASICO').value as Plan,
+    ...cambios,
+  };
+}
+
+describe('SolicitudAlta', () => {
+  describe('solicitar', () => {
+    it('crea la solicitud pendiente con sus datos', () => {
+      const resultado = SolicitudAlta.solicitar(datosSolicitud());
+
+      expect(resultado.isRight()).toBe(true);
+      const solicitud = resultado.value as SolicitudAlta;
+      expect(solicitud.estado).toBe(EstadoSolicitud.PENDIENTE);
+      expect(solicitud.estaPendiente()).toBe(true);
+      expect(solicitud.plan.nombre).toBe(NombrePlan.BASICO);
+      expect(solicitud.email.valor).toBe('lucia@ayto-ejemplo.es');
+      expect(solicitud.hashContrasena).toBe('hash-de-prueba');
+    });
+
+    it('quita los espacios de los textos y del teléfono', () => {
+      const solicitud = SolicitudAlta.solicitar(
+        datosSolicitud({
+          nombre: '  Lucía ',
+          apellidos: ' Martínez Pérez ',
+          organizacion: ' Ayuntamiento de Murcia ',
+          telefono: '+34 968 00 00 00',
+        }),
+      ).value as SolicitudAlta;
+
+      expect(solicitud).toMatchObject({
+        nombre: 'Lucía',
+        apellidos: 'Martínez Pérez',
+        organizacion: 'Ayuntamiento de Murcia',
+        telefono: '+34968000000',
+      });
+    });
+  });
+
+  // Caja blanca de create() con primerCampoNoValido(): un camino por cada
+  // campo que puede fallar y otro en el que todos son válidos.
+  describe('create: pruebas de camino básico', () => {
+    it.each([
+      ['nombre', { nombre: '   ' }],
+      ['apellidos', { apellidos: '' }],
+      ['organizacion', { organizacion: ' ' }],
+      ['telefono', { telefono: '96800000a' }],
+    ] as const)('rechaza la solicitud si %s no es válido', (campo, cambios) => {
+      const resultado = SolicitudAlta.solicitar(datosSolicitud(cambios));
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(DatoSolicitudNoValidoError);
+      expect(resultado.value).toMatchObject({ campo });
+    });
+
+    it('informa del primer campo que falla', () => {
+      const resultado = SolicitudAlta.solicitar(
+        datosSolicitud({ nombre: '', telefono: '' }),
+      );
+
+      expect(resultado.value).toMatchObject({ campo: 'nombre' });
+    });
+
+    it('reconstruye una solicitud guardada con su id y su estado', () => {
+      const id = UniqueEntityID.create(ID_SOLICITUD);
+
+      const resultado = SolicitudAlta.create(
+        { ...datosSolicitud(), estado: EstadoSolicitud.RECHAZADA },
+        id,
+      );
+
+      const solicitud = resultado.value as SolicitudAlta;
+      expect(solicitud.id.equals(id)).toBe(true);
+      expect(solicitud.estado).toBe(EstadoSolicitud.RECHAZADA);
+      expect(solicitud.estaPendiente()).toBe(false);
+    });
+  });
+
+  // Caja negra: valores límite del teléfono (de 9 a 15 cifras, con el
+  // prefijo + opcional).
+  describe('teléfono: valores límite', () => {
+    it.each([
+      ['8 cifras', '96800000', false],
+      ['9 cifras', '968000000', true],
+      ['15 cifras', '123456789012345', true],
+      ['16 cifras', '1234567890123456', false],
+      ['9 cifras con +', '+968000000', true],
+      ['+ en medio', '968+000000', false],
+    ])('%s: %s', (_caso, telefono, valido) => {
+      const resultado = SolicitudAlta.solicitar(datosSolicitud({ telefono }));
+
+      expect(resultado.isRight()).toBe(valido);
+    });
+  });
+});

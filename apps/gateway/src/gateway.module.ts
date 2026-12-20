@@ -12,6 +12,7 @@ import { UsuariosProxyMiddleware } from './proxy/usuarios-proxy.middleware';
 import { SaludController } from './salud/salud.controller';
 import { JwtMiddleware } from './seguridad/jwt.middleware';
 import { LimiteInicioSesionMiddleware } from './seguridad/limite-inicio-sesion.middleware';
+import { LimiteSolicitudesAltaMiddleware } from './seguridad/limite-solicitudes-alta.middleware';
 
 /**
  * Pasarela de API: la única app que se publica hacia fuera. Hace de proxy
@@ -43,15 +44,25 @@ export class GatewayModule implements NestModule {
     // rutas públicas de `exclude`. Un recurso nuevo queda protegido solo.
     consumer
       .apply(JwtMiddleware)
-      .exclude({ path: 'api/v1/sesiones', method: RequestMethod.POST })
+      .exclude(
+        { path: 'api/v1/sesiones', method: RequestMethod.POST },
+        // Quien pide el alta como gestor todavía no tiene cuenta (E3-19).
+        { path: 'api/v1/solicitudes-alta', method: RequestMethod.POST },
+      )
       .forRoutes({ path: 'api/v1/*ruta', method: RequestMethod.ALL });
 
     consumer
       .apply(LimiteInicioSesionMiddleware)
       .forRoutes({ path: 'api/v1/sesiones', method: RequestMethod.POST });
 
+    consumer.apply(LimiteSolicitudesAltaMiddleware).forRoutes({
+      path: 'api/v1/solicitudes-alta',
+      method: RequestMethod.POST,
+    });
+
     consumer.apply(UsuariosProxyMiddleware).forRoutes(
       { path: 'api/v1/sesiones', method: RequestMethod.ALL },
+      { path: 'api/v1/solicitudes-alta', method: RequestMethod.ALL },
       // POST /codigos-activacion y GET /codigos-activacion/:id (E3-22)
       { path: 'api/v1/codigos-activacion{/*ruta}', method: RequestMethod.ALL },
     );
