@@ -39,7 +39,7 @@ Usa las clases base del proyecto y no crees otras paralelas:
 - **`ValueObject<T>`:** inmutable (`Object.freeze`), con igualdad estructural. **Valida en su método factoría.**
 - **`AggregateRoot<T>`:** extiende `Entity`. Protege las invariantes y registra eventos con `addDomainEvent`; se extraen con `pullDomainEvents()`.
 - **`DomainEvent`:** tiene como mínimo `occurredOn: Date`. Se nombra en pasado: `BicicletaAlquiladaEvent`, `ReservaCanceladaEvent`.
-- **Repositorio:** clase abstracta genérica `Repository<T>` (`save`, `findById`, `remove`). Cada agregado tiene la suya (`RepositorioBicicletas extends Repository<Bicicleta>`), con sus consultas específicas.
+- **Repositorio:** clase abstracta genérica `Repository<T>` (`save`, `findById`, `remove`). Cada agregado tiene la suya, con sus consultas específicas. Si el agregado es de un gestor, extiende **`RepositorioDeGestor<T>`**, que añade `findByIdDeGestor` (`RepositorioBicicletas extends RepositorioDeGestor<Bicicleta>`).
 
 Construcción: **constructor privado** y método estático `create(...)`. Para reconstruir desde persistencia se pasa el `id` existente.
 
@@ -56,7 +56,7 @@ Construcción: **constructor privado** y método estático `create(...)`. Para r
 - Todo agregado de un gestor tiene `gestorId` en sus props.
 - Los métodos del repositorio que consultan datos de un gestor **reciben el `gestorId` y filtran por él**. No hay métodos que devuelvan datos de todos los gestores, salvo que sean de administración y se hayan pedido expresamente.
 - El `findById(id)` de la `Repository<T>` base **no filtra por gestor**. Solo se usa para agregados que no son de ningún gestor (el propio `Gestor`, el admin) y en los consumidores de eventos, que reciben ids ya autorizados por otro servicio.
-- Cada repositorio de un agregado de gestor añade su búsqueda filtrada, `findByIdDeGestor(id, gestorId)`, y **todo lo que llega por HTTP usa ese método**. Si el recurso es de otro gestor, devuelve `null` y el controlador responde 404.
+- Cada repositorio de un agregado de gestor extiende `RepositorioDeGestor<T>` (`libs/shared`), que trae la búsqueda filtrada `findByIdDeGestor(id, gestorId)`. **Todo lo que llega por HTTP usa ese método.** Si el recurso es de otro gestor, devuelve `null` y el controlador responde 404.
 - El `gestorId` se obtiene del usuario autenticado, **nunca del cuerpo de la petición**.
 
 ## Módulos de Nest
