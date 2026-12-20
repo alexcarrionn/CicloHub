@@ -72,6 +72,35 @@ Content-Type: application/json
 GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
 Authorization: Bearer {{tokenGestor}}
 
+# --- Estaciones cercanas (E3-83) ---
+
+### Consulta correcta: 200, estaciones de mi gestor ordenadas por distancia
+GET {{baseUrl}}/estaciones/cercanas?latitud=38.3452&longitud=-0.481
+Authorization: Bearer {{tokenUsuario}}
+
+### Radio personalizado de 3 km: 200
+GET {{baseUrl}}/estaciones/cercanas?latitud=38.3452&longitud=-0.481&radioKm=3
+Authorization: Bearer {{tokenUsuario}}
+
+### Sin estaciones cercanas: 200 con []
+GET {{baseUrl}}/estaciones/cercanas?latitud=0&longitud=0
+Authorization: Bearer {{tokenUsuario}}
+
+### Coordenadas fuera de rango: 400 COORDENADAS_NO_VALIDAS
+GET {{baseUrl}}/estaciones/cercanas?latitud=90.1&longitud=0
+Authorization: Bearer {{tokenUsuario}}
+
+### Parámetros incompletos: 400 VALIDACION
+GET {{baseUrl}}/estaciones/cercanas?longitud=0
+Authorization: Bearer {{tokenUsuario}}
+
+### Con rol GESTOR: 403 SIN_PERMISOS
+GET {{baseUrl}}/estaciones/cercanas?latitud=38.3452&longitud=-0.481
+Authorization: Bearer {{tokenGestor}}
+
+### Sin token: 401 NO_AUTENTICADO
+GET {{baseUrl}}/estaciones/cercanas?latitud=38.3452&longitud=-0.481
+
 ### Marcar el anclaje 2 como averiado: 200, y la capacidad útil baja en uno
 PATCH {{baseUrl}}/estaciones/{{estacionId}}/anclajes/2
 Content-Type: application/json

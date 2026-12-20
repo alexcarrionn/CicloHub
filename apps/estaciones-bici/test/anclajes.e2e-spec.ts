@@ -17,6 +17,8 @@ import {
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
 import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
 import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
+import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
+import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
@@ -90,6 +92,8 @@ describe('Anclajes de una estación (E3-110, pruebas backend)', () => {
       .useModule(SinBaseDeDatosModule)
       .overrideProvider(RepositorioEstaciones)
       .useValue(new RepositorioEstacionesEnMemoria())
+      .overrideProvider(ClienteRedisPort)
+      .useValue(new ClienteRedisDePrueba())
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
