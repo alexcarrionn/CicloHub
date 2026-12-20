@@ -1,0 +1,13 @@
+# Dependencias y salida de compilación de la app independiente.
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Artefactos generados por Sass y Tailwind.
+public/css/*.css
+
+# Resultados locales de Cypress.
+cypress/videos/
+cypress/screenshots/
+cypress/downloads/
