@@ -39,7 +39,7 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
   private static async anclarNueva(
     { gestorId, estacionId, modelo }: SolicitudAltaBicicleta,
     maxBicicletas: number | null,
-    { bicicletas, estaciones, historial }: RepositoriosTransaccion,
+    { bicicletas, estaciones, historial, outbox }: RepositoriosTransaccion,
   ): Promise<Either<ErrorAltaBicicleta, Bicicleta>> {
     // Solo las estaciones del gestor: si es de otro, como si no existiera
     const estacion = await estaciones.findByIdDeGestorParaModificar(
@@ -81,6 +81,7 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
         llegadaEn: bicicleta.fechaAlta,
       }),
     );
+    await outbox.guardarEventos(bicicleta.pullDomainEvents());
     return right(bicicleta);
   }
 }

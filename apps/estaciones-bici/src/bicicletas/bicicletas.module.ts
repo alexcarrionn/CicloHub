@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { MensajeOutboxEntity } from '@app/persistencia';
 import { EstacionesModule } from '../estaciones/estaciones.module';
 import { BicicletasController } from './api/bicicletas.controller';
 import { TrasladosController } from './api/traslados.controller';
@@ -20,7 +21,11 @@ import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
 @Module({
   // EstacionesModule da las tablas de estaciones y EstacionesModule da las tablas de estaciones y SeguridadModule, que usan los guards.
   imports: [
-    TypeOrmModule.forFeature([BicicletaEntity, PasoPorEstacionEntity]),
+    TypeOrmModule.forFeature([
+      BicicletaEntity,
+      PasoPorEstacionEntity,
+      MensajeOutboxEntity,
+    ]),
     EstacionesModule,
   ],
   controllers: [BicicletasController, TrasladosController],

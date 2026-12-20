@@ -10,6 +10,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   OnApplicationBootstrap,
   OnModuleDestroy,
   OnModuleInit,
@@ -23,7 +24,11 @@ import {
   Partitioners,
   Producer,
 } from 'kafkajs';
-import { INTENTOS_MAXIMOS, KAFKA_CLIENTE } from './configuracion';
+import {
+  INTENTOS_MAXIMOS,
+  KAFKA_CLIENTE,
+  KAFKA_CONECTAR_PRODUCTOR_AL_INICIO,
+} from './configuracion';
 
 /** Cabecera que lleva el motivo del fallo en un mensaje de la DLQ. */
 export const CABECERA_ERROR = 'error';
@@ -94,13 +99,22 @@ export class KafkaEventBus
 
   private readonly productor: Producer;
 
+  private productorConectado = false;
+
+  private conexionProductor: Promise<void> | undefined;
+
   private readonly grupos = new Map<string, SuscripcionesGrupo>();
 
   private readonly consumidores: Consumer[] = [];
 
   private consumiendo = false;
 
-  constructor(@Inject(KAFKA_CLIENTE) private readonly kafka: Kafka) {
+  constructor(
+    @Inject(KAFKA_CLIENTE) private readonly kafka: Kafka,
+    @Optional()
+    @Inject(KAFKA_CONECTAR_PRODUCTOR_AL_INICIO)
+    private readonly conectarProductorAlInicio = true,
+  ) {
     super();
     this.productor = kafka.producer({
       idempotent: true,
@@ -112,7 +126,9 @@ export class KafkaEventBus
   }
 
   async onModuleInit(): Promise<void> {
-    await this.productor.connect();
+    if (this.conectarProductorAlInicio) {
+      await this.conectarProductor();
+    }
   }
 
   async onApplicationBootstrap(): Promise<void> {
@@ -126,7 +142,11 @@ export class KafkaEventBus
 
   async onModuleDestroy(): Promise<void> {
     await Promise.all(this.consumidores.map((c) => c.disconnect()));
-    await this.productor.disconnect();
+    await this.conexionProductor?.catch(() => undefined);
+    if (this.productorConectado) {
+      await this.productor.disconnect();
+      this.productorConectado = false;
+    }
   }
 
   async publish(
@@ -137,6 +157,7 @@ export class KafkaEventBus
     if (!esEventoIntegracion(eventName)) {
       throw new Error(`Evento de integración desconocido: ${eventName}`);
     }
+    await this.conectarProductor();
     await this.productor.send({
       topic: TOPIC_DE_EVENTO[eventName],
       acks: -1,
@@ -148,6 +169,23 @@ export class KafkaEventBus
         },
       ],
     });
+  }
+
+  private async conectarProductor(): Promise<void> {
+    if (this.productorConectado) {
+      return;
+    }
+    if (this.conexionProductor === undefined) {
+      this.conexionProductor = this.productor
+        .connect()
+        .then(() => {
+          this.productorConectado = true;
+        })
+        .finally(() => {
+          this.conexionProductor = undefined;
+        });
+    }
+    await this.conexionProductor;
   }
 
   subscribe(

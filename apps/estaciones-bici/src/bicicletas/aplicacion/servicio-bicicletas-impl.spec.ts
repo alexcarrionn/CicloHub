@@ -8,7 +8,9 @@ import { RepositorioEstacionesEnMemoria } from '../../estaciones/infraestructura
 import { Bicicleta } from '../dominio/bicicleta';
 import { RepositorioBicicletasEnMemoria } from '../infraestructura/repositorio-bicicletas-en-memoria';
 import { RepositorioHistorialBicicletasEnMemoria } from '../infraestructura/repositorio-historial-bicicletas-en-memoria';
+import { RepositorioOutboxEnMemoria } from '../infraestructura/repositorio-outbox-en-memoria';
 import { TransaccionEnMemoria } from '../infraestructura/transaccion-en-memoria';
+import { BicicletaDadaDeAltaEvent } from '../dominio/eventos/bicicleta-dada-de-alta.event';
 import { LimitesGestor } from './limites-gestor';
 import { ServicioBicicletas } from './servicio-bicicletas';
 import { ServicioBicicletasImpl } from './servicio-bicicletas-impl';
@@ -22,6 +24,7 @@ describe('ServicioBicicletasImpl', () => {
   let repositorioBicicletas: RepositorioBicicletasEnMemoria;
   let repositorioEstaciones: RepositorioEstacionesEnMemoria;
   let historial: RepositorioHistorialBicicletasEnMemoria;
+  let outbox: RepositorioOutboxEnMemoria;
   let servicio: ServicioBicicletas;
   let estacion: Estacion;
   let guardarEstacion: jest.SpyInstance;
@@ -30,6 +33,7 @@ describe('ServicioBicicletasImpl', () => {
     repositorioBicicletas = new RepositorioBicicletasEnMemoria();
     repositorioEstaciones = new RepositorioEstacionesEnMemoria();
     historial = new RepositorioHistorialBicicletasEnMemoria();
+    outbox = new RepositorioOutboxEnMemoria();
     estacion = Estacion.darDeAlta(
       {
         gestorId: GESTOR_ID,
@@ -57,6 +61,7 @@ describe('ServicioBicicletasImpl', () => {
             bicicletas: repositorioBicicletas,
             estaciones: repositorioEstaciones,
             historial,
+            outbox,
           }),
         },
         {
@@ -81,6 +86,12 @@ describe('ServicioBicicletasImpl', () => {
     expect(guardarEstacion).toHaveBeenCalledTimes(1);
     expect(guardarEstacion).toHaveBeenCalledWith(estacion);
     expect(estacion.anclajes[0].bicicletaId).toBe(bicicleta.id.value);
+    expect(outbox.eventos).toHaveLength(1);
+    expect(outbox.eventos[0]).toBeInstanceOf(BicicletaDadaDeAltaEvent);
+    expect(outbox.eventos[0]).toMatchObject({
+      bicicletaId: bicicleta.id.value,
+      gestorId: GESTOR_ID,
+    });
   });
 
   it('apunta la estación del alta como la primera del histórico (E3-132)', async () => {

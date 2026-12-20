@@ -24,6 +24,24 @@ export const EVENTOS_INTEGRACION = {
 export type NombreEventoIntegracion =
   (typeof EVENTOS_INTEGRACION)[keyof typeof EVENTOS_INTEGRACION];
 
+/** Datos del evento que se emite cuando se da de alta una bicicleta. */
+export interface DatosBicicletaDadaDeAlta {
+  bicicletaId: string;
+  gestorId: string;
+}
+
+/** Estados de bicicleta que forman parte del contrato de integración. */
+export type EstadoBicicletaIntegracion =
+  'DISPONIBLE' | 'ALQUILADA' | 'EN_TRANSITO' | 'NO_DISPONIBLE' | 'BAJA';
+
+/** Datos del evento que se emite cuando cambia el estado de una bicicleta. */
+export interface DatosEstadoBicicletaCambiado {
+  bicicletaId: string;
+  gestorId: string;
+  estadoAnterior: EstadoBicicletaIntegracion;
+  estadoNuevo: EstadoBicicletaIntegracion;
+}
+
 /**
  * Topic en el que se publica cada evento: el del servicio que lo emite. El
  * adaptador del bus lo usa para saber dónde publicar y a qué topic
