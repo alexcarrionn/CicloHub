@@ -51,7 +51,7 @@ Authorization: Bearer {{tokenGestor}}
 
 { "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 10, "gestorId": "9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10" }
 
-### Con rol USUARIO: 403 SIN_PERMISOS
+### Con rol USUARIO: 403 ROL_NO_PERMITIDO
 POST {{baseUrl}}/estaciones
 Content-Type: application/json
 Authorization: Bearer {{tokenUsuario}}
@@ -94,7 +94,7 @@ Authorization: Bearer {{tokenUsuario}}
 GET {{baseUrl}}/estaciones/cercanas?longitud=0
 Authorization: Bearer {{tokenUsuario}}
 
-### Con rol GESTOR: 403 SIN_PERMISOS
+### Con rol GESTOR: 403 ROL_NO_PERMITIDO
 GET {{baseUrl}}/estaciones/cercanas?latitud=38.3452&longitud=-0.481
 Authorization: Bearer {{tokenGestor}}
 
@@ -129,6 +129,6 @@ Authorization: Bearer {{tokenGestor}}
 
 { "estado": "ROTO" }
 
-### Con rol USUARIO: 403 SIN_PERMISOS
+### Con rol USUARIO: 403 ROL_NO_PERMITIDO
 GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
 Authorization: Bearer {{tokenUsuario}}

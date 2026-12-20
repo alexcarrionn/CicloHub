@@ -1,9 +1,9 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import type { Response } from 'express';
 import { left, right } from '@app/shared';
-import type { PeticionAutenticada } from '../../seguridad/peticion-autenticada';
+import type { Request, Response } from 'express';
+import type { UsuarioAutenticado } from '@app/contratos';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
 import { ServicioEstacionesCercanas } from '../aplicacion/servicio-estaciones-cercanas';
 import { Anclaje } from '../dominio/anclaje';
@@ -30,14 +30,20 @@ const DATOS = {
   capacidad: 10,
 };
 
-function peticionDe(gestorId?: string): PeticionAutenticada {
+function usuarioDe(gestorId?: string): UsuarioAutenticado {
   return {
-    usuario: { sub: 'id-de-prueba', rol: 'GESTOR', gestorId },
-    protocol: 'http',
-    path: '/estaciones',
-    get: () => 'localhost:3002',
-  } as unknown as PeticionAutenticada;
+    usuarioId: 'id-de-prueba',
+    rol: 'GESTOR',
+    gestorId: gestorId ?? null,
+  };
 }
+
+/** Solo lo que usa el alta para montar el Location. */
+const PETICION = {
+  protocol: 'http',
+  path: '/estaciones',
+  get: () => 'localhost:3002',
+} as unknown as Request;
 
 function estacionDePrueba(): Estacion {
   const { nombre, codigoPostal, latitud, longitud, capacidad } = DATOS;
@@ -68,7 +74,8 @@ describe('EstacionesController', () => {
   const crear = (gestorId?: string) =>
     controlador.crear(
       DATOS,
-      peticionDe(gestorId),
+      PETICION,
+      usuarioDe(gestorId),
       respuesta as unknown as Response,
     );
 
@@ -86,7 +93,7 @@ describe('EstacionesController', () => {
           provide: ServicioEstacionesCercanas,
           useValue: { buscar: buscarCercanas },
         },
-        // Lo necesita JwtGuard, que aquí no se ejecuta
+        // Lo necesita AutenticacionGuard, que aquí no se ejecuta
         { provide: JwtService, useValue: {} },
       ],
     }).compile();
@@ -153,7 +160,7 @@ describe('EstacionesController', () => {
 
       const respuestaDto = await controlador.consultarAnclajes(
         estacion.id.value,
-        peticionDe(GESTOR_ID),
+        usuarioDe(GESTOR_ID),
       );
 
       expect(consultarAnclajes).toHaveBeenCalledWith(
@@ -178,7 +185,7 @@ describe('EstacionesController', () => {
       );
 
       const excepcion = await controlador
-        .consultarAnclajes('id', peticionDe())
+        .consultarAnclajes('id', usuarioDe())
         .catch((lanzada: unknown) => lanzada);
 
       expect(consultarAnclajes).toHaveBeenCalledWith('id', '');
@@ -217,7 +224,7 @@ describe('EstacionesController', () => {
 
       const resultado = await controlador.buscarCercanas(
         { latitud: datos.latitud, longitud: datos.longitud, radioKm: 3 },
-        peticionDe(GESTOR_ID),
+        usuarioDe(GESTOR_ID),
       );
 
       expect(buscarCercanas).toHaveBeenCalledWith(datos);
@@ -236,7 +243,7 @@ describe('EstacionesController', () => {
       );
 
       const excepcion = await controlador
-        .buscarCercanas({ latitud: 90.1, longitud: 0 }, peticionDe(GESTOR_ID))
+        .buscarCercanas({ latitud: 90.1, longitud: 0 }, usuarioDe(GESTOR_ID))
         .catch((lanzada: unknown) => lanzada);
 
       expect(excepcion).toBeInstanceOf(HttpException);
@@ -256,7 +263,7 @@ describe('EstacionesController', () => {
         'estacion-1',
         3,
         { estado: EstadoAnclaje.AVERIADO },
-        peticionDe(gestorId),
+        usuarioDe(gestorId),
       );
 
     it('cambia el estado con el gestor del token y devuelve el anclaje', async () => {

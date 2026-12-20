@@ -63,7 +63,7 @@ Authorization: Bearer {{tokenGestor}}
 
 { "estacionId": "0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c", "modelo": "Urbana 3" }
 
-### Con rol USUARIO: 403 SIN_PERMISOS
+### Con rol USUARIO: 403 ROL_NO_PERMITIDO
 POST {{baseUrl}}/bicicletas
 Content-Type: application/json
 Authorization: Bearer {{tokenUsuario}}

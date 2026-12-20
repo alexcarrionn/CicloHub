@@ -1,8 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { secretoToken, VARIABLE_SECRETO_TOKEN } from '@app/contratos';
+import { SeguridadModule } from '@app/contratos';
 import { EstacionesController } from './api/estaciones.controller';
 import { ServicioEstaciones } from './aplicacion/servicio-estaciones';
 import { ServicioEstacionesImpl } from './aplicacion/servicio-estaciones-impl';
@@ -23,15 +21,8 @@ import { RepositorioEstacionesTypeorm } from './infraestructura/repositorio-esta
 @Module({
   imports: [
     TypeOrmModule.forFeature([EstacionEntity, AnclajeEntity, BicicletaEntity]),
-    // Lo usa JwtGuard. Si falta el secreto o es corto, el servicio no arranca.
-    JwtModule.registerAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: secretoToken({
-          [VARIABLE_SECRETO_TOKEN]: config.get<string>(VARIABLE_SECRETO_TOKEN),
-        }),
-      }),
-    }),
+    // Los guards comunes. Si falta el secreto o es corto, el servicio no arranca.
+    SeguridadModule,
   ],
   controllers: [EstacionesController],
   providers: [
@@ -51,7 +42,7 @@ import { RepositorioEstacionesTypeorm } from './infraestructura/repositorio-esta
       useClass: RepositorioEstacionesTypeorm,
     },
   ],
-  // Lo usa el JwtGuard del módulo de bicicletas.
-  exports: [JwtModule, ConsultaEstacionesCercanas],
+  // SeguridadModule lo usan los guards del módulo de bicicletas.
+  exports: [SeguridadModule, ConsultaEstacionesCercanas],
 })
 export class EstacionesModule {}

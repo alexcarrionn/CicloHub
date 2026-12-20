@@ -18,12 +18,16 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { Response } from 'express';
-import { ErrorResponseDto, ESQUEMA_JWT } from '@app/contratos';
-import { JwtGuard } from '../../seguridad/jwt.guard';
-import type { PeticionAutenticada } from '../../seguridad/peticion-autenticada';
-import { Roles } from '../../seguridad/roles.decorator';
-import { RolesGuard } from '../../seguridad/roles.guard';
+import type { Request, Response } from 'express';
+import {
+  AutenticacionGuard,
+  ErrorResponseDto,
+  ESQUEMA_JWT,
+  Roles,
+  RolesGuard,
+  UsuarioActual,
+} from '@app/contratos';
+import type { UsuarioAutenticado } from '@app/contratos';
 import { ServicioBicicletas } from '../aplicacion/servicio-bicicletas';
 import { BiciMapper } from './bicicletas.mapper';
 import { BicicletaResponseDto } from './dto/bici-response.dto';
@@ -33,7 +37,7 @@ import { ErrorHttpMapper } from './error-http.mapper';
 @ApiTags('bicicletas')
 @ApiBearerAuth(ESQUEMA_JWT)
 @Controller('bicicletas')
-@UseGuards(JwtGuard, RolesGuard)
+@UseGuards(AutenticacionGuard, RolesGuard)
 export class BicicletasController {
   constructor(private readonly servicio: ServicioBicicletas) {}
 
@@ -60,7 +64,7 @@ export class BicicletasController {
   @ApiForbiddenResponse({
     type: ErrorResponseDto,
     description:
-      'SIN_PERMISOS, GESTOR_NECESARIO o LIMITE_BICICLETAS: ha llegado al máximo de su plan',
+      'ROL_NO_PERMITIDO o LIMITE_BICICLETAS: ha llegado al máximo de su plan',
   })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
@@ -72,14 +76,16 @@ export class BicicletasController {
   })
   async crear(
     @Body() datos: CrearBicicletaRequestDto,
-    @Req() peticion: PeticionAutenticada,
+    // La petición solo hace falta para montar el Location.
+    @Req() peticion: Request,
+    @UsuarioActual() usuario: UsuarioAutenticado,
     @Res() respuesta: Response,
   ): Promise<void> {
     // Primero llamamos a dar de alta con el id de la estacion, el modelo y el gestor Id
     const resultado = await this.servicio.darDeAlta({
       estacionId: datos.estacionId,
       modelo: datos.modelo,
-      gestorId: peticion.usuario.gestorId ?? '',
+      gestorId: usuario.gestorId ?? '',
     });
     // Si hay algun error entonces lo mostramos
     if (resultado.isLeft()) {
