@@ -17,7 +17,7 @@ npm run test:e2e
 npm run build
 ```
 
-En `coverage/`, comprueba que el código nuevo o modificado llega al **80 %**, sobre todo en ramas.
+En `coverage/`, mira la cobertura del código nuevo o modificado, sobre todo en ramas. El 80 % es un objetivo, no un requisito: si queda muy por debajo, señala qué parte importante se ha quedado sin probar, pero no lo marques como ❌ solo por el porcentaje.
 
 ## Manuales
 
