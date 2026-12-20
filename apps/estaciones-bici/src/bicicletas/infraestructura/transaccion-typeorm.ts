@@ -7,7 +7,9 @@ import {
   Transaccion,
 } from '../aplicacion/transaccion';
 import { BicicletaEntity } from './bicicleta.entity';
+import { PasoPorEstacionEntity } from './paso-por-estacion.entity';
 import { RepositorioBicicletasTypeorm } from './repositorio-bicicletas-typeorm';
+import { RepositorioHistorialBicicletasTypeorm } from './repositorio-historial-bicicletas-typeorm';
 
 /** Transacción de PostgreSQL. TypeORM la confirma o la deshace al terminar. */
 @Injectable()
@@ -27,6 +29,9 @@ export class TransaccionTypeorm extends Transaccion {
         ),
         estaciones: new RepositorioEstacionesTypeorm(
           manager.getRepository(EstacionEntity),
+        ),
+        historial: new RepositorioHistorialBicicletasTypeorm(
+          manager.getRepository(PasoPorEstacionEntity),
         ),
       }),
     );

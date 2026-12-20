@@ -1,0 +1,88 @@
+# Llevar bicis de una estación a otra (E3-132), a través de la pasarela. Hay que
+# tener en marcha gateway y estaciones-bici, con el mismo JWT_SECRET en
+# .development.env. Por ahora lo hace el gestor; el transportista llega con E3-88.
+#
+# Los tokens se generan a mano con el comando de estaciones.rest (no subas
+# ninguno al repo).
+@baseUrl = http://localhost:3000/api/v1
+@tokenGestor = pega-aqui-el-token
+
+### Estación de origen, con un anclaje: 201
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Plaza de Santo Domingo, 1", "codigoPostal": "30008", "latitud": 37.9884, "longitud": -1.1307, "capacidad": 1 }
+
+### Estación de destino, con un anclaje: 201
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Plaza Circular, 1", "codigoPostal": "30008", "latitud": 37.9922, "longitud": -1.1290, "capacidad": 1 }
+
+# Copia los ids que devuelven las dos peticiones anteriores.
+@origenId = pega-aqui-el-id-del-origen
+@destinoId = pega-aqui-el-id-del-destino
+
+### Una bici en el origen: 201
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{origenId}}", "modelo": "Urbana 3" }
+
+# Copia el id de la bici.
+@biciId = pega-aqui-el-id-de-la-bici
+
+### Recogerla: 200 con la bici EN_TRANSITO
+POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Authorization: Bearer {{tokenGestor}}
+
+### Su anclaje del origen ha quedado libre: bicicletaId a null
+GET {{baseUrl}}/estaciones/{{origenId}}/anclajes
+Authorization: Bearer {{tokenGestor}}
+
+### Recogerla otra vez: 409 BICICLETA_NO_DISPONIBLE
+POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Authorization: Bearer {{tokenGestor}}
+
+### Dejarla en el destino: 200 con la bici DISPONIBLE
+POST {{baseUrl}}/bicicletas/{{biciId}}/entrega
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{destinoId}}" }
+
+### Su histórico: 200 con el paso por el destino
+GET {{baseUrl}}/bicicletas/{{biciId}}/historial
+Authorization: Bearer {{tokenGestor}}
+
+### Entregarla sin haberla recogido: 409 BICICLETA_NO_EN_TRANSITO
+POST {{baseUrl}}/bicicletas/{{biciId}}/entrega
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{origenId}}" }
+
+### Recogerla y dejarla en el destino, que ya está lleno: primero la recogida…
+POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Authorization: Bearer {{tokenGestor}}
+
+### …y con otra bici ocupando el destino: 409 ESTACION_LLENA «La estación está llena»
+# Antes, da de alta otra bici en el destino con POST /bicicletas.
+POST {{baseUrl}}/bicicletas/{{biciId}}/entrega
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{destinoId}}" }
+
+### Sin estación de destino: 400 VALIDACION
+POST {{baseUrl}}/bicicletas/{{biciId}}/entrega
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{}
+
+### Sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
+POST {{baseUrl}}/bicicletas/{{biciId}}/recogida

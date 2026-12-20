@@ -1,10 +1,13 @@
 import { UniqueEntityID } from '@app/shared';
 import { Bicicleta, BiciProps } from './bicicleta';
+import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
+import { BicicletaNoEnTransitoError } from './errores/bicicleta-no-en-transito.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { LimiteBicicletasError } from './errores/limite-bicicletas.error';
 import { ModeloNoValidoError } from './errores/modelo-no-valido.error';
 import { EstadoBici } from './estado-bici';
 import { BicicletaDadaDeAltaEvent } from './eventos/bicicleta-dada-de-alta.event';
+import { EstadoBicicletaCambiadoEvent } from './eventos/estado-bicicleta-cambiado.event';
 
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 /** Máximo de bicicletas del plan Básico. */
@@ -160,6 +163,102 @@ describe('Bicicleta', () => {
       const resultado = Bicicleta.darDeAlta(datos, null, bicicletas(101));
 
       expect(resultado.isRight()).toBe(true);
+    });
+  });
+
+  describe('traslados (E3-132)', () => {
+    const MAS_TARDE = new Date('2026-12-18T09:30:00Z');
+
+    function biciEn(estado: EstadoBici): Bicicleta {
+      return Bicicleta.create(propsBici({ estado })).value as Bicicleta;
+    }
+
+    it.each([
+      [EstadoBici.DISPONIBLE, true, false],
+      [EstadoBici.EN_TRANSITO, false, true],
+      [EstadoBici.ALQUILADA, false, false],
+      [EstadoBici.NO_DISPONIBLE, false, false],
+      [EstadoBici.BAJA, false, false],
+    ])(
+      'una bici %s: disponible %s, en tránsito %s',
+      (estado, disponible, enTransito) => {
+        const bicicleta = biciEn(estado);
+
+        expect(bicicleta.estaDisponible()).toBe(disponible);
+        expect(bicicleta.estaEnTransito()).toBe(enTransito);
+      },
+    );
+
+    it('recoger pasa una bici DISPONIBLE a EN_TRANSITO y lo avisa con un evento', () => {
+      const bicicleta = biciEn(EstadoBici.DISPONIBLE);
+
+      const resultado = bicicleta.recoger(MAS_TARDE);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(bicicleta.estado).toBe(EstadoBici.EN_TRANSITO);
+      expect(bicicleta.pullDomainEvents()).toEqual([
+        new EstadoBicicletaCambiadoEvent(
+          bicicleta.id.value,
+          GESTOR_ID,
+          EstadoBici.DISPONIBLE,
+          EstadoBici.EN_TRANSITO,
+          MAS_TARDE,
+        ),
+      ]);
+    });
+
+    it.each([
+      EstadoBici.ALQUILADA,
+      EstadoBici.EN_TRANSITO,
+      EstadoBici.NO_DISPONIBLE,
+      EstadoBici.BAJA,
+    ])('no recoge una bici %s ni la cambia', (estado) => {
+      const bicicleta = biciEn(estado);
+
+      const resultado = bicicleta.recoger(MAS_TARDE);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaNoDisponibleError);
+      expect((resultado.value as BicicletaNoDisponibleError).errorMessage).toBe(
+        'La bicicleta no está disponible para recogerla',
+      );
+      expect(bicicleta.estado).toBe(estado);
+      expect(bicicleta.pullDomainEvents()).toEqual([]);
+    });
+
+    it('entregar vuelve a poner DISPONIBLE una bici EN_TRANSITO, con su evento', () => {
+      const bicicleta = biciEn(EstadoBici.EN_TRANSITO);
+
+      const resultado = bicicleta.entregar(MAS_TARDE);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
+      expect(bicicleta.pullDomainEvents()).toEqual([
+        new EstadoBicicletaCambiadoEvent(
+          bicicleta.id.value,
+          GESTOR_ID,
+          EstadoBici.EN_TRANSITO,
+          EstadoBici.DISPONIBLE,
+          MAS_TARDE,
+        ),
+      ]);
+    });
+
+    it.each([
+      EstadoBici.DISPONIBLE,
+      EstadoBici.ALQUILADA,
+      EstadoBici.NO_DISPONIBLE,
+      EstadoBici.BAJA,
+    ])('no entrega una bici %s ni la cambia', (estado) => {
+      const bicicleta = biciEn(estado);
+
+      const resultado = bicicleta.entregar(MAS_TARDE);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaNoEnTransitoError);
+      expect((resultado.value as BicicletaNoEnTransitoError).errorMessage).toBe(
+        'La bicicleta no está en tránsito',
+      );
+      expect(bicicleta.estado).toBe(estado);
+      expect(bicicleta.pullDomainEvents()).toEqual([]);
     });
   });
 });
