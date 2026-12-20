@@ -33,5 +33,8 @@ import { RepositorioUsuariosEnMemoria } from './infraestructura/repositorio-usua
     // PROVISIONAL: se cambia por el de TypeORM cuando esté la base de datos.
     { provide: RepositorioUsuarios, useClass: RepositorioUsuariosEnMemoria },
   ],
+  // Los usa el contexto de gestores: el email de una solicitud de alta no puede
+  // ser el de un usuario que ya existe, y su contraseña se cifra igual.
+  exports: [RepositorioUsuarios, CifradorContrasenas],
 })
 export class AutenticacionModule {}

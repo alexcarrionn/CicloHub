@@ -61,4 +61,21 @@ describe('CifradorContrasenasBcrypt', () => {
 
     expect(await cifrador.comparar(CONTRASENA, null)).toBe(false);
   });
+
+  describe('cifrar', () => {
+    it('devuelve un hash con el coste acordado que corresponde a la contraseña', async () => {
+      const cifrada = await cifrador.cifrar(CONTRASENA);
+
+      expect(cifrada).not.toBe(CONTRASENA);
+      expect(bcrypt.getRounds(cifrada)).toBe(COSTE_BCRYPT);
+      expect(await cifrador.comparar(CONTRASENA, cifrada)).toBe(true);
+    });
+
+    it('cifra dos veces la misma contraseña con hashes distintos (sal)', async () => {
+      const primera = await cifrador.cifrar(CONTRASENA);
+      const segunda = await cifrador.cifrar(CONTRASENA);
+
+      expect(primera).not.toBe(segunda);
+    });
+  });
 });
