@@ -8,14 +8,17 @@ import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-enco
 import { BicicletaNoEnTransitoError } from '../dominio/errores/bicicleta-no-en-transito.error';
 import { PasoPorEstacion } from '../dominio/paso-por-estacion';
 
-/** Recoger una bici. El `gestorId` sale siempre del token. */
-export interface SolicitudRecogida {
+/** Una bici de un gestor. El `gestorId` sale siempre del token. */
+export interface SolicitudBicicleta {
   gestorId: string;
   bicicletaId: string;
 }
 
+/** Recoger una bici. */
+export type SolicitudRecogida = SolicitudBicicleta;
+
 /** Entregar una bici en la estación de destino. */
-export interface SolicitudEntrega extends SolicitudRecogida {
+export interface SolicitudEntrega extends SolicitudBicicleta {
   estacionId: string;
 }
 
@@ -50,8 +53,8 @@ export abstract class ServicioTraslados {
     solicitud: SolicitudEntrega,
   ): Promise<Either<ErrorEntrega, Bicicleta>>;
 
-  /** Estaciones en las que se ha dejado la bici, de la más antigua a la última. */
+  /** Estaciones por las que ha pasado la bici, desde la del alta hasta la última. */
   abstract historial(
-    solicitud: SolicitudRecogida,
+    solicitud: SolicitudBicicleta,
   ): Promise<Either<BicicletaNoEncontradaError, PasoPorEstacion[]>>;
 }

@@ -12,6 +12,7 @@ import {
   ErrorEntrega,
   ErrorRecogida,
   ServicioTraslados,
+  SolicitudBicicleta,
   SolicitudEntrega,
   SolicitudRecogida,
 } from './servicio-traslados';
@@ -52,9 +53,16 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
         return left(BicicletaNoAncladaError.create());
       }
 
-      // Ya no pueden fallar: está DISPONIBLE y la estación es la de la bici
-      bicicleta.recoger(this.reloj.ahora());
-      estacion.liberarBicicleta(bicicletaId);
+      // Las comprobaciones de arriba fijan el orden de los errores, pero quien
+      // manda es el dominio: si dice que no, no se guarda nada
+      const recogida = bicicleta.recoger(this.reloj.ahora());
+      if (recogida.isLeft()) {
+        return left(recogida.value);
+      }
+      const liberacion = estacion.liberarBicicleta(bicicletaId);
+      if (liberacion.isLeft()) {
+        return left(liberacion.value);
+      }
 
       await bicicletas.save(bicicleta);
       await estaciones.save(estacion);
@@ -94,7 +102,10 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
           return left(anclaje.value);
         }
         const ahora = this.reloj.ahora();
-        bicicleta.entregar(ahora);
+        const entrega = bicicleta.entregar(ahora);
+        if (entrega.isLeft()) {
+          return left(entrega.value);
+        }
 
         await bicicletas.save(bicicleta);
         await estaciones.save(estacion);
@@ -114,7 +125,7 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
   historial({
     gestorId,
     bicicletaId,
-  }: SolicitudRecogida): Promise<
+  }: SolicitudBicicleta): Promise<
     Either<BicicletaNoEncontradaError, PasoPorEstacion[]>
   > {
     return this.transaccion.ejecutar(async ({ bicicletas, historial }) => {

@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { left } from '@app/shared';
 import { Capacidad } from '../../estaciones/dominio/capacidad';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
@@ -142,6 +143,30 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
       expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
       expect(guardarBici).not.toHaveBeenCalled();
     });
+
+    // Las comprobaciones previas ya lo evitan, pero si el dominio cambia una
+    // regla y dice que no, el servicio tiene que hacerle caso
+    it('si la bici dice que no se puede recoger, devuelve su error y no guarda nada', async () => {
+      const error = BicicletaNoDisponibleError.create();
+      jest.spyOn(bicicleta, 'recoger').mockReturnValue(left(error));
+
+      const resultado = await recoger();
+
+      expect(resultado.value).toBe(error);
+      expect(guardarBici).not.toHaveBeenCalled();
+      expect(guardarEstacion).not.toHaveBeenCalled();
+    });
+
+    it('si la estación dice que no puede soltar la bici, devuelve su error y no guarda nada', async () => {
+      const error = BicicletaNoAncladaError.create();
+      jest.spyOn(origen, 'liberarBicicleta').mockReturnValue(left(error));
+
+      const resultado = await recoger();
+
+      expect(resultado.value).toBe(error);
+      expect(guardarBici).not.toHaveBeenCalled();
+      expect(guardarEstacion).not.toHaveBeenCalled();
+    });
   });
 
   describe('entregar', () => {
@@ -218,6 +243,16 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
       expect(historial.todas()).toHaveLength(1);
     });
 
+    it('una bici que no está EN_TRANSITO da ese error antes que el de la estación', async () => {
+      await entregar();
+      guardarEstacion.mockClear();
+
+      const resultado = await entregar(NO_EXISTE);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaNoEnTransitoError);
+      expect(guardarEstacion).not.toHaveBeenCalled();
+    });
+
     it('no encuentra una bici de otro gestor', async () => {
       const resultado = await entregar(
         destino.id.value,
@@ -227,6 +262,18 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
 
       expect(resultado.value).toBeInstanceOf(BicicletaNoEncontradaError);
       expect(guardarBici).not.toHaveBeenCalled();
+    });
+
+    it('si la bici dice que no se puede entregar, devuelve su error y no guarda nada', async () => {
+      const error = BicicletaNoEnTransitoError.create();
+      jest.spyOn(bicicleta, 'entregar').mockReturnValue(left(error));
+
+      const resultado = await entregar();
+
+      expect(resultado.value).toBe(error);
+      expect(guardarBici).not.toHaveBeenCalled();
+      expect(guardarEstacion).not.toHaveBeenCalled();
+      expect(historial.todas()).toEqual([]);
     });
   });
 
