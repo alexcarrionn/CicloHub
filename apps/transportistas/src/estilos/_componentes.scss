@@ -1,0 +1,20 @@
+.marca-aplicacion {
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.marca-aplicacion:focus-visible,
+.selector-idioma a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.presentacion h1 {
+  margin-block: 0 0.75rem;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+}
+
+.presentacion p {
+  margin-block: 0.5rem 0;
+}
