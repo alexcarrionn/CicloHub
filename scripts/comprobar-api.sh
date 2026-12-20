@@ -66,6 +66,19 @@ comprobar "dar de alta una estación sin token devuelve 401" 401 '{"codigo":"NO_
 peticion POST /api/v1/bicicletas '{}'
 comprobar "dar de alta una bicicleta sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
+# Es pública: no puede pedir token. En la CI no está usuarios y la pasarela
+# responde 502; con usuarios en marcha, un cuerpo vacío da 400.
+peticion POST /api/v1/solicitudes-alta '{}'
+if [ "$status" = "401" ]; then
+  ko "la solicitud de alta de un gestor no pide token (HTTP 401): $body"
+else
+  ok "la solicitud de alta de un gestor no pide token"
+fi
+
+# La CI actual arranca solo la pasarela: comprueba el rechazo sin token.
+peticion GET '/api/v1/estaciones/cercanas?latitud=0&longitud=0'
+comprobar "consultar estaciones cercanas sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
 if [ "$fallos" -gt 0 ]; then
   echo "Han fallado $fallos comprobaciones."
   exit 1
