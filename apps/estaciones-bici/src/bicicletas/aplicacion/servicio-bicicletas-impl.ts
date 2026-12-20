@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { Bicicleta } from '../dominio/bicicleta';
+import { PasoPorEstacion } from '../dominio/paso-por-estacion';
 import { LimitesGestor } from './limites-gestor';
 import {
   ErrorAltaBicicleta,
@@ -38,7 +39,7 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
   private static async anclarNueva(
     { gestorId, estacionId, modelo }: SolicitudAltaBicicleta,
     maxBicicletas: number | null,
-    { bicicletas, estaciones }: RepositoriosTransaccion,
+    { bicicletas, estaciones, historial }: RepositoriosTransaccion,
   ): Promise<Either<ErrorAltaBicicleta, Bicicleta>> {
     // Solo las estaciones del gestor: si es de otro, como si no existiera
     const estacion = await estaciones.findByIdDeGestorParaModificar(
@@ -71,6 +72,15 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
     // Se guarda al final, cuando ya no puede fallar ninguna regla
     await bicicletas.save(bicicleta);
     await estaciones.save(estacion);
+    // La estación del alta es la primera del histórico de la bici (E3-132)
+    await historial.save(
+      PasoPorEstacion.registrar({
+        bicicletaId: bicicleta.id.value,
+        gestorId,
+        estacionId,
+        llegadaEn: bicicleta.fechaAlta,
+      }),
+    );
     return right(bicicleta);
   }
 }

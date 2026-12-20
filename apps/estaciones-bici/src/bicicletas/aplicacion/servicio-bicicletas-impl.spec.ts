@@ -7,6 +7,7 @@ import { Ubicacion } from '../../estaciones/dominio/ubicacion';
 import { RepositorioEstacionesEnMemoria } from '../../estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { Bicicleta } from '../dominio/bicicleta';
 import { RepositorioBicicletasEnMemoria } from '../infraestructura/repositorio-bicicletas-en-memoria';
+import { RepositorioHistorialBicicletasEnMemoria } from '../infraestructura/repositorio-historial-bicicletas-en-memoria';
 import { TransaccionEnMemoria } from '../infraestructura/transaccion-en-memoria';
 import { LimitesGestor } from './limites-gestor';
 import { ServicioBicicletas } from './servicio-bicicletas';
@@ -20,6 +21,7 @@ const OTRA_BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
 describe('ServicioBicicletasImpl', () => {
   let repositorioBicicletas: RepositorioBicicletasEnMemoria;
   let repositorioEstaciones: RepositorioEstacionesEnMemoria;
+  let historial: RepositorioHistorialBicicletasEnMemoria;
   let servicio: ServicioBicicletas;
   let estacion: Estacion;
   let guardarEstacion: jest.SpyInstance;
@@ -27,6 +29,7 @@ describe('ServicioBicicletasImpl', () => {
   beforeEach(async () => {
     repositorioBicicletas = new RepositorioBicicletasEnMemoria();
     repositorioEstaciones = new RepositorioEstacionesEnMemoria();
+    historial = new RepositorioHistorialBicicletasEnMemoria();
     estacion = Estacion.darDeAlta(
       {
         gestorId: GESTOR_ID,
@@ -53,6 +56,7 @@ describe('ServicioBicicletasImpl', () => {
           useValue: new TransaccionEnMemoria({
             bicicletas: repositorioBicicletas,
             estaciones: repositorioEstaciones,
+            historial,
           }),
         },
         {
@@ -79,6 +83,24 @@ describe('ServicioBicicletasImpl', () => {
     expect(estacion.anclajes[0].bicicletaId).toBe(bicicleta.id.value);
   });
 
+  it('apunta la estación del alta como la primera del histórico (E3-132)', async () => {
+    const resultado = await servicio.darDeAlta({
+      gestorId: GESTOR_ID,
+      estacionId: estacion.id.value,
+      modelo: 'Urbana 3',
+    });
+
+    const bicicleta = resultado.value as Bicicleta;
+    expect(historial.todas()).toEqual([
+      expect.objectContaining({
+        bicicletaId: bicicleta.id.value,
+        gestorId: GESTOR_ID,
+        estacionId: estacion.id.value,
+        llegadaEn: bicicleta.fechaAlta,
+      }),
+    ]);
+  });
+
   it('no guarda nada si la estación no tiene huecos', async () => {
     estacion.anclarBicicleta(OTRA_BICICLETA_ID);
 
@@ -92,6 +114,7 @@ describe('ServicioBicicletasImpl', () => {
     expect(resultado.value).toBeInstanceOf(AnclajeNoDisponibleError);
     expect(repositorioBicicletas.todas()).toEqual([]);
     expect(guardarEstacion).not.toHaveBeenCalled();
+    expect(historial.todas()).toEqual([]);
   });
 
   it('no guarda nada si la estación no existe', async () => {
@@ -105,5 +128,6 @@ describe('ServicioBicicletasImpl', () => {
     expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
     expect(repositorioBicicletas.todas()).toEqual([]);
     expect(guardarEstacion).not.toHaveBeenCalled();
+    expect(historial.todas()).toEqual([]);
   });
 });

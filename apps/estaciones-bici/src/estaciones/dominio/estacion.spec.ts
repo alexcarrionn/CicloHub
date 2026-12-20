@@ -4,6 +4,7 @@ import { Capacidad } from './capacidad';
 import { AnclajeNoDisponibleError } from './errores/anclaje-no-disponible.error';
 import { AnclajeNoEncontradoError } from './errores/anclaje-no-encontrado.error';
 import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
+import { BicicletaNoAncladaError } from './errores/bicicleta-no-anclada.error';
 import { EstacionDuplicadaError } from './errores/estacion-duplicada.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { Estacion, EstacionProps } from './estacion';
@@ -357,6 +358,59 @@ describe('Estacion', () => {
         anclaje.bicicletaId,
         anclaje.bicicletaId,
       ]);
+    });
+  });
+
+  describe('liberarBicicleta (E3-132)', () => {
+    const BICICLETA_ID = '0d5f6a1e-8c3b-4f27-9a64-7b1e2c3d4f50';
+    const OTRA_BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
+
+    /** Estación con esas bicis ancladas (o null), numeradas desde 1. */
+    function estacionCon(...bicis: (string | null)[]): Estacion {
+      return Estacion.create(
+        propsEstacion({
+          anclajes: bicis.map((bicicletaId, i) =>
+            Anclaje.reconstruir(
+              { numero: i + 1, estado: EstadoAnclaje.OPERATIVO, bicicletaId },
+              UniqueEntityID.create(),
+            ),
+          ),
+        }),
+      ).value as Estacion;
+    }
+
+    const bicisAncladas = (estacion: Estacion) =>
+      estacion.anclajes.map((anclaje) => anclaje.bicicletaId);
+
+    it('libera solo el anclaje de esa bici y lo devuelve', () => {
+      const estacion = estacionCon(OTRA_BICICLETA_ID, null, BICICLETA_ID);
+
+      const resultado = estacion.liberarBicicleta(BICICLETA_ID);
+
+      expect(resultado.isRight()).toBe(true);
+      expect((resultado.value as Anclaje).numero).toBe(3);
+      expect(bicisAncladas(estacion)).toEqual([OTRA_BICICLETA_ID, null, null]);
+    });
+
+    it('al liberarla sube en uno los huecos para anclar otra bici', () => {
+      const estacion = estacionCon(BICICLETA_ID);
+      estacion.liberarBicicleta(BICICLETA_ID);
+
+      const resultado = estacion.anclarBicicleta(OTRA_BICICLETA_ID);
+
+      expect(resultado.isRight()).toBe(true);
+    });
+
+    it('no libera nada si la bici no está en la estación', () => {
+      const estacion = estacionCon(OTRA_BICICLETA_ID, null);
+
+      const resultado = estacion.liberarBicicleta(BICICLETA_ID);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaNoAncladaError);
+      expect((resultado.value as BicicletaNoAncladaError).errorMessage).toBe(
+        'La bicicleta no está anclada en ninguna estación',
+      );
+      expect(bicisAncladas(estacion)).toEqual([OTRA_BICICLETA_ID, null]);
     });
   });
 });
