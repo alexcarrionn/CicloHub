@@ -12,7 +12,7 @@ export interface PasoPorEstacionProps {
 
 /**
  * Una línea del histórico de una bici: en qué estación se dejó y cuándo. Se
- * guarda cada vez que se entrega una bici en otra estación (E3-132).
+ * guarda al darla de alta y cada vez que se entrega en una estación (E3-132).
  */
 export class PasoPorEstacion extends AggregateRoot<PasoPorEstacionProps> {
   private constructor(props: PasoPorEstacionProps, id?: UniqueEntityID) {

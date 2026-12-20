@@ -119,7 +119,7 @@ export class TrasladosController {
   @Roles('GESTOR')
   @ApiOperation({
     summary:
-      'Estaciones en las que se ha dejado la bici, de la más antigua a la última',
+      'Estaciones por las que ha pasado la bici, desde la del alta hasta la última',
   })
   @ApiOkResponse({ type: PasoPorEstacionResponseDto, isArray: true })
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'VALIDACION' })

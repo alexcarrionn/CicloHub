@@ -217,9 +217,8 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
       expect(await bicisAncladas(destino)).toEqual([bici, null]);
       const pasos = (await historial(bici))
         .body as PasoPorEstacionResponseDto[];
-      expect(pasos).toHaveLength(1);
-      expect(pasos[0].estacionId).toBe(destino);
-      const llegada = new Date(pasos[0].llegadaEn).getTime();
+      expect(pasos.map((paso) => paso.estacionId)).toEqual([origen, destino]);
+      const llegada = new Date(pasos[1].llegadaEn).getTime();
       expect(llegada).toBeGreaterThanOrEqual(antes - 1000);
       expect(llegada).toBeLessThanOrEqual(Date.now());
     });
@@ -242,7 +241,8 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
       // Sigue EN_TRANSITO: se puede dejar en otra estación con hueco
       const segunda = await entregar(bici, { estacionId: origen });
       expect(segunda.status).toBe(HttpStatus.OK);
-      expect((await historial(bici)).body).toHaveLength(1);
+      // La del alta y la de la segunda entrega: la estación llena no cuenta
+      expect((await historial(bici)).body).toHaveLength(2);
     });
 
     it('409: no entrega una bici que no está EN_TRANSITO', async () => {
@@ -319,7 +319,18 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
   });
 
   describe('historial', () => {
-    it('200: guarda cada estación en la que se deja la bici, en orden', async () => {
+    it('200: una bici recién dada de alta ya tiene su estación inicial', async () => {
+      const origen = await darDeAltaEstacion(1);
+      const bici = await darDeAltaBici(origen);
+
+      const respuesta = await historial(bici);
+
+      expect(respuesta.status).toBe(HttpStatus.OK);
+      const pasos = respuesta.body as PasoPorEstacionResponseDto[];
+      expect(pasos.map((paso) => paso.estacionId)).toEqual([origen]);
+    });
+
+    it('200: guarda cada estación por la que pasa la bici, en orden', async () => {
       const a = await darDeAltaEstacion(1);
       const b = await darDeAltaEstacion(1);
       const bici = await darDeAltaBici(a);
@@ -332,7 +343,7 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
 
       expect(respuesta.status).toBe(HttpStatus.OK);
       const pasos = respuesta.body as PasoPorEstacionResponseDto[];
-      expect(pasos.map((paso) => paso.estacionId)).toEqual([b, a]);
+      expect(pasos.map((paso) => paso.estacionId)).toEqual([a, b, a]);
     });
 
     it('404: no enseña el histórico de una bici de otro gestor', async () => {
