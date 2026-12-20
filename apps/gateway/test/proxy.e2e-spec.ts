@@ -165,8 +165,25 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     ]);
   });
 
+  it.each(['/codigos-activacion', '/codigos-activacion/un-id'])(
+    'reenvía %s a usuarios, con su cuerpo y su token',
+    async (ruta) => {
+      const autorizacion = `Bearer ${firmar()}`;
+
+      await request(app.getHttpServer())
+        .post(`/api/v1${ruta}`)
+        .set('Authorization', autorizacion)
+        .send({});
+
+      expect(recibidas).toEqual([
+        { metodo: 'POST', url: ruta, autorizacion, cuerpo: '{}' },
+      ]);
+    },
+  );
+
   it.each([
     ['sin token', '/api/v1/sesiones', ''],
+    ['sin token a códigos de activación', '/api/v1/codigos-activacion', ''],
     ['sin token a estaciones', '/api/v1/estaciones', ''],
     ['sin token a bicicletas', '/api/v1/bicicletas', ''],
     ['con un token caducado', '/api/v1/sesiones', `Bearer ${firmar(-1)}`],
