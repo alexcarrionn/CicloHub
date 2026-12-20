@@ -60,12 +60,12 @@ export class GatewayModule implements NestModule {
       method: RequestMethod.POST,
     });
 
-    consumer
-      .apply(UsuariosProxyMiddleware)
-      .forRoutes(
-        { path: 'api/v1/sesiones', method: RequestMethod.ALL },
-        { path: 'api/v1/solicitudes-alta', method: RequestMethod.ALL },
-      );
+    consumer.apply(UsuariosProxyMiddleware).forRoutes(
+      { path: 'api/v1/sesiones', method: RequestMethod.ALL },
+      { path: 'api/v1/solicitudes-alta', method: RequestMethod.ALL },
+      // POST /codigos-activacion y GET /codigos-activacion/:id (E3-22)
+      { path: 'api/v1/codigos-activacion{/*ruta}', method: RequestMethod.ALL },
+    );
 
     // Con `{/*ruta}` entran también sus subrecursos (/estaciones/:id/...).
     consumer.apply(EstacionesProxyMiddleware).forRoutes(

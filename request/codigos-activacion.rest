@@ -1,0 +1,31 @@
+# Códigos de activación (E3-22), a través de la pasarela. Hay que tener en
+# marcha gateway y usuarios, con el mismo JWT_SECRET en .development.env.
+#
+# Antes, inicia sesión con un gestor (request/autenticacion.rest) y pega aquí
+# su token. Hasta que esté el seed (E3-139) no hay gestores guardados.
+@baseUrl = http://localhost:3000/api/v1
+@tokenGestor = pega-aqui-el-token-de-un-gestor
+
+### Un gestor genera un código: 201 con el código EMITIDO y la cabecera Location
+# @name generar
+POST {{baseUrl}}/codigos-activacion
+Authorization: Bearer {{tokenGestor}}
+
+### El gestor consulta el código que acaba de generar: 200
+GET {{baseUrl}}/codigos-activacion/{{generar.response.body.id}}
+Authorization: Bearer {{tokenGestor}}
+
+### Sin token: 401 NO_AUTENTICADO
+POST {{baseUrl}}/codigos-activacion
+
+### Token inventado: 401 NO_AUTENTICADO
+POST {{baseUrl}}/codigos-activacion
+Authorization: Bearer token-inventado
+
+### Id que no es un UUID: 400
+GET {{baseUrl}}/codigos-activacion/no-es-un-uuid
+Authorization: Bearer {{tokenGestor}}
+
+### Código que no existe (o de otro gestor): 404 CODIGO_ACTIVACION_NO_ENCONTRADO
+GET {{baseUrl}}/codigos-activacion/0b9a2b5e-3c55-4c9f-8a43-2f3e0d7b6c11
+Authorization: Bearer {{tokenGestor}}
