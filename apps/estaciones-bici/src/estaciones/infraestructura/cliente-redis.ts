@@ -20,6 +20,8 @@ export class ClienteRedis
 
   private readonly cliente: RedisClientType;
 
+  private redisDesconectado = false;
+
   constructor(config: ConfigService) {
     super();
     this.cliente = createClient({
@@ -30,9 +32,8 @@ export class ClienteRedis
           Math.min(reintentos * 250, TTL_MAXIMO_REINTENTO_MS),
       },
     });
-    this.cliente.on('error', () => {
-      this.logger.warn('Redis no disponible; se consultará PostgreSQL');
-    });
+    this.cliente.on('error', () => this.registrarDesconexion());
+    this.cliente.on('ready', () => this.registrarRecuperacion());
   }
 
   async onModuleInit(): Promise<void> {
@@ -46,11 +47,7 @@ export class ClienteRedis
         this.cliente
           .connect()
           .then(() => undefined)
-          .catch(() => {
-            this.logger.warn(
-              'No se pudo conectar con Redis; se usará PostgreSQL',
-            );
-          }),
+          .catch(() => this.registrarDesconexion()),
         new Promise<void>((resolver) => {
           temporizador = setTimeout(resolver, 750);
         }),
@@ -89,5 +86,21 @@ export class ClienteRedis
     if (!this.cliente.isReady) {
       throw new Error('Redis no disponible');
     }
+  }
+
+  private registrarDesconexion(): void {
+    if (this.redisDesconectado) {
+      return;
+    }
+    this.redisDesconectado = true;
+    this.logger.warn('Redis no disponible; se consultará PostgreSQL');
+  }
+
+  private registrarRecuperacion(): void {
+    if (!this.redisDesconectado) {
+      return;
+    }
+    this.redisDesconectado = false;
+    this.logger.log('Redis vuelve a estar disponible');
   }
 }

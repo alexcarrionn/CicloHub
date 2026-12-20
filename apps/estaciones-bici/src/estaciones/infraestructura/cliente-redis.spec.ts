@@ -1,11 +1,20 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, RedisClientType } from 'redis';
 import { ClienteRedis } from './cliente-redis';
 
 jest.mock('redis', () => ({ createClient: jest.fn() }));
 
+const manejadores = new Map<string, (...argumentos: unknown[]) => void>();
+
+const registrarManejador = jest.fn(
+  (evento: string, manejador: (...argumentos: unknown[]) => void) => {
+    manejadores.set(evento, manejador);
+  },
+);
+
 const clienteRedis = {
-  on: jest.fn(),
+  on: registrarManejador,
   connect: jest.fn(),
   isOpen: false,
   isReady: true,
@@ -29,6 +38,10 @@ describe('ClienteRedis', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    manejadores.clear();
+    registrarManejador.mockImplementation((evento, manejador) => {
+      manejadores.set(evento, manejador);
+    });
     clienteRedis.isOpen = false;
     clienteRedis.isReady = true;
     clienteRedis.connect.mockResolvedValue(clienteRedis);
@@ -46,6 +59,11 @@ describe('ClienteRedis', () => {
     } else {
       process.env.NODE_ENV = entornoOriginal;
     }
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.resetAllMocks();
   });
 
   it('crea el cliente con la URL configurada y escucha errores sin exponer datos', () => {
@@ -86,8 +104,61 @@ describe('ClienteRedis', () => {
     process.env.NODE_ENV = 'development';
     clienteRedis.connect.mockRejectedValue(new Error('conexión rechazada'));
     const instancia = adaptador();
+    const aviso = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
 
     await expect(instancia.onModuleInit()).resolves.toBeUndefined();
+    expect(aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it('avisa una vez mientras Redis permanece desconectado', () => {
+    const aviso = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    adaptador();
+
+    manejadores.get('error')?.(new Error('conexión rechazada'));
+    manejadores.get('error')?.(new Error('reintento fallido'));
+    manejadores.get('error')?.(new Error('otro reintento fallido'));
+
+    expect(aviso).toHaveBeenCalledTimes(1);
+    expect(aviso).toHaveBeenCalledWith(
+      'Redis no disponible; se consultará PostgreSQL',
+    );
+  });
+
+  it('avisa de la recuperación y vuelve a avisar en una nueva caída', () => {
+    const aviso = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const recuperacion = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    adaptador();
+
+    manejadores.get('error')?.(new Error('conexión rechazada'));
+    manejadores.get('error')?.(new Error('reintento fallido'));
+    manejadores.get('ready')?.();
+    manejadores.get('ready')?.();
+    manejadores.get('error')?.(new Error('nueva caída'));
+
+    expect(aviso).toHaveBeenCalledTimes(2);
+    expect(recuperacion).toHaveBeenCalledTimes(1);
+    expect(recuperacion).toHaveBeenCalledWith(
+      'Redis vuelve a estar disponible',
+    );
+  });
+
+  it('no anuncia una recuperación si Redis nunca se había caído', () => {
+    const recuperacion = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    adaptador();
+
+    manejadores.get('ready')?.();
+
+    expect(recuperacion).not.toHaveBeenCalled();
   });
 
   it('delega GET, SET con TTL y DEL en el cliente', async () => {
