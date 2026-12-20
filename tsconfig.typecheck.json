@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false
+  },
+  "include": [
+    "apps/gateway/**/*.ts",
+    "apps/usuarios/**/*.ts",
+    "apps/estaciones-bici/**/*.ts",
+    "apps/prestamos/**/*.ts",
+    "apps/incidencias/**/*.ts",
+    "libs/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/node_modules/**",
+    "dist",
+    "**/dist/**",
+    "coverage",
+    "**/coverage/**"
+  ]
+}
