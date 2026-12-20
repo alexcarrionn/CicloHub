@@ -63,4 +63,18 @@ describe('dataSourceCli', () => {
     });
     expect(fuente.isInitialized).toBe(false);
   });
+
+  it('añade las entidades compartidas que declara el servicio', () => {
+    process.env.DATABASE_URL = 'postgres://x';
+    class EntidadCompartida {}
+
+    const fuente = dataSourceCli([], join('apps', 'estaciones-bici', 'src'), [
+      EntidadCompartida,
+    ]);
+
+    expect(fuente.options.entities).toEqual([
+      join('apps', 'estaciones-bici', 'src', '**', '*.entity.ts'),
+      EntidadCompartida,
+    ]);
+  });
 });

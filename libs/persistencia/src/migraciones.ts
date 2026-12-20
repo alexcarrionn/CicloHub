@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { Migraciones, opcionesPostgres } from './opciones-postgres';
 
+type EntidadTypeorm = new (...argumentos: never[]) => object;
+
 /**
  * Conexión que usa la CLI de TypeORM para generar, aplicar y revertir las
  * migraciones de un servicio. La CLI se ejecuta con ts-node sobre el código
@@ -13,10 +15,14 @@ import { Migraciones, opcionesPostgres } from './opciones-postgres';
 export function dataSourceCli(
   migraciones: Migraciones,
   carpetaServicio: string,
+  entidadesAdicionales: EntidadTypeorm[] = [],
 ): DataSource {
   return new DataSource({
     ...opcionesPostgres(migraciones),
-    entities: [join(carpetaServicio, '**', '*.entity.ts')],
+    entities: [
+      join(carpetaServicio, '**', '*.entity.ts'),
+      ...entidadesAdicionales,
+    ],
   });
 }
 
