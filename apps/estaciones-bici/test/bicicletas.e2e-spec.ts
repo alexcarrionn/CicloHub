@@ -23,6 +23,8 @@ import {
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
 import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
 import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
+import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
+import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
@@ -102,6 +104,8 @@ describe('Alta de bicicleta (E3-21, pruebas backend)', () => {
       .useValue(new TransaccionEnMemoria({ bicicletas, estaciones }))
       .overrideProvider(LimitesGestor)
       .useValue({ maxBicicletas: () => Promise.resolve(MAX_BICICLETAS) })
+      .overrideProvider(ClienteRedisPort)
+      .useValue(new ClienteRedisDePrueba())
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);

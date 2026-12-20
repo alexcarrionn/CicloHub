@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -22,6 +23,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -32,21 +34,28 @@ import type { PeticionAutenticada } from '../../seguridad/peticion-autenticada';
 import { Roles } from '../../seguridad/roles.decorator';
 import { RolesGuard } from '../../seguridad/roles.guard';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
+import { ServicioEstacionesCercanas } from '../aplicacion/servicio-estaciones-cercanas';
 import { AnclajeMapper } from './anclaje.mapper';
 import { AnclajeResponseDto } from './dto/anclaje-response.dto';
 import { AnclajesEstacionResponseDto } from './dto/anclajes-estacion-response.dto';
 import { CambiarEstadoAnclajeRequestDto } from './dto/cambiar-estado-anclaje-request.dto';
+import { BuscarEstacionesCercanasRequestDto } from './dto/buscar-estaciones-cercanas-request.dto';
+import { EstacionCercanaResponseDto } from './dto/estacion-cercana-response.dto';
 import { CrearEstacionRequestDto } from './dto/crear-estacion-request.dto';
 import { EstacionResponseDto } from './dto/estacion-response.dto';
 import { ErrorHttpMapper } from './error-http.mapper';
 import { EstacionMapper } from './estacion.mapper';
+import { EstacionCercanaMapper } from './estacion-cercana.mapper';
 
 @ApiTags('estaciones')
 @ApiBearerAuth(ESQUEMA_JWT)
 @Controller('estaciones')
 @UseGuards(JwtGuard, RolesGuard)
 export class EstacionesController {
-  constructor(private readonly servicio: ServicioEstaciones) {}
+  constructor(
+    private readonly servicio: ServicioEstaciones,
+    private readonly servicioCercanas: ServicioEstacionesCercanas,
+  ) {}
 
   @Post()
   @Roles('GESTOR')
@@ -98,6 +107,47 @@ export class EstacionesController {
     const estacion = EstacionMapper.aDto(resultado.value);
     const url = `${peticion.protocol}://${peticion.get('host')}${peticion.path}/${estacion.id}`;
     respuesta.status(HttpStatus.CREATED).location(url).json(estacion);
+  }
+
+  @Get('cercanas')
+  @Roles('USUARIO')
+  @ApiOperation({
+    summary: 'Consulta las estaciones próximas con bicis disponibles (E3-83)',
+  })
+  @ApiQuery({ name: 'latitud', type: Number, required: true })
+  @ApiQuery({ name: 'longitud', type: Number, required: true })
+  @ApiQuery({
+    name: 'radioKm',
+    type: Number,
+    required: false,
+    description: 'Radio en kilómetros; por defecto, 1 km',
+  })
+  @ApiOkResponse({ type: EstacionCercanaResponseDto, isArray: true })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'VALIDACION o COORDENADAS_NO_VALIDAS',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'NO_AUTENTICADO',
+  })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'SIN_PERMISOS' })
+  async buscarCercanas(
+    @Query() datos: BuscarEstacionesCercanasRequestDto,
+    @Req() peticion: PeticionAutenticada,
+  ): Promise<EstacionCercanaResponseDto[]> {
+    const resultado = await this.servicioCercanas.buscar({
+      gestorId: peticion.usuario.gestorId ?? '',
+      latitud: datos.latitud,
+      longitud: datos.longitud,
+      radioKm: datos.radioKm,
+    });
+    if (resultado.isLeft()) {
+      throw ErrorHttpMapper.aHttp(resultado.value);
+    }
+    return resultado.value.map((estacion) =>
+      EstacionCercanaMapper.aDto(estacion),
+    );
   }
 
   @Get(':id/anclajes')
