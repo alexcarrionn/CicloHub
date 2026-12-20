@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { compare, hash as cifrar } from 'bcryptjs';
+import { compare, hash } from 'bcryptjs';
 import { CifradorContrasenas } from '../dominio/cifrador-contrasenas';
 
 /**
@@ -16,13 +16,20 @@ export class CifradorContrasenasBcrypt extends CifradorContrasenas {
    * Al tener el mismo coste que los reales, la comparación tarda lo mismo. Se
    * calcula una sola vez, al arrancar.
    */
-  private readonly hashSenuelo = cifrar(randomUUID(), COSTE_BCRYPT);
+  private readonly hashSenuelo = hash(randomUUID(), COSTE_BCRYPT);
 
-  async comparar(contrasena: string, hash: string | null): Promise<boolean> {
+  async comparar(
+    contrasena: string,
+    hashGuardado: string | null,
+  ): Promise<boolean> {
     const coincide = await compare(
       contrasena,
-      hash ?? (await this.hashSenuelo),
+      hashGuardado ?? (await this.hashSenuelo),
     );
-    return hash !== null && coincide;
+    return hashGuardado !== null && coincide;
+  }
+
+  cifrar(contrasena: string): Promise<string> {
+    return hash(contrasena, COSTE_BCRYPT);
   }
 }

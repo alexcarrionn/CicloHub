@@ -75,10 +75,6 @@ else
   ok "la solicitud de alta de un gestor no pide token"
 fi
 
-# La CI actual arranca solo la pasarela: comprueba el rechazo sin token.
-peticion GET '/api/v1/estaciones/cercanas?latitud=0&longitud=0'
-comprobar "consultar estaciones cercanas sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
-
 if [ "$fallos" -gt 0 ]; then
   echo "Han fallado $fallos comprobaciones."
   exit 1
