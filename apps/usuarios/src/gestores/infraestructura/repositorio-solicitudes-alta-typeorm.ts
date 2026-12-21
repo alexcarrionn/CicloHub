@@ -71,6 +71,23 @@ export class RepositorioSolicitudesAltaTypeorm extends RepositorioSolicitudesAlt
     return fila ? SolicitudAltaEntityMapper.aDominio(fila) : null;
   }
 
+  async findPendientes(): Promise<SolicitudAlta[]> {
+    const filas = await this.filas.find({
+      where: { estado: EstadoSolicitud.PENDIENTE },
+      order: { creadaEn: 'ASC', id: 'ASC' },
+    });
+    return filas.map((fila) => SolicitudAltaEntityMapper.aDominio(fila));
+  }
+
+  /** `SELECT ... FOR UPDATE`: solo funciona dentro de una transacción. */
+  async findByIdParaRevisar(id: string): Promise<SolicitudAlta | null> {
+    const fila = await this.filas.findOne({
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    return fila ? SolicitudAltaEntityMapper.aDominio(fila) : null;
+  }
+
   async remove(id: string): Promise<boolean> {
     const resultado = await this.filas.delete({ id });
     return (resultado.affected ?? 0) > 0;
