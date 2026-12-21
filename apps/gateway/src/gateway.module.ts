@@ -46,7 +46,8 @@ export class GatewayModule implements NestModule {
       .apply(JwtMiddleware)
       .exclude(
         { path: 'api/v1/sesiones', method: RequestMethod.POST },
-        // Quien pide el alta como gestor todavía no tiene cuenta (E3-19).
+        // Quien pide el alta como gestor todavía no tiene cuenta (E3-19). Solo
+        // esa ruta exacta: la revisión del admin (E3-85) sí pide token.
         { path: 'api/v1/solicitudes-alta', method: RequestMethod.POST },
       )
       .forRoutes({ path: 'api/v1/*ruta', method: RequestMethod.ALL });
@@ -62,7 +63,8 @@ export class GatewayModule implements NestModule {
 
     consumer.apply(UsuariosProxyMiddleware).forRoutes(
       { path: 'api/v1/sesiones', method: RequestMethod.ALL },
-      { path: 'api/v1/solicitudes-alta', method: RequestMethod.ALL },
+      // POST público y, para el admin, GET y /:id/autorizacion|rechazo (E3-85)
+      { path: 'api/v1/solicitudes-alta{/*ruta}', method: RequestMethod.ALL },
       // POST /codigos-activacion y GET /codigos-activacion/:id (E3-22)
       { path: 'api/v1/codigos-activacion{/*ruta}', method: RequestMethod.ALL },
     );

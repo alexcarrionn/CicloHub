@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { SeguridadModule } from '@app/contratos';
 import { AutenticacionModule } from '../autenticacion/autenticacion.module';
+import { RevisionSolicitudesController } from './api/revision-solicitudes.controller';
 import { SolicitudesAltaController } from './api/solicitudes-alta.controller';
 import { ServicioSolicitudesAlta } from './aplicacion/servicio-solicitudes-alta';
 import { ServicioSolicitudesAltaImpl } from './aplicacion/servicio-solicitudes-alta-impl';
@@ -23,9 +25,11 @@ import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
   // De autenticación usa el repositorio de usuarios y el cifrador.
   imports: [
     AutenticacionModule,
+    // Guards del JWT y de roles: la revisión es solo para el admin.
+    SeguridadModule,
     TypeOrmModule.forFeature([SolicitudAltaEntity, GestorEntity]),
   ],
-  controllers: [SolicitudesAltaController],
+  controllers: [SolicitudesAltaController, RevisionSolicitudesController],
   providers: [
     { provide: ServicioSolicitudesAlta, useClass: ServicioSolicitudesAltaImpl },
     {

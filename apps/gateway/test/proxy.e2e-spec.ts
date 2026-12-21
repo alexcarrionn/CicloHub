@@ -182,7 +182,40 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
   );
 
   it.each([
+    ['GET', '/solicitudes-alta'],
+    ['POST', '/solicitudes-alta/un-id/autorizacion'],
+    ['POST', '/solicitudes-alta/un-id/rechazo'],
+  ])(
+    'reenvía %s %s a usuarios con el token del admin',
+    async (metodo, ruta) => {
+      const autorizacion = `Bearer ${firmar()}`;
+
+      await request(app.getHttpServer())
+        [metodo === 'GET' ? 'get' : 'post'](`/api/v1${ruta}`)
+        .set('Authorization', autorizacion);
+
+      expect(recibidas).toMatchObject([{ metodo, url: ruta, autorizacion }]);
+    },
+  );
+
+  it.each([
+    '/api/v1/solicitudes-alta/un-id/autorizacion',
+    '/api/v1/solicitudes-alta/un-id/rechazo',
+  ])('responde 401 y no reenvía POST %s sin token', async (ruta) => {
+    await request(app.getHttpServer())
+      .post(ruta)
+      .expect(HttpStatus.UNAUTHORIZED);
+
+    expect(recibidas).toEqual([]);
+  });
+
+  it.each([
     ['sin token', '/api/v1/sesiones', ''],
+    [
+      'sin token a la lista de solicitudes de alta',
+      '/api/v1/solicitudes-alta',
+      '',
+    ],
     ['sin token a códigos de activación', '/api/v1/codigos-activacion', ''],
     ['sin token a estaciones', '/api/v1/estaciones', ''],
     ['sin token a bicicletas', '/api/v1/bicicletas', ''],
