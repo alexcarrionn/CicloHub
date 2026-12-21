@@ -1,6 +1,7 @@
 import { UniqueEntityID } from '@app/shared';
 import { Email } from '../../autenticacion/dominio/email';
 import { DatoSolicitudNoValidoError } from './errores/dato-solicitud-no-valido.error';
+import { SolicitudYaRevisadaError } from './errores/solicitud-ya-revisada.error';
 import { EstadoSolicitud } from './estado-solicitud';
 import { NombrePlan, Plan } from './plan';
 import { DatosSolicitud, SolicitudAlta } from './solicitud-alta';
@@ -90,6 +91,66 @@ describe('SolicitudAlta', () => {
       expect(solicitud.id.equals(id)).toBe(true);
       expect(solicitud.estado).toBe(EstadoSolicitud.RECHAZADA);
       expect(solicitud.estaPendiente()).toBe(false);
+    });
+  });
+
+  // Caja blanca de revisar(), común a autorizar() y rechazar(): un camino con
+  // la solicitud pendiente y otro con cada estado ya revisado.
+  describe('autorizar y rechazar: pruebas de camino básico', () => {
+    function solicitudPendiente(): SolicitudAlta {
+      return SolicitudAlta.solicitar(datosSolicitud()).value as SolicitudAlta;
+    }
+
+    function solicitudEn(estado: EstadoSolicitud): SolicitudAlta {
+      return SolicitudAlta.create({ ...datosSolicitud(), estado })
+        .value as SolicitudAlta;
+    }
+
+    it('autorizar deja la solicitud pendiente en AUTORIZADA', () => {
+      const solicitud = solicitudPendiente();
+
+      const resultado = solicitud.autorizar();
+
+      expect(resultado.isRight()).toBe(true);
+      expect(solicitud.estado).toBe(EstadoSolicitud.AUTORIZADA);
+      expect(solicitud.estaPendiente()).toBe(false);
+    });
+
+    it('rechazar deja la solicitud pendiente en RECHAZADA', () => {
+      const solicitud = solicitudPendiente();
+
+      const resultado = solicitud.rechazar();
+
+      expect(resultado.isRight()).toBe(true);
+      expect(solicitud.estado).toBe(EstadoSolicitud.RECHAZADA);
+    });
+
+    // Tabla de decisión: estado ya revisado × operación.
+    it.each([
+      [EstadoSolicitud.AUTORIZADA, 'autorizar'],
+      [EstadoSolicitud.AUTORIZADA, 'rechazar'],
+      [EstadoSolicitud.RECHAZADA, 'autorizar'],
+      [EstadoSolicitud.RECHAZADA, 'rechazar'],
+    ] as const)(
+      'con la solicitud %s, %s devuelve SolicitudYaRevisadaError y no cambia el estado',
+      (estado, operacion) => {
+        const solicitud = solicitudEn(estado);
+
+        const resultado = solicitud[operacion]();
+
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(SolicitudYaRevisadaError);
+        expect(resultado.value).toMatchObject({ estado });
+        expect(solicitud.estado).toBe(estado);
+      },
+    );
+
+    it('no registra eventos: el evento es del gestor que se crea', () => {
+      const solicitud = solicitudPendiente();
+
+      solicitud.autorizar();
+
+      expect(solicitud.pullDomainEvents()).toHaveLength(0);
     });
   });
 
