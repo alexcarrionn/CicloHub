@@ -12,6 +12,7 @@ import { RepositorioUsuarios } from './dominio/repositorio-usuarios';
 import { CifradorContrasenasBcrypt } from './infraestructura/cifrador-contrasenas-bcrypt';
 import { EmisorTokensJwt } from './infraestructura/emisor-tokens-jwt';
 import { RepositorioUsuariosTypeorm } from './infraestructura/repositorio-usuarios-typeorm';
+import { SemillaAdmin } from './infraestructura/semilla-admin';
 import { UsuarioEntity } from './infraestructura/usuario.entity';
 
 /**
@@ -37,6 +38,8 @@ import { UsuarioEntity } from './infraestructura/usuario.entity';
     { provide: CifradorContrasenas, useClass: CifradorContrasenasBcrypt },
     { provide: EmisorTokens, useClass: EmisorTokensJwt },
     { provide: RepositorioUsuarios, useClass: RepositorioUsuariosTypeorm },
+    // Crea el admin al arrancar, después de las migraciones (E3-85).
+    SemillaAdmin,
   ],
   // Los usa el contexto de gestores: el email de una solicitud de alta no puede
   // ser el de un usuario que ya existe, y su contraseña se cifra igual.
