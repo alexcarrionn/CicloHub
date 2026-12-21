@@ -43,6 +43,23 @@ export interface DatosEstadoBicicletaCambiado {
 }
 
 /**
+ * Datos del evento que emite prestamos cuando un usuario devuelve una bici
+ * marcando que está averiada (E3-72). incidencias lo escucha para abrir la
+ * incidencia (E3-18).
+ */
+export interface DatosAveriaReportada {
+  alquilerId: string;
+  bicicletaId: string;
+  /** Estación en la que se ha devuelto la bici. */
+  estacionId: string;
+  /** Usuario que ha reportado la avería. */
+  usuarioId: string;
+  /** Gestor dueño de la bici. */
+  gestorId: string;
+  descripcion: string;
+}
+
+/**
  * Topic en el que se publica cada evento: el del servicio que lo emite. El
  * adaptador del bus lo usa para saber dónde publicar y a qué topic
  * suscribirse.
