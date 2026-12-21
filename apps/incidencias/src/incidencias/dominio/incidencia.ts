@@ -1,0 +1,182 @@
+import {
+  AggregateRoot,
+  Either,
+  left,
+  right,
+  UniqueEntityID,
+} from '@app/shared';
+import { DatoObligatorioError } from './errores/dato-obligatorio.error';
+import { DescripcionNoValidaError } from './errores/descripcion-no-valida.error';
+import { EstadoIncidencia } from './estado-incidencia';
+import {
+  EventoIncidencia,
+  IncidenciaCreadaEvent,
+} from './eventos/incidencia-creada.event';
+
+export interface IncidenciaProps {
+  /** Gestor dueño de la bici: la incidencia solo la ve él. */
+  gestorId: string;
+  bicicletaId: string;
+  /** Estación en la que se devolvió la bici averiada. */
+  estacionId: string;
+  /** Usuario que reportó la avería al devolverla. */
+  usuarioId: string;
+  descripcion: string;
+  estado: EstadoIncidencia;
+  creadaEn: Date;
+}
+
+/** Lo que llega de la avería para abrir la incidencia, sin validar. */
+export type DatosAveria = Pick<
+  IncidenciaProps,
+  'gestorId' | 'bicicletaId' | 'estacionId' | 'usuarioId' | 'descripcion'
+>;
+
+/** Datos que no pueden venir vacíos, en el orden en que se comprueban. */
+const OBLIGATORIOS = [
+  'gestorId',
+  'bicicletaId',
+  'estacionId',
+  'usuarioId',
+] as const;
+
+/**
+ * Incidencia sobre una bici averiada, con Event Sourcing.
+ *
+ * En Java/JPA el estado sería la fila de la tabla. Aquí la fuente de verdad
+ * es la lista de eventos del stream `incidencia-{id}`: para cargarla se
+ * reproducen sus eventos en orden (`rehidratar`), y al cambiarla no se
+ * sobrescribe nada, se añaden eventos nuevos (`cambiosPendientes`).
+ */
+export class Incidencia extends AggregateRoot<IncidenciaProps> {
+  static readonly MAX_DESCRIPCION = 500;
+
+  /** Eventos que ya están guardados en el stream (0 si es nueva). */
+  private versionGuardada = 0;
+
+  /** Eventos producidos en esta operación que aún no se han guardado. */
+  private cambios: EventoIncidencia[] = [];
+
+  private constructor(props: IncidenciaProps, id: UniqueEntityID) {
+    super(props, id);
+  }
+
+  /**
+   * Abre una incidencia nueva, en estado ABIERTA, por una avería reportada al
+   * devolver una bici. `ocurridoEn` es el momento de la avería: se usa como
+   * fecha de creación para que reproducir el evento dé siempre lo mismo.
+   */
+  static abrirPorAveria(
+    id: UniqueEntityID,
+    datos: DatosAveria,
+    ocurridoEn: Date,
+  ): Either<DatoObligatorioError | DescripcionNoValidaError, Incidencia> {
+    const campoVacio = OBLIGATORIOS.find((campo) => datos[campo].trim() === '');
+    if (campoVacio !== undefined) {
+      return left(DatoObligatorioError.create(campoVacio));
+    }
+    const descripcion = datos.descripcion.trim();
+    if (descripcion === '' || descripcion.length > Incidencia.MAX_DESCRIPCION) {
+      return left(DescripcionNoValidaError.create(Incidencia.MAX_DESCRIPCION));
+    }
+
+    const creada = new IncidenciaCreadaEvent(
+      id.value,
+      datos.gestorId.trim(),
+      datos.bicicletaId.trim(),
+      datos.estacionId.trim(),
+      datos.usuarioId.trim(),
+      descripcion,
+      ocurridoEn,
+    );
+    const incidencia = new Incidencia(Incidencia.propsDe(creada), id);
+    incidencia.cambios.push(creada);
+    return right(incidencia);
+  }
+
+  /**
+   * Reconstruye una incidencia guardada reproduciendo su historial. No genera
+   * cambios pendientes: los eventos ya están guardados.
+   *
+   * Un historial que no empieza por `IncidenciaCreada` es un dato corrupto,
+   * no un error de negocio, así que se lanza una excepción.
+   */
+  static rehidratar(
+    id: UniqueEntityID,
+    historial: EventoIncidencia[],
+  ): Incidencia {
+    const [primero, ...resto] = historial;
+    if (primero === undefined) {
+      throw new Error(`La incidencia ${id.value} no tiene eventos`);
+    }
+    if (resto.length > 0) {
+      // Este cuatrimestre solo existe IncidenciaCreada. Cuando haya más
+      // eventos (asignada, resuelta…) se aplicarán aquí, en orden.
+      throw new Error(
+        `La incidencia ${id.value} tiene eventos que este servicio no sabe aplicar`,
+      );
+    }
+    const incidencia = new Incidencia(Incidencia.propsDe(primero), id);
+    incidencia.versionGuardada = historial.length;
+    return incidencia;
+  }
+
+  private static propsDe(creada: IncidenciaCreadaEvent): IncidenciaProps {
+    return {
+      gestorId: creada.gestorId,
+      bicicletaId: creada.bicicletaId,
+      estacionId: creada.estacionId,
+      usuarioId: creada.usuarioId,
+      descripcion: creada.descripcion,
+      estado: EstadoIncidencia.ABIERTA,
+      creadaEn: creada.occurredOn,
+    };
+  }
+
+  /** Eventos que hay que añadir al stream, en orden. */
+  cambiosPendientes(): EventoIncidencia[] {
+    return [...this.cambios];
+  }
+
+  /** Lo llama el repositorio cuando ya ha guardado los cambios pendientes. */
+  marcarCambiosGuardados(): void {
+    this.versionGuardada += this.cambios.length;
+    this.cambios = [];
+  }
+
+  /**
+   * Número de eventos guardados. Es la versión esperada al guardar
+   * (concurrencia optimista): 0 significa que el stream no debe existir.
+   */
+  get version(): number {
+    return this.versionGuardada;
+  }
+
+  get gestorId(): string {
+    return this.props.gestorId;
+  }
+
+  get bicicletaId(): string {
+    return this.props.bicicletaId;
+  }
+
+  get estacionId(): string {
+    return this.props.estacionId;
+  }
+
+  get usuarioId(): string {
+    return this.props.usuarioId;
+  }
+
+  get descripcion(): string {
+    return this.props.descripcion;
+  }
+
+  get estado(): EstadoIncidencia {
+    return this.props.estado;
+  }
+
+  get creadaEn(): Date {
+    return this.props.creadaEn;
+  }
+}
