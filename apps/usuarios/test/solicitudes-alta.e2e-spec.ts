@@ -22,6 +22,7 @@ const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const EMAIL = 'lucia@ayto-ejemplo.es';
 const CONTRASENA = 'contrasena-de-prueba';
 const TABLA_SOLICITUDES = 'solicitudes_alta';
+const TABLA_USUARIOS = 'usuarios';
 
 /** Una solicitud correcta, con los cambios que necesite cada caso. */
 function cuerpoSolicitud(cambios: Record<string, unknown> = {}) {
@@ -62,7 +63,7 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
   });
 
   beforeEach(async () => {
-    await vaciarTablas(dataSource, [TABLA_SOLICITUDES]);
+    await vaciarTablas(dataSource, [TABLA_SOLICITUDES, TABLA_USUARIOS]);
   });
 
   afterAll(async () => {
@@ -215,7 +216,6 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
     });
 
     it('responde 409 si ya hay un gestor con ese email', async () => {
-      // Email propio: los usuarios aún están en memoria y duran toda la suite.
       const emailGestor = 'gestor-existente@ayto-ejemplo.es';
       const gestor = Usuario.create({
         email: Email.create(emailGestor).value as Email,

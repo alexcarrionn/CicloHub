@@ -1,6 +1,7 @@
 import type { Migraciones } from '@app/persistencia';
 import { CrearCodigosActivacion1797504634980 } from './1797504634980-CrearCodigosActivacion';
 import { CrearSolicitudesAlta1797509457866 } from './1797509457866-CrearSolicitudesAlta';
+import { CrearUsuariosYGestores1797848430221 } from './1797848430221-CrearUsuariosYGestores';
 
 /**
  * Migraciones del servicio, en orden. Cada migración nueva se importa y se
@@ -13,4 +14,5 @@ import { CrearSolicitudesAlta1797509457866 } from './1797509457866-CrearSolicitu
 export const MIGRACIONES: Migraciones = [
   CrearCodigosActivacion1797504634980,
   CrearSolicitudesAlta1797509457866,
+  CrearUsuariosYGestores1797848430221,
 ];
