@@ -3,14 +3,17 @@ name: Resumen con IA
 # En cada pull request, una IA de Groq resume en lenguaje natural
 # qué cambia y lo publica como comentario en el PR.
 #
-# Usa pull_request_target para que también funcione con PRs desde forks:
-# se ejecuta el workflow de la rama base, con secretos y permiso para comentar.
+# Usa pull_request: los PR salen de ramas de este repositorio, así que el
+# workflow tiene el secreto y permiso para comentar. En un PR desde un fork no
+# hay secreto, y el comentario dice que la IA ha fallado.
+# No se usa pull_request_target: GitHub lo bloquea por defecto en los
+# repositorios públicos, porque da secretos y escritura a código de forks.
 # AVISO DE SEGURIDAD: este workflow NUNCA debe ejecutar código del PR
 # (nada de npm ci, builds, tests ni scripts del fork) ni interpolar datos
 # del PR (título, cuerpo, nombre de rama) con ${{ }} dentro de un run:.
 # El código del PR solo se lee con git diff y se envía como texto a la IA.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 
 concurrency:
@@ -29,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # se hace checkout de la rama base (por defecto en pull_request_target)
+      # basta con el historial: el código del PR solo se lee con git diff
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
