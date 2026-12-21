@@ -5,6 +5,7 @@ import {
   urlBaseDePruebas,
   vaciarTablas,
 } from '@app/persistencia/pruebas';
+import { MensajeOutboxEntity } from '@app/persistencia';
 import { DataSource } from 'typeorm';
 import { Email } from '../src/autenticacion/dominio/email';
 import { UsuarioEntity } from '../src/autenticacion/infraestructura/usuario.entity';
@@ -67,6 +68,7 @@ describe('Revisión de solicitudes contra PostgreSQL', () => {
       'solicitudes_alta',
       'gestores',
       'usuarios',
+      'outbox',
     ]);
   });
 
@@ -110,6 +112,33 @@ describe('Revisión de solicitudes contra PostgreSQL', () => {
     expect(await filas(UsuarioEntity)).toHaveLength(0);
   });
 
+  it('si falla guardar el evento en el Outbox, no queda guardado ni el gestor ni su usuario', async () => {
+    const solicitud = await guardarPendiente();
+    // Un trigger hace fallar el INSERT en el Outbox, que es lo último que se
+    // guarda: para entonces ya se han escrito la solicitud, el gestor y el
+    // usuario en la misma transacción.
+    await dataSource.query(
+      `CREATE OR REPLACE FUNCTION fallar_outbox() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'fallo simulado en el outbox'; END $$ LANGUAGE plpgsql`,
+    );
+    await dataSource.query(
+      `CREATE TRIGGER fallar_outbox BEFORE INSERT ON "outbox" FOR EACH ROW EXECUTE FUNCTION fallar_outbox()`,
+    );
+
+    try {
+      await expect(servicio.autorizar(solicitud.id.value)).rejects.toThrow(
+        'fallo simulado en el outbox',
+      );
+    } finally {
+      await dataSource.query(`DROP TRIGGER fallar_outbox ON "outbox"`);
+      await dataSource.query(`DROP FUNCTION fallar_outbox()`);
+    }
+
+    const [fila] = await filas(SolicitudAltaEntity);
+    expect(fila.estado).toBe(EstadoSolicitud.PENDIENTE);
+    expect(await filas(GestorEntity)).toHaveLength(0);
+    expect(await filas(UsuarioEntity)).toHaveLength(0);
+  });
+
   it('si algo falla a mitad de la transacción, no queda nada guardado', async () => {
     const gestor = Gestor.darDeAlta(
       {
@@ -142,5 +171,6 @@ describe('Revisión de solicitudes contra PostgreSQL', () => {
     expect(fallida?.value).toBeInstanceOf(SolicitudYaRevisadaError);
     expect(await filas(GestorEntity)).toHaveLength(1);
     expect(await filas(UsuarioEntity)).toHaveLength(1);
+    expect(await filas(MensajeOutboxEntity)).toHaveLength(1);
   });
 });

@@ -24,6 +24,18 @@ export const EVENTOS_INTEGRACION = {
 export type NombreEventoIntegracion =
   (typeof EVENTOS_INTEGRACION)[keyof typeof EVENTOS_INTEGRACION];
 
+/** Planes del gestor que forman parte del contrato de integración. */
+export type PlanGestorIntegracion = 'BASICO' | 'PREMIUM';
+
+/**
+ * Datos del evento que se emite cuando el admin autoriza a un gestor (E3-85).
+ * estaciones-bici guarda el plan para aplicar los máximos del Básico.
+ */
+export interface DatosGestorAutorizado {
+  gestorId: string;
+  plan: PlanGestorIntegracion;
+}
+
 /** Datos del evento que se emite cuando se da de alta una bicicleta. */
 export interface DatosBicicletaDadaDeAlta {
   bicicletaId: string;

@@ -13,6 +13,7 @@ import { GestorAutorizadoEvent } from '../dominio/eventos/gestor-autorizado.even
 import { NombrePlan, Plan } from '../dominio/plan';
 import { RepositorioSolicitudesAlta } from '../dominio/repositorio-solicitudes-alta';
 import { DatosSolicitud, SolicitudAlta } from '../dominio/solicitud-alta';
+import { RegistroOutboxEnMemoria } from '../infraestructura/registro-outbox-en-memoria';
 import { RepositorioGestoresEnMemoria } from '../infraestructura/repositorio-gestores-en-memoria';
 import { RepositorioSolicitudesAltaEnMemoria } from '../infraestructura/repositorio-solicitudes-alta-en-memoria';
 import { TransaccionEnMemoria } from '../infraestructura/transaccion-en-memoria';
@@ -56,12 +57,14 @@ describe('ServicioRevisionSolicitudesImpl', () => {
   let solicitudes: RepositorioSolicitudesAltaEnMemoria;
   let gestores: RepositorioGestoresEnMemoria;
   let usuarios: RepositorioUsuariosEnMemoria;
+  let outbox: RegistroOutboxEnMemoria;
   let servicio: ServicioRevisionSolicitudes;
 
   beforeEach(async () => {
     solicitudes = new RepositorioSolicitudesAltaEnMemoria();
     gestores = new RepositorioGestoresEnMemoria();
     usuarios = new RepositorioUsuariosEnMemoria();
+    outbox = new RegistroOutboxEnMemoria();
     const modulo = await Test.createTestingModule({
       providers: [
         {
@@ -75,6 +78,7 @@ describe('ServicioRevisionSolicitudesImpl', () => {
             solicitudes,
             gestores,
             usuarios,
+            outbox,
           }),
         },
         { provide: Reloj, useValue: { ahora: () => AHORA } },
@@ -154,13 +158,13 @@ describe('ServicioRevisionSolicitudesImpl', () => {
       expect(usuario?.comprobarActivo().isRight()).toBe(true);
     });
 
-    it('el gestor registra GestorAutorizadoEvent con su plan y la hora del reloj', async () => {
+    it('guarda en el Outbox GestorAutorizadoEvent con su plan y la hora del reloj', async () => {
       const solicitud = await guardarPendiente(undefined, 'BASICO');
 
       const { gestor } = (await servicio.autorizar(solicitud.id.toString()))
         .value as Autorizacion;
 
-      expect(gestor.pullDomainEvents()).toEqual([
+      expect(outbox.eventos).toEqual([
         new GestorAutorizadoEvent(
           gestor.id.toString(),
           NombrePlan.BASICO,
@@ -176,6 +180,7 @@ describe('ServicioRevisionSolicitudesImpl', () => {
       expect(resultado.value).toBeInstanceOf(SolicitudNoEncontradaError);
       expect(gestores.todas()).toHaveLength(0);
       expect(usuarios.todas()).toHaveLength(0);
+      expect(outbox.eventos).toHaveLength(0);
     });
 
     it.each([EstadoSolicitud.AUTORIZADA, EstadoSolicitud.RECHAZADA])(
@@ -191,6 +196,7 @@ describe('ServicioRevisionSolicitudesImpl', () => {
         expect(resultado.value).toBeInstanceOf(SolicitudYaRevisadaError);
         expect(gestores.todas()).toHaveLength(0);
         expect(usuarios.todas()).toHaveLength(0);
+        expect(outbox.eventos).toHaveLength(0);
       },
     );
 
@@ -211,13 +217,14 @@ describe('ServicioRevisionSolicitudesImpl', () => {
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(SolicitudDuplicadaError);
       expect(gestores.todas()).toHaveLength(0);
+      expect(outbox.eventos).toHaveLength(0);
       const guardada = await solicitudes.findById(solicitud.id.toString());
       expect(guardada?.estado).toBe(EstadoSolicitud.PENDIENTE);
     });
   });
 
   describe('rechazar', () => {
-    it('deja la solicitud RECHAZADA, la guarda y no crea ningún gestor', async () => {
+    it('deja la solicitud RECHAZADA, la guarda y no crea ningún gestor ni evento', async () => {
       const solicitud = await guardarPendiente();
 
       const resultado = await servicio.rechazar(solicitud.id.toString());
@@ -227,6 +234,7 @@ describe('ServicioRevisionSolicitudesImpl', () => {
       expect(guardada?.estado).toBe(EstadoSolicitud.RECHAZADA);
       expect(gestores.todas()).toHaveLength(0);
       expect(usuarios.todas()).toHaveLength(0);
+      expect(outbox.eventos).toHaveLength(0);
     });
 
     it('devuelve SolicitudNoEncontradaError si no existe', async () => {

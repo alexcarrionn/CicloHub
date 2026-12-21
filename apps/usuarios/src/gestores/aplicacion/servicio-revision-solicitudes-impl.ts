@@ -34,7 +34,7 @@ export class ServicioRevisionSolicitudesImpl extends ServicioRevisionSolicitudes
   autorizar(
     solicitudId: string,
   ): Promise<Either<ErrorAutorizacion, Autorizacion>> {
-    // La solicitud, el gestor y su usuario se guardan juntos o ninguno
+    // La solicitud, el gestor, su usuario y el evento se guardan juntos o nada
     return this.transaccion.ejecutar((repositorios) =>
       this.autorizarEn(solicitudId, repositorios),
     );
@@ -58,7 +58,7 @@ export class ServicioRevisionSolicitudesImpl extends ServicioRevisionSolicitudes
 
   private async autorizarEn(
     solicitudId: string,
-    { solicitudes, gestores, usuarios }: RepositoriosTransaccion,
+    { solicitudes, gestores, usuarios, outbox }: RepositoriosTransaccion,
   ): Promise<Either<ErrorAutorizacion, Autorizacion>> {
     const solicitud = await solicitudes.findByIdParaRevisar(solicitudId);
     if (solicitud === null) {
@@ -92,6 +92,9 @@ export class ServicioRevisionSolicitudesImpl extends ServicioRevisionSolicitudes
     await solicitudes.save(solicitud);
     await gestores.save(gestor);
     await usuarios.save(usuario);
+    // GestorAutorizado va al Outbox en la misma transacción: si el servicio se
+    // cae, el relay lo publicará al volver, y si algo falla no se publica.
+    await outbox.guardarEventos(gestor.pullDomainEvents());
     return right({ solicitud, gestor });
   }
 

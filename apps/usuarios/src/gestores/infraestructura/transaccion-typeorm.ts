@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { MensajeOutboxEntity } from '@app/persistencia';
 import { DataSource } from 'typeorm';
 import { RepositorioUsuariosTypeorm } from '../../autenticacion/infraestructura/repositorio-usuarios-typeorm';
 import { UsuarioEntity } from '../../autenticacion/infraestructura/usuario.entity';
@@ -7,6 +8,7 @@ import {
   Transaccion,
 } from '../aplicacion/transaccion';
 import { GestorEntity } from './gestor.entity';
+import { RegistroOutboxTypeorm } from './registro-outbox-typeorm';
 import { RepositorioGestoresTypeorm } from './repositorio-gestores-typeorm';
 import { RepositorioSolicitudesAltaTypeorm } from './repositorio-solicitudes-alta-typeorm';
 import { SolicitudAltaEntity } from './solicitud-alta.entity';
@@ -32,6 +34,9 @@ export class TransaccionTypeorm extends Transaccion {
         ),
         usuarios: new RepositorioUsuariosTypeorm(
           manager.getRepository(UsuarioEntity),
+        ),
+        outbox: new RegistroOutboxTypeorm(
+          manager.getRepository(MensajeOutboxEntity),
         ),
       }),
     );

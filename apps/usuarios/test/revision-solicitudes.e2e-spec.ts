@@ -14,6 +14,7 @@ import {
 } from '@app/persistencia/pruebas';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { MensajeOutboxEntity } from '@app/persistencia';
 import { DataSource } from 'typeorm';
 import { UsuarioEntity } from '../src/autenticacion/infraestructura/usuario.entity';
 import { configurarApp } from '../src/configurar-app';
@@ -118,6 +119,7 @@ describe('Revisión de solicitudes de alta (E3-85, pruebas backend)', () => {
       'solicitudes_alta',
       'gestores',
       'usuarios',
+      'outbox',
     ]);
   });
 
@@ -234,6 +236,33 @@ describe('Revisión de solicitudes de alta (E3-85, pruebas backend)', () => {
     });
   });
 
+  describe('Escenario: Autorizar una solicitud (evento GestorAutorizado)', () => {
+    it('deja en el Outbox GestorAutorizado con el gestor y su plan, pendiente de publicar', async () => {
+      const solicitud = await solicitar('lucia@ayto-ejemplo.es', 'PREMIUM');
+
+      const respuesta = await revisar(
+        solicitud.id,
+        'autorizacion',
+        await comoAdmin(),
+      ).expect(HttpStatus.OK);
+
+      const { gestorId } = respuesta.body as SolicitudRespuesta;
+      expect(await filas(MensajeOutboxEntity)).toEqual([
+        expect.objectContaining({
+          tipo: 'GestorAutorizado',
+          topic: 'usuarios.eventos',
+          clave: gestorId,
+          secuencia: '1',
+          publicadoEn: null,
+          payload: expect.objectContaining({
+            tipo: 'GestorAutorizado',
+            datos: { gestorId, plan: 'PREMIUM' },
+          }) as unknown,
+        }),
+      ]);
+    });
+  });
+
   describe('Escenario: Rechazar una solicitud', () => {
     it('responde 200 con la solicitud RECHAZADA, la guarda y no crea ningún gestor', async () => {
       const solicitud = await solicitar('lucia@ayto-ejemplo.es');
@@ -252,6 +281,7 @@ describe('Revisión de solicitudes de alta (E3-85, pruebas backend)', () => {
       expect(fila.estado).toBe('RECHAZADA');
       expect(await filas(GestorEntity)).toHaveLength(0);
       expect(await filas(UsuarioEntity)).toHaveLength(0);
+      expect(await filas(MensajeOutboxEntity)).toHaveLength(0);
     });
 
     it('con la solicitud rechazada no puede iniciar sesión', async () => {
