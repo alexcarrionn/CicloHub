@@ -195,6 +195,6 @@ La sesión 8 añade **`eslint-plugin-jest`** con `jest.configs['flat/recommended
 
 ## Umbrales
 
-- **Cobertura:** objetivo del 70-80 % en el proyecto y del 80 % en el código nuevo (`codecov.yaml`, patch). La cobertura de **ramas** importa más que la de líneas.
+- **Cobertura:** objetivo orientativo del 70-80 % en el proyecto y del 80 % en el código nuevo. En `codecov.yaml` los dos estados son informativos: Codecov da el porcentaje en cada PR, pero no bloquea la fusión. Lo obligatorio son las pruebas de cada criterio de aceptación y los tipos de prueba de la tabla de arriba, no llegar a un porcentaje. No escribas pruebas solo para subir la cobertura; si el código nuevo queda muy por debajo, revisa si falta probar algo importante. La cobertura de **ramas** importa más que la de líneas.
 - **Mutación:** puntuación de 0,8 o más en el módulo que se analice.
 - **Rendimiento:** los límites (APDEX, tiempos de respuesta) se fijan en el plan de pruebas de rendimiento y se comprueban con aserciones de JMeter.
