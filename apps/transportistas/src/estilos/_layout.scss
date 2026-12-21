@@ -1,0 +1,50 @@
+@use 'variables' as variables;
+
+.aplicacion {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.cabecera-aplicacion {
+  display: flex;
+  flex-direction: column;
+  gap: variables.$espaciado-base;
+  align-items: flex-start;
+  padding: variables.$espaciado-base;
+  border-bottom: 1px solid variables.$color-borde;
+  background: white;
+}
+
+.contenido-principal {
+  width: min(
+    calc(100% - 2 * variables.$espaciado-base),
+    variables.$ancho-contenido
+  );
+  flex: 1;
+  margin-inline: auto;
+  padding-block: 2rem;
+}
+
+.presentacion {
+  max-width: 48rem;
+  padding: 1.5rem;
+  border: 1px solid variables.$color-borde;
+  border-radius: 1rem;
+  background: white;
+}
+
+.pie-aplicacion {
+  padding: variables.$espaciado-base;
+  border-top: 1px solid variables.$color-borde;
+  text-align: center;
+}
+
+@media (min-width: 48rem) {
+  .cabecera-aplicacion {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 2rem;
+  }
+}

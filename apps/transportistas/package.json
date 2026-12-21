@@ -1,0 +1,49 @@
+{
+  "name": "@ciclohub/transportistas",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:css": "sass --no-source-map --style=compressed src/estilos/main.scss public/css/aplicacion.css && tailwindcss -i src/estilos/tailwind.css -o public/css/tailwind.css --minify",
+    "build": "npm run build:css && nest build",
+    "start": "nest start",
+    "start:dev": "npm run build:css && nest start --watch",
+    "start:prod": "node dist/main.js",
+    "test": "npm run build:css && jest --config jest.config.cjs",
+    "test:watch": "jest --config jest.config.cjs --watch",
+    "test:coverage": "npm run build:css && jest --config jest.config.cjs --coverage --runInBand",
+    "test:e2e": "npm run build:css && jest --config jest.config.cjs --runInBand",
+    "test:browser": "cypress run"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.1",
+    "@nestjs/core": "^11.0.1",
+    "@nestjs/platform-express": "^11.0.1",
+    "express": "^5.0.0",
+    "express-handlebars": "^8.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@nestjs/testing": "^11.0.1",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@types/express": "^5.0.0",
+    "@types/jsdom": "^21.1.7",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "@types/supertest": "^6.0.2",
+    "@tailwindcss/cli": "^4.1.0",
+    "cypress": "^15.0.0",
+    "daisyui": "^5.0.0",
+    "jest": "^30.0.0",
+    "jsdom": "^26.0.0",
+    "sass": "^1.83.0",
+    "supertest": "^7.0.0",
+    "tailwindcss": "^4.1.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.7.3"
+  }
+}

@@ -58,6 +58,22 @@ services:
       redis: { condition: service_healthy }
       kafka-topics: { condition: service_completed_successfully }
 
+  # Relay independiente: reutiliza la imagen y la base de estaciones-bici.
+  # Espera al HTTP para que su proceso haya completado las migraciones.
+  estaciones-bici-outbox:
+    <<: *microservicio
+    build: { context: ., args: { APP: estaciones-bici } }
+    command: ['node', 'dist/main']
+    environment:
+      <<: *entorno-microservicio
+      OUTBOX_RELAY: 'true'
+      DATABASE_URL: postgres://estaciones_bici:${POSTGRES_ESTACIONES_BICI_PASSWORD}@postgres:5432/estaciones_bici
+    depends_on:
+      estaciones-bici: { condition: service_healthy }
+      kafka-topics: { condition: service_completed_successfully }
+    healthcheck:
+      disable: true
+
   prestamos:
     <<: *microservicio
     build: { context: ., args: { APP: prestamos } }

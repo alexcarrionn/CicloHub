@@ -79,7 +79,19 @@ Cambiar de base de datos o añadir otra es una decisión del equipo: pregunta an
 
 ## Outbox
 
-En PostgreSQL, una tabla `outbox` (id del evento, topic, clave, tipo, payload, fecha y fecha de envío) que se escribe **en la misma transacción** que el cambio de negocio. Un publicador la lee en orden, publica en Kafka y marca la fila como enviada. Como puede enviar dos veces, los consumidores son idempotentes.
+En PostgreSQL, una tabla `outbox` (id del evento, topic, clave, tipo, payload, fecha y fecha de envío) que se escribe **en la misma transacción** que el cambio de negocio. Un relay lee los pendientes en orden, publica en Kafka y los marca como publicados solo tras el ACK. No sustituye a la idempotencia de consumidores ni a la DLQ de mensajes consumidos.
+
+### Implementación vigente en CicloHub (E3-140)
+
+- El alcance implementado es **`estaciones-bici`**: alta de bicicletas (`BicicletaDadaDeAlta`) y cambios de estado al recoger o entregar (`EstadoBicicletaCambiado`). No se presupone que usuarios, préstamos o incidencias estén cubiertos por este Outbox.
+- La tabla `outbox` vive en la base `estaciones_bici` y se migra desde `apps/estaciones-bici/src/persistencia/migraciones/`. Guarda `id_evento`, `tipo`, `topic`, `clave` (id de bicicleta), `secuencia`, el sobre de integración completo en `payload`, `creado_en`, `publicado_en`, `intentos` y `ultimo_error`.
+- El agregado se guarda y el evento se inserta usando el mismo `EntityManager` de TypeORM. Los eventos se traducen a los contratos de `libs/contratos` y el `idEvento` del sobre se conserva al publicar/reintentar.
+- `secuencia` es creciente por `clave`, se asigna dentro de la transacción y tiene una restricción única `(clave, secuencia)`. Las operaciones de recogida/entrega conservan el bloqueo de la fila de la bicicleta hasta confirmar la transacción; el relay lee por `clave, secuencia` para preservar el orden por agregado.
+- El relay es un proceso Nest separado del servidor HTTP: imagen `estaciones-bici` ejecutada con `OUTBOX_RELAY=true`, servicio `estaciones-bici-outbox` en Compose. Consulta lotes de hasta 100 mensajes cada segundo; ante fallos incrementa `intentos`, persiste `ultimo_error`, conserva el mensaje pendiente y aplica backoff exponencial con tope de 30 segundos. Al reiniciar vuelve a consultar PostgreSQL, sin repetir la operación de negocio.
+- El relay aplaza la conexión del productor Kafka hasta publicar. Así puede arrancar si Kafka está caído; los demás módulos conservan la conexión temprana predeterminada de `KafkaModule`.
+- La entrega es **al menos una vez**: si Kafka confirma y el proceso cae antes de actualizar `publicado_en`, el mensaje puede duplicarse con el mismo `idEvento`. Cada consumidor futuro debe deduplicar ese id en su propio contexto. No se envían los fallos de publicación a la DLQ de consumidores.
+- El healthcheck HTTP heredado está desactivado para el proceso worker porque no escucha HTTP. Aún no hay métricas/alertas de backlog; acordar su umbral y mecanismo antes de añadir monitorización.
+- Para aplicar Outbox a otro microservicio, confirmar alcance y adaptar su propia transacción, base, contratos y relay. Incidencias usa KurrentDB y requiere una decisión específica; no reutilizar automáticamente la tabla PostgreSQL.
 
 ## Redis: caché *cache-aside*
 

@@ -1,19 +1,10 @@
-import { Repository } from '@app/shared';
+import { RepositorioDeGestor } from '@app/shared';
 import { Bicicleta } from './bicicleta';
 
 /** Puerto del almacén de bicicletas. */
-export abstract class RepositorioBicicletas extends Repository<Bicicleta> {
+export abstract class RepositorioBicicletas extends RepositorioDeGestor<Bicicleta> {
   /** Todas las bicicletas del gestor, también las de baja. Vacío si no tiene. */
   abstract findByGestor(gestorId: string): Promise<Bicicleta[]>;
-
-  /**
-   * Busca una bicicleta del gestor; devuelve `null` si no existe o es de otro.
-   * Todo lo que llega por HTTP usa este método y no `findById`.
-   */
-  abstract findByIdDeGestor(
-    id: string,
-    gestorId: string,
-  ): Promise<Bicicleta | null>;
 
   /**
    * Igual que `findByIdDeGestor`, pero nadie más puede modificar la bici hasta

@@ -32,42 +32,45 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
     bicicletaId,
   }: SolicitudRecogida): Promise<Either<ErrorRecogida, Bicicleta>> {
     // La bici y la estación cambian juntas, o no cambia ninguna
-    return this.transaccion.ejecutar(async ({ bicicletas, estaciones }) => {
-      const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
-        bicicletaId,
-        gestorId,
-      );
-      if (bicicleta === null) {
-        return left(BicicletaNoEncontradaError.create());
-      }
-      // Se comprueba antes de buscar la estación: una bici EN_TRANSITO no
-      // está en ninguna, y el error útil es que no está disponible
-      if (!bicicleta.estaDisponible()) {
-        return left(BicicletaNoDisponibleError.create());
-      }
-      const estacion = await estaciones.findByBicicletaParaModificar(
-        bicicletaId,
-        gestorId,
-      );
-      if (estacion === null) {
-        return left(BicicletaNoAncladaError.create());
-      }
+    return this.transaccion.ejecutar(
+      async ({ bicicletas, estaciones, outbox }) => {
+        const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
+          bicicletaId,
+          gestorId,
+        );
+        if (bicicleta === null) {
+          return left(BicicletaNoEncontradaError.create());
+        }
+        // Se comprueba antes de buscar la estación: una bici EN_TRANSITO no
+        // está en ninguna, y el error útil es que no está disponible
+        if (!bicicleta.estaDisponible()) {
+          return left(BicicletaNoDisponibleError.create());
+        }
+        const estacion = await estaciones.findByBicicletaParaModificar(
+          bicicletaId,
+          gestorId,
+        );
+        if (estacion === null) {
+          return left(BicicletaNoAncladaError.create());
+        }
 
-      // Las comprobaciones de arriba fijan el orden de los errores, pero quien
-      // manda es el dominio: si dice que no, no se guarda nada
-      const recogida = bicicleta.recoger(this.reloj.ahora());
-      if (recogida.isLeft()) {
-        return left(recogida.value);
-      }
-      const liberacion = estacion.liberarBicicleta(bicicletaId);
-      if (liberacion.isLeft()) {
-        return left(liberacion.value);
-      }
+        // Las comprobaciones de arriba fijan el orden de los errores, pero quien
+        // manda es el dominio: si dice que no, no se guarda nada
+        const recogida = bicicleta.recoger(this.reloj.ahora());
+        if (recogida.isLeft()) {
+          return left(recogida.value);
+        }
+        const liberacion = estacion.liberarBicicleta(bicicletaId);
+        if (liberacion.isLeft()) {
+          return left(liberacion.value);
+        }
 
-      await bicicletas.save(bicicleta);
-      await estaciones.save(estacion);
-      return right(bicicleta);
-    });
+        await bicicletas.save(bicicleta);
+        await estaciones.save(estacion);
+        await outbox.guardarEventos(bicicleta.pullDomainEvents());
+        return right(bicicleta);
+      },
+    );
   }
 
   entregar({
@@ -76,7 +79,7 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
     estacionId,
   }: SolicitudEntrega): Promise<Either<ErrorEntrega, Bicicleta>> {
     return this.transaccion.ejecutar(
-      async ({ bicicletas, estaciones, historial }) => {
+      async ({ bicicletas, estaciones, historial, outbox }) => {
         const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
           bicicletaId,
           gestorId,
@@ -117,6 +120,7 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
             llegadaEn: ahora,
           }),
         );
+        await outbox.guardarEventos(bicicleta.pullDomainEvents());
         return right(bicicleta);
       },
     );

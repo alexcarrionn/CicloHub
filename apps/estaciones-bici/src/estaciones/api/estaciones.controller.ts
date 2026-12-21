@@ -27,12 +27,16 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { Response } from 'express';
-import { ErrorResponseDto, ESQUEMA_JWT } from '@app/contratos';
-import { JwtGuard } from '../../seguridad/jwt.guard';
-import type { PeticionAutenticada } from '../../seguridad/peticion-autenticada';
-import { Roles } from '../../seguridad/roles.decorator';
-import { RolesGuard } from '../../seguridad/roles.guard';
+import type { Request, Response } from 'express';
+import {
+  AutenticacionGuard,
+  ErrorResponseDto,
+  ESQUEMA_JWT,
+  Roles,
+  RolesGuard,
+  UsuarioActual,
+} from '@app/contratos';
+import type { UsuarioAutenticado } from '@app/contratos';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
 import { ServicioEstacionesCercanas } from '../aplicacion/servicio-estaciones-cercanas';
 import { AnclajeMapper } from './anclaje.mapper';
@@ -50,7 +54,7 @@ import { EstacionCercanaMapper } from './estacion-cercana.mapper';
 @ApiTags('estaciones')
 @ApiBearerAuth(ESQUEMA_JWT)
 @Controller('estaciones')
-@UseGuards(JwtGuard, RolesGuard)
+@UseGuards(AutenticacionGuard, RolesGuard)
 export class EstacionesController {
   constructor(
     private readonly servicio: ServicioEstaciones,
@@ -80,7 +84,7 @@ export class EstacionesController {
   })
   @ApiForbiddenResponse({
     type: ErrorResponseDto,
-    description: 'SIN_PERMISOS o GESTOR_NECESARIO',
+    description: 'ROL_NO_PERMITIDO',
   })
   @ApiConflictResponse({
     type: ErrorResponseDto,
@@ -88,7 +92,9 @@ export class EstacionesController {
   })
   async crear(
     @Body() datos: CrearEstacionRequestDto,
-    @Req() peticion: PeticionAutenticada,
+    // La petición solo hace falta para montar el Location.
+    @Req() peticion: Request,
+    @UsuarioActual() usuario: UsuarioAutenticado,
     @Res() respuesta: Response,
   ): Promise<void> {
     const resultado = await this.servicio.darDeAlta({
@@ -98,7 +104,7 @@ export class EstacionesController {
       longitud: datos.longitud,
       capacidad: datos.capacidad,
       // Sale siempre del token. Si falta, el dominio rechaza el alta.
-      gestorId: peticion.usuario.gestorId ?? '',
+      gestorId: usuario.gestorId ?? '',
     });
     if (resultado.isLeft()) {
       throw ErrorHttpMapper.aHttp(resultado.value);
@@ -131,13 +137,16 @@ export class EstacionesController {
     type: ErrorResponseDto,
     description: 'NO_AUTENTICADO',
   })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'SIN_PERMISOS' })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'ROL_NO_PERMITIDO',
+  })
   async buscarCercanas(
     @Query() datos: BuscarEstacionesCercanasRequestDto,
-    @Req() peticion: PeticionAutenticada,
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<EstacionCercanaResponseDto[]> {
     const resultado = await this.servicioCercanas.buscar({
-      gestorId: peticion.usuario.gestorId ?? '',
+      gestorId: usuario.gestorId ?? '',
       latitud: datos.latitud,
       longitud: datos.longitud,
       radioKm: datos.radioKm,
@@ -165,18 +174,21 @@ export class EstacionesController {
     type: ErrorResponseDto,
     description: 'NO_AUTENTICADO',
   })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'SIN_PERMISOS' })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'ROL_NO_PERMITIDO',
+  })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
     description: 'ESTACION_NO_ENCONTRADA: no existe o es de otro gestor',
   })
   async consultarAnclajes(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() peticion: PeticionAutenticada,
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<AnclajesEstacionResponseDto> {
     const resultado = await this.servicio.consultarAnclajes(
       id,
-      peticion.usuario.gestorId ?? '',
+      usuario.gestorId ?? '',
     );
     if (resultado.isLeft()) {
       throw ErrorHttpMapper.aHttp(resultado.value);
@@ -203,7 +215,10 @@ export class EstacionesController {
     type: ErrorResponseDto,
     description: 'NO_AUTENTICADO',
   })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'SIN_PERMISOS' })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'ROL_NO_PERMITIDO',
+  })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
     description: 'ESTACION_NO_ENCONTRADA o ANCLAJE_NO_ENCONTRADO',
@@ -216,14 +231,14 @@ export class EstacionesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('numero', ParseIntPipe) numero: number,
     @Body() datos: CambiarEstadoAnclajeRequestDto,
-    @Req() peticion: PeticionAutenticada,
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<AnclajeResponseDto> {
     const resultado = await this.servicio.cambiarEstadoAnclaje({
       estacionId: id,
       numero,
       estado: datos.estado,
       // Sale siempre del token. Si falta, no encuentra ninguna estación.
-      gestorId: peticion.usuario.gestorId ?? '',
+      gestorId: usuario.gestorId ?? '',
     });
     if (resultado.isLeft()) {
       throw ErrorHttpMapper.aHttp(resultado.value);

@@ -1,6 +1,7 @@
 import { RepositorioEstaciones } from '../../estaciones/dominio/repositorio-estaciones';
 import { RepositorioBicicletas } from '../dominio/repositorio-bicicletas';
 import { RepositorioHistorialBicicletas } from '../dominio/repositorio-historial-bicicletas';
+import { RegistroOutboxTransaccional } from './registro-outbox-transaccional';
 
 /** Repositorios que guardan dentro de la misma transacción. */
 export interface RepositoriosTransaccion {
@@ -8,6 +9,7 @@ export interface RepositoriosTransaccion {
   estaciones: RepositorioEstaciones;
   /** Estaciones por las que pasa cada bici (E3-132). */
   historial: RepositorioHistorialBicicletas;
+  outbox: RegistroOutboxTransaccional;
 }
 
 /**
