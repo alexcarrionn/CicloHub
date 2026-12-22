@@ -87,7 +87,7 @@ export class ServicioEstacionesImpl extends ServicioEstaciones {
     return right(estacion);
   }
 
-  async cambiarEstadoAnclaje({
+  cambiarEstadoAnclaje({
     gestorId,
     estacionId,
     numero,
@@ -95,23 +95,27 @@ export class ServicioEstacionesImpl extends ServicioEstaciones {
   }: SolicitudCambioEstadoAnclaje): Promise<
     Either<ErrorCambioEstadoAnclaje, Anclaje>
   > {
-    // Solo las estaciones del gestor: si es de otro, como si no existiera
-    const estacion = await this.repositorio.findByIdDeGestor(
-      estacionId,
-      gestorId,
-    );
-    if (estacion === null) {
-      return left(EstacionNoEncontradaError.create());
-    }
+    // Bloqueada, como al editar o dar de baja: si a la vez se ancla una bici,
+    // guardar la estación sin bloquearla podía borrar esa bici de su anclaje
+    return this.transaccion.ejecutar(async (estaciones) => {
+      // Solo las estaciones del gestor: si es de otro, como si no existiera
+      const estacion = await estaciones.findByIdDeGestorParaModificar(
+        estacionId,
+        gestorId,
+      );
+      if (estacion === null) {
+        return left(EstacionNoEncontradaError.create());
+      }
 
-    // La regla (no averiar un anclaje con bici) la aplica la estación
-    const resultado = estacion.cambiarEstadoAnclaje(numero, estado);
-    if (resultado.isLeft()) {
-      return left(resultado.value);
-    }
+      // La regla (no averiar un anclaje con bici) la aplica la estación
+      const resultado = estacion.cambiarEstadoAnclaje(numero, estado);
+      if (resultado.isLeft()) {
+        return left(resultado.value);
+      }
 
-    await this.repositorio.save(estacion);
-    return right(resultado.value);
+      await estaciones.save(estacion);
+      return right(resultado.value);
+    });
   }
 
   editar(

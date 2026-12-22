@@ -27,6 +27,8 @@ const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const NO_EXISTE = '0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c';
+/** Lo que se espera a ver si una petición se ha quedado bloqueada. */
+const MS_DE_ESPERA = 500;
 const TABLAS = [
   'outbox',
   'historial_bicicletas',
@@ -348,31 +350,67 @@ describe('Edición y baja de estaciones (E3-109, pruebas backend)', () => {
     });
   });
 
-  it('una baja a la vez que el alta de una bici: o se da de baja vacía, o se queda con la bici', async () => {
-    const estacion = await darDeAltaEstacion();
+  /**
+   * Bloquea la estación con una transacción de la prueba, lanza la petición y
+   * mira si se queda esperando. Una petición que lee la estación con
+   * `SELECT ... FOR UPDATE` no puede seguir hasta que la prueba la suelta; una
+   * que la lee sin bloquear terminaría enseguida y podría pisar a otra.
+   */
+  async function esperaAlBloqueo(estacionId: string, peticion: request.Test) {
+    const otraTransaccion = dataSource.createQueryRunner();
+    await otraTransaccion.connect();
+    await otraTransaccion.startTransaction();
+    await otraTransaccion.query(
+      'SELECT id FROM estaciones WHERE id = $1 FOR UPDATE',
+      [estacionId],
+    );
+    let terminada = false;
+    const enCurso = peticion.then((respuesta) => {
+      terminada = true;
+      return respuesta;
+    });
 
-    const [baja, alta] = await Promise.all([
-      darDeBaja(estacion.id),
-      darDeAltaBici(estacion.id),
-    ]);
+    await new Promise((resolver) => {
+      setTimeout(resolver, MS_DE_ESPERA);
+    });
+    const esperaba = !terminada;
+    await otraTransaccion.commitTransaction();
+    await otraTransaccion.release();
 
-    // Las dos bloquean la estación: la segunda ve lo que dejó la primera
-    const fila = await filaEstacion(estacion.id);
-    const bicisAncladas = await dataSource
-      .getRepository(AnclajeEntity)
-      .createQueryBuilder('anclaje')
-      .where('anclaje.estacion_id = :id', { id: estacion.id })
-      .andWhere('anclaje.bicicleta_id IS NOT NULL')
-      .getCount();
-    if ((baja.status as HttpStatus) === HttpStatus.OK) {
-      expect(alta.status).toBe(HttpStatus.CONFLICT);
-      expect(fila.estado).toBe('BAJA');
-      expect(bicisAncladas).toBe(0);
-    } else {
-      expect(baja.status).toBe(HttpStatus.CONFLICT);
-      expect(alta.status).toBe(HttpStatus.CREATED);
-      expect(fila.estado).toBe('ACTIVA');
-      expect(bicisAncladas).toBe(1);
-    }
+    return { esperaba, respuesta: await enCurso };
+  }
+
+  // Si dos operaciones leen la estación a la vez y las dos la guardan entera,
+  // la segunda borra lo que hizo la primera (por ejemplo, la bici de un
+  // anclaje). Por eso todas las que la cambian esperan a tenerla bloqueada.
+  describe('las operaciones que cambian la estación la bloquean hasta terminar', () => {
+    it.each([
+      [
+        'editarla',
+        (id: string) => editar(id, { nombre: 'Plaza de la Cruz, 2' }),
+      ],
+      ['darla de baja', (id: string) => darDeBaja(id)],
+      [
+        'cambiar el estado de un anclaje (E3-110)',
+        (id: string) =>
+          request(app.getHttpServer())
+            .patch(`/estaciones/${id}/anclajes/1`)
+            .set('Authorization', bearer(tokens.gestor))
+            .send({ estado: 'AVERIADO' }),
+      ],
+    ])(
+      '%s espera a que otra transacción suelte la estación',
+      async (_, peticion) => {
+        const estacion = await darDeAltaEstacion();
+
+        const { esperaba, respuesta } = await esperaAlBloqueo(
+          estacion.id,
+          peticion(estacion.id),
+        );
+
+        expect(esperaba).toBe(true);
+        expect(respuesta.status).toBe(HttpStatus.OK);
+      },
+    );
   });
 });

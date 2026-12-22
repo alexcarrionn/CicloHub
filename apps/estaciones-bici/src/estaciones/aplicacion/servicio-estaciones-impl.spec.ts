@@ -41,17 +41,19 @@ function solicitud(
 
 describe('ServicioEstacionesImpl', () => {
   let repositorio: RepositorioEstacionesEnMemoria;
+  let transaccion: TransaccionEstacionesEnMemoria;
   let servicio: ServicioEstaciones;
 
   beforeEach(async () => {
     repositorio = new RepositorioEstacionesEnMemoria();
+    transaccion = new TransaccionEstacionesEnMemoria(repositorio);
     const modulo = await Test.createTestingModule({
       providers: [
         { provide: ServicioEstaciones, useClass: ServicioEstacionesImpl },
         { provide: RepositorioEstaciones, useValue: repositorio },
         {
           provide: TransaccionEstaciones,
-          useValue: new TransaccionEstacionesEnMemoria(repositorio),
+          useValue: transaccion,
         },
       ],
     }).compile();
@@ -184,6 +186,28 @@ describe('ServicioEstacionesImpl', () => {
 
         expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
         expect(estacion.capacidadUtil).toBe(3);
+      });
+
+      it('lee la estación bloqueada dentro de una transacción', async () => {
+        const estacion = await estacionGuardada();
+        const ejecutar = jest.spyOn(transaccion, 'ejecutar');
+        const leerBloqueada = jest.spyOn(
+          repositorio,
+          'findByIdDeGestorParaModificar',
+        );
+
+        await servicio.cambiarEstadoAnclaje({
+          gestorId: GESTOR_ID,
+          estacionId: estacion.id.value,
+          numero: 1,
+          estado: EstadoAnclaje.AVERIADO,
+        });
+
+        expect(ejecutar).toHaveBeenCalledTimes(1);
+        expect(leerBloqueada).toHaveBeenCalledWith(
+          estacion.id.value,
+          GESTOR_ID,
+        );
       });
 
       it('devuelve el error del dominio si el anclaje no existe', async () => {
