@@ -174,6 +174,7 @@ describe('ServicioSolicitudesAltaImpl', () => {
         estado: EstadoUsuario.ACTIVO,
         gestorId: GESTOR_ID,
         datosPersonales: datosPersonalesDePrueba(),
+        privacidadAceptadaEn: null,
       }).value as Usuario;
       await usuarios.save(usuario);
 

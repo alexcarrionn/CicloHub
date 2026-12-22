@@ -41,7 +41,7 @@ Content-Type: application/json
   "nombre": "Pedro",
   "apellidos": "Gómez Ruiz",
   "organizacion": "Ayuntamiento de Cartagena",
-  "telefono": "968111111",
+  "telefono": "+34968111111",
   "email": "pedro@ayto-ejemplo.es",
   "contrasena": "contrasena-de-ejemplo",
   "plan": "ORO"
@@ -55,7 +55,7 @@ Content-Type: application/json
   "nombre": "Pedro",
   "apellidos": "Gómez Ruiz",
   "organizacion": "Ayuntamiento de Cartagena",
-  "telefono": "968111111",
+  "telefono": "+34968111111",
   "email": "pedro@ayto-ejemplo.es",
   "contrasena": "corta",
   "plan": "BASICO"

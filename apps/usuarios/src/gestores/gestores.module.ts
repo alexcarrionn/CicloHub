@@ -23,5 +23,7 @@ import { SolicitudAltaEntity } from './infraestructura/solicitud-alta.entity';
       useClass: RepositorioSolicitudesAltaTypeorm,
     },
   ],
+  // La activación de cuentas rechaza el email de una solicitud pendiente.
+  exports: [RepositorioSolicitudesAlta],
 })
 export class GestoresModule {}

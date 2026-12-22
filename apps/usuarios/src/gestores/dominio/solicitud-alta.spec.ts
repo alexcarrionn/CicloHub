@@ -93,16 +93,16 @@ describe('SolicitudAlta', () => {
     });
   });
 
-  // Caja negra: valores límite del teléfono (de 9 a 15 cifras, con el
-  // prefijo + opcional).
+  // Caja negra: valores límite del teléfono. Es un + obligatorio y de 10 a 12
+  // cifras (prefijo de 1 a 3 y número de 9). Ver FORMATO_TELEFONO.
   describe('teléfono: valores límite', () => {
     it.each([
-      ['8 cifras', '96800000', false],
-      ['9 cifras', '968000000', true],
-      ['15 cifras', '123456789012345', true],
-      ['16 cifras', '1234567890123456', false],
-      ['9 cifras con +', '+968000000', true],
-      ['+ en medio', '968+000000', false],
+      ['sin prefijo', '968000000', false],
+      ['+ y 9 cifras', '+968000000', false],
+      ['+ y 10 cifras', '+1968000000', true],
+      ['+ y 12 cifras', '+351968000000', true],
+      ['+ y 13 cifras', '+3519680000000', false],
+      ['+ en medio', '34+968000000', false],
     ])('%s: %s', (_caso, telefono, valido) => {
       const resultado = SolicitudAlta.solicitar(datosSolicitud({ telefono }));
 
