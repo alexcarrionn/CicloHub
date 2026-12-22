@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
 import { Coordenadas } from '../dominio/coordenadas';
 import { CoordenadasNoValidasError } from '../dominio/errores/coordenadas-no-validas.error';
+import { EstadoEstacion } from '../dominio/estado-estacion';
 import { ConsultaEstacionesCercanas } from './consulta-estaciones-cercanas';
 import {
   EstacionCercana,
@@ -34,6 +35,8 @@ export class ServicioEstacionesCercanasImpl extends ServicioEstacionesCercanas {
     const radioMetros = radioKm * METROS_POR_KILOMETRO;
     const catalogo = await this.consulta.buscarCatalogoPorGestor(gestorId);
     const estacionesCercanas = catalogo
+      // Las dadas de baja no se usan: el usuario no puede ir a por una bici (E3-109)
+      .filter((estacion) => estacion.estado !== EstadoEstacion.BAJA)
       .map((estacion) => {
         const coordenadasEstacion = Coordenadas.create({
           latitud: estacion.latitud,
