@@ -1,3 +1,6 @@
+import type { Request } from 'express';
+import type { CodigoErrorCampo } from './transportistas/api/error-http.mapper';
+
 export type Idioma = 'es' | 'en';
 
 export interface TextosAplicacion {
@@ -8,26 +11,78 @@ export interface TextosAplicacion {
   opcionEspanol: string;
   opcionIngles: string;
   textoPie: string;
+  iniciarSesion: string;
+  crearCuenta: string;
+  nombreCompleto: string;
+  email: string;
+  contrasena: string;
+  ayudaContrasena: string;
+  sinCuenta: string;
+  conCuenta: string;
+  cuentaCreada: string;
+  revisaCampos: string;
+  servidorNoDisponible: string;
+  errores: Readonly<Record<CodigoErrorCampo, string>>;
 }
 
 export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
   es: {
     nombreAplicacion: 'Transportistas',
     tituloPagina: 'Aplicación de transportistas',
-    descripcionInicio: 'Base de la aplicación MVC para transportistas.',
+    descripcionInicio:
+      'Inicia sesión para acceder a tus estaciones y a tus traslados.',
     etiquetaSelectorIdioma: 'Idioma',
     opcionEspanol: 'Español',
     opcionIngles: 'English',
     textoPie: 'CicloHub · Aplicación de transportistas',
+    iniciarSesion: 'Iniciar sesión',
+    crearCuenta: 'Crear cuenta',
+    nombreCompleto: 'Nombre completo',
+    email: 'Email',
+    contrasena: 'Contraseña',
+    ayudaContrasena: 'Al menos 8 caracteres.',
+    sinCuenta: '¿No tienes cuenta?',
+    conCuenta: '¿Ya tienes cuenta?',
+    cuentaCreada: 'Cuenta creada. Ya puedes iniciar sesión.',
+    revisaCampos: 'Revisa los campos marcados.',
+    servidorNoDisponible:
+      'No hemos podido conectar. Espera un momento y vuelve a intentarlo.',
+    errores: {
+      nombreObligatorio: 'Escribe tu nombre completo.',
+      emailObligatorio: 'Escribe tu email.',
+      emailNoValido: 'Escribe un email válido, como nombre@ejemplo.es.',
+      emailRepetido: 'Este email ya está registrado.',
+      contrasenaObligatoria: 'Escribe una contraseña.',
+      contrasenaCorta: 'La contraseña debe tener al menos 8 caracteres.',
+    },
   },
   en: {
     nombreAplicacion: 'Transportistas',
     tituloPagina: 'Transportistas application',
-    descripcionInicio: 'MVC application foundation for transporters.',
+    descripcionInicio: 'Log in to access your stations and transfers.',
     etiquetaSelectorIdioma: 'Language',
     opcionEspanol: 'Español',
     opcionIngles: 'English',
     textoPie: 'CicloHub · Transportistas application',
+    iniciarSesion: 'Log in',
+    crearCuenta: 'Create account',
+    nombreCompleto: 'Full name',
+    email: 'Email',
+    contrasena: 'Password',
+    ayudaContrasena: 'At least 8 characters.',
+    sinCuenta: "Don't have an account?",
+    conCuenta: 'Already have an account?',
+    cuentaCreada: 'Account created. You can log in now.',
+    revisaCampos: 'Check the highlighted fields.',
+    servidorNoDisponible: "We couldn't connect. Wait a moment and try again.",
+    errores: {
+      nombreObligatorio: 'Enter your full name.',
+      emailObligatorio: 'Enter your email.',
+      emailNoValido: 'Enter a valid email, like name@example.com.',
+      emailRepetido: 'This email is already registered.',
+      contrasenaObligatoria: 'Enter a password.',
+      contrasenaCorta: 'Your password must be at least 8 characters long.',
+    },
   },
 };
 
@@ -44,4 +99,18 @@ export function resolverIdioma(
     : [idiomasAceptados];
 
   return idiomasDelNavegador.includes('en') ? 'en' : 'es';
+}
+
+/** Datos de idioma que necesitan el layout y los parciales en cualquier vista. */
+export function crearModeloIdioma(peticion: Request) {
+  const idioma = resolverIdioma(
+    peticion.query.lang,
+    peticion.acceptsLanguages('es', 'en'),
+  );
+
+  return {
+    idioma,
+    textos: TEXTOS[idioma],
+    esIdiomaEspanol: idioma === 'es',
+  };
 }
