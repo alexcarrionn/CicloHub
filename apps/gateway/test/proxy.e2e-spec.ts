@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { ALGORITMO_TOKEN, AUDIENCIA_TOKEN, EMISOR_TOKEN } from '@app/contratos';
+import { ACTIVACIONES_POR_VENTANA } from '../src/seguridad/limite-activacion-cuentas.middleware';
 import { INTENTOS_POR_VENTANA } from '../src/seguridad/limite-inicio-sesion.middleware';
 import { SOLICITUDES_POR_VENTANA } from '../src/seguridad/limite-solicitudes-alta.middleware';
 import { GatewayModule } from '../src/gateway.module';
@@ -125,6 +126,20 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
         metodo: 'POST',
         url: '/solicitudes-alta',
         cuerpo: JSON.stringify(solicitud),
+      },
+    ]);
+  });
+
+  it('reenvía la activación de una cuenta a usuarios sin pedir token', async () => {
+    const activacion = { codigo: 'K7MX2QPA', email: 'ana@ejemplo.es' };
+
+    await request(app.getHttpServer()).post('/api/v1/cuentas').send(activacion);
+
+    expect(recibidas).toEqual([
+      {
+        metodo: 'POST',
+        url: '/cuentas',
+        cuerpo: JSON.stringify(activacion),
       },
     ]);
   });
@@ -277,6 +292,43 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
 
     await request(app.getHttpServer())
       .post('/api/v1/sesiones')
+      .send({})
+      .expect(HttpStatus.UNAUTHORIZED);
+  });
+
+  it('responde 429 al pasarse de intentos de activación y no los reenvía', async () => {
+    const activar = () =>
+      request(app.getHttpServer()).post('/api/v1/cuentas').send({});
+    await app.listen(0);
+    await Promise.all(
+      Array.from({ length: ACTIVACIONES_POR_VENTANA }, () =>
+        activar().expect(HttpStatus.UNAUTHORIZED),
+      ),
+    );
+
+    await activar()
+      .expect(HttpStatus.TOO_MANY_REQUESTS)
+      .expect('Content-Type', /json/)
+      .expect('Retry-After', /^\d+$/)
+      .expect({
+        codigo: 'DEMASIADOS_INTENTOS_ACTIVACION',
+        mensaje:
+          'Demasiados intentos de activar la cuenta. Vuelve a probar más tarde',
+      });
+
+    expect(recibidas).toHaveLength(ACTIVACIONES_POR_VENTANA);
+  });
+
+  it('el límite de activaciones no gasta el de solicitudes de alta', async () => {
+    await app.listen(0);
+    await Promise.all(
+      Array.from({ length: ACTIVACIONES_POR_VENTANA + 1 }, () =>
+        request(app.getHttpServer()).post('/api/v1/cuentas').send({}),
+      ),
+    );
+
+    await request(app.getHttpServer())
+      .post('/api/v1/solicitudes-alta')
       .send({})
       .expect(HttpStatus.UNAUTHORIZED);
   });
