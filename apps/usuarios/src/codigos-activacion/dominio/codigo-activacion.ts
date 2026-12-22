@@ -104,10 +104,10 @@ export class CodigoActivacion extends AggregateRoot<CodigoActivacionProps> {
   }
 
   /**
-   * Marca el código como usado. Lo llamará el alta del usuario (E3-24); un
-   * código solo se puede usar una vez y antes de que caduque.
+   * Comprueba que el código se puede usar en `ahora`, sin marcarlo. Sirve para
+   * rechazar un código no válido antes de mirar nada más, como el email.
    */
-  usar(
+  comprobarUso(
     ahora: Date,
   ): Either<
     CodigoActivacionYaUsadoError | CodigoActivacionCaducadoError,
@@ -119,6 +119,23 @@ export class CodigoActivacion extends AggregateRoot<CodigoActivacionProps> {
     }
     if (estado === EstadoCodigoActivacion.CADUCADO) {
       return left(CodigoActivacionCaducadoError.create());
+    }
+    return right(undefined);
+  }
+
+  /**
+   * Marca el código como usado. Lo llamará el alta del usuario (E3-24); un
+   * código solo se puede usar una vez y antes de que caduque.
+   */
+  usar(
+    ahora: Date,
+  ): Either<
+    CodigoActivacionYaUsadoError | CodigoActivacionCaducadoError,
+    void
+  > {
+    const comprobacion = this.comprobarUso(ahora);
+    if (comprobacion.isLeft()) {
+      return comprobacion;
     }
     this.props.usadoEn = ahora;
     return right(undefined);

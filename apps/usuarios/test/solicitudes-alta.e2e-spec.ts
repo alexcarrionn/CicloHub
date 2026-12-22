@@ -63,6 +63,7 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
   });
 
   beforeEach(async () => {
+    // Algún caso guarda un usuario para probar el email repetido.
     await vaciarTablas(dataSource, [TABLA_SOLICITUDES, TABLA_USUARIOS]);
   });
 
@@ -224,6 +225,7 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
         estado: EstadoUsuario.ACTIVO,
         gestorId: '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10',
         datosPersonales: null,
+        privacidadAceptadaEn: null,
       }).value as Usuario;
       await app.get(RepositorioUsuarios).save(gestor);
 

@@ -86,6 +86,14 @@ comprobar "autorizar una solicitud sin token devuelve 401" 401 '{"codigo":"NO_AU
 peticion POST /api/v1/solicitudes-alta/3b241101-e2bb-4255-8caf-4136c566a962/rechazo '{}'
 comprobar "rechazar una solicitud sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
+# Igual que la anterior: pública, 502 en la CI y 400 con usuarios en marcha.
+peticion POST /api/v1/cuentas '{}'
+if [ "$status" = "401" ]; then
+  ko "la activación de una cuenta con código no pide token (HTTP 401): $body"
+else
+  ok "la activación de una cuenta con código no pide token"
+fi
+
 if [ "$fallos" -gt 0 ]; then
   echo "Han fallado $fallos comprobaciones."
   exit 1

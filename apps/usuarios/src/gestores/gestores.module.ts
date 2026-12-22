@@ -48,5 +48,7 @@ import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
     { provide: Transaccion, useClass: TransaccionTypeorm },
     { provide: Reloj, useClass: RelojSistema },
   ],
+  // La activación de cuentas rechaza el email de una solicitud pendiente.
+  exports: [RepositorioSolicitudesAlta],
 })
 export class GestoresModule {}

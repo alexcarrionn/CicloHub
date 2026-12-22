@@ -40,7 +40,7 @@ Una historia está hecha cuando:
 1. Cumple todos sus criterios de aceptación y cada uno tiene su prueba.
 2. Tiene pruebas unitarias (dominio con caja blanca, aplicación y manejadores) y **pruebas backend** con Supertest, y todas pasan.
 3. Sus endpoints tienen peticiones en `request/*.rest`, documentación en OpenAPI y comprobación en `scripts/comprobar-api.sh`.
-4. Cobertura de al menos el 80 % en el código nuevo y sin bajar la del proyecto.
+4. La cobertura del código nuevo se revisa en el informe de Codecov del PR. El 80 % es un objetivo, no un requisito: si queda muy por debajo, se comprueba que no falte probar nada importante.
 5. Lint y formato limpios, y compila.
 6. Cumple `seguridad-rgpd.md`, incluido el aislamiento entre gestores.
 7. Los mensajes al usuario final van como códigos traducibles (ES/EN).

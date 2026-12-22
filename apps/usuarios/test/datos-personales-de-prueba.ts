@@ -7,7 +7,7 @@ import {
 export const DATOS_VALIDOS: DatosPersonalesProps = {
   nombre: 'Ana',
   apellidos: 'García López',
-  telefono: '600000000',
+  telefono: '+34600000000',
   fechaNacimiento: '2000-02-29',
 };
 

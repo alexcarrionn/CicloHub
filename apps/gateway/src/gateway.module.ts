@@ -11,6 +11,7 @@ import { EstacionesProxyMiddleware } from './proxy/estaciones-proxy.middleware';
 import { UsuariosProxyMiddleware } from './proxy/usuarios-proxy.middleware';
 import { SaludController } from './salud/salud.controller';
 import { JwtMiddleware } from './seguridad/jwt.middleware';
+import { LimiteActivacionCuentasMiddleware } from './seguridad/limite-activacion-cuentas.middleware';
 import { LimiteInicioSesionMiddleware } from './seguridad/limite-inicio-sesion.middleware';
 import { LimiteSolicitudesAltaMiddleware } from './seguridad/limite-solicitudes-alta.middleware';
 
@@ -49,6 +50,8 @@ export class GatewayModule implements NestModule {
         // Quien pide el alta como gestor todavía no tiene cuenta (E3-19). Solo
         // esa ruta exacta: la revisión del admin (E3-85) sí pide token.
         { path: 'api/v1/solicitudes-alta', method: RequestMethod.POST },
+        // Quien activa su cuenta con el código todavía no tiene token (E3-24).
+        { path: 'api/v1/cuentas', method: RequestMethod.POST },
       )
       .forRoutes({ path: 'api/v1/*ruta', method: RequestMethod.ALL });
 
@@ -61,12 +64,19 @@ export class GatewayModule implements NestModule {
       method: RequestMethod.POST,
     });
 
+    consumer.apply(LimiteActivacionCuentasMiddleware).forRoutes({
+      path: 'api/v1/cuentas',
+      method: RequestMethod.POST,
+    });
+
     consumer.apply(UsuariosProxyMiddleware).forRoutes(
       { path: 'api/v1/sesiones', method: RequestMethod.ALL },
       // POST público y, para el admin, GET y /:id/autorizacion|rechazo (E3-85)
       { path: 'api/v1/solicitudes-alta{/*ruta}', method: RequestMethod.ALL },
       // POST /codigos-activacion y GET /codigos-activacion/:id (E3-22)
       { path: 'api/v1/codigos-activacion{/*ruta}', method: RequestMethod.ALL },
+      // POST /cuentas: activación con código (E3-24)
+      { path: 'api/v1/cuentas', method: RequestMethod.POST },
     );
 
     // Con `{/*ruta}` entran también sus subrecursos (/estaciones/:id/...).

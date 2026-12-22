@@ -60,6 +60,7 @@ describe('POST /sesiones (pruebas backend)', () => {
       gestorId: datos.gestorId,
       datosPersonales:
         datos.rol === Rol.USUARIO ? datosPersonalesDePrueba() : null,
+      privacidadAceptadaEn: null,
     });
     await app.get(RepositorioUsuarios).save(resultado.value as Usuario);
   }
@@ -109,8 +110,8 @@ describe('POST /sesiones (pruebas backend)', () => {
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();
-    // Antes de vaciar nada: si no es la base de pruebas, no se sigue.
     const dataSource = app.get(DataSource);
+    // Antes de vaciar nada: si no es la base de pruebas, no se sigue.
     await comprobarBaseDePruebas(dataSource);
     await vaciarTablas(dataSource, ['usuarios']);
 

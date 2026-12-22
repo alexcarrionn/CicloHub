@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CrearOutboxUsuarios1797849238610 implements MigrationInterface {
-  name = 'CrearOutboxUsuarios1797849238610';
+export class CrearOutboxUsuarios1797962400000 implements MigrationInterface {
+  name = 'CrearOutboxUsuarios1797962400000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
