@@ -22,6 +22,7 @@ const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const EMAIL = 'lucia@ayto-ejemplo.es';
 const CONTRASENA = 'contrasena-de-prueba';
 const TABLA_SOLICITUDES = 'solicitudes_alta';
+const TABLA_USUARIOS = 'usuarios';
 
 /** Una solicitud correcta, con los cambios que necesite cada caso. */
 function cuerpoSolicitud(cambios: Record<string, unknown> = {}) {
@@ -62,7 +63,8 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
   });
 
   beforeEach(async () => {
-    await vaciarTablas(dataSource, [TABLA_SOLICITUDES]);
+    // Algún caso guarda un usuario para probar el email repetido.
+    await vaciarTablas(dataSource, [TABLA_SOLICITUDES, TABLA_USUARIOS]);
   });
 
   afterAll(async () => {
@@ -215,7 +217,6 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
     });
 
     it('responde 409 si ya hay un gestor con ese email', async () => {
-      // Email propio: los usuarios aún están en memoria y duran toda la suite.
       const emailGestor = 'gestor-existente@ayto-ejemplo.es';
       const gestor = Usuario.create({
         email: Email.create(emailGestor).value as Email,
@@ -224,6 +225,7 @@ describe('POST /solicitudes-alta (pruebas backend)', () => {
         estado: EstadoUsuario.ACTIVO,
         gestorId: '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10',
         datosPersonales: null,
+        privacidadAceptadaEn: null,
       }).value as Usuario;
       await app.get(RepositorioUsuarios).save(gestor);
 

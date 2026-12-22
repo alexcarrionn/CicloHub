@@ -63,6 +63,13 @@ comprobar "una ruta protegida sin token devuelve 401" 401 '{"codigo":"NO_AUTENTI
 peticion POST /api/v1/estaciones '{}'
 comprobar "dar de alta una estación sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
+# Editar y dar de baja una estación (E3-109): también piden token
+peticion PATCH /api/v1/estaciones/0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c '{"nombre":"Calle Mayor, 2"}'
+comprobar "editar una estación sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
+peticion DELETE /api/v1/estaciones/0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c
+comprobar "dar de baja una estación sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
 peticion POST /api/v1/bicicletas '{}'
 comprobar "dar de alta una bicicleta sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
@@ -73,6 +80,25 @@ if [ "$status" = "401" ]; then
   ko "la solicitud de alta de un gestor no pide token (HTTP 401): $body"
 else
   ok "la solicitud de alta de un gestor no pide token"
+fi
+
+# Revisión de solicitudes (E3-85): solo para el admin. En la CI no está
+# usuarios, así que se comprueba que la pasarela pide token antes de reenviar.
+peticion GET /api/v1/solicitudes-alta
+comprobar "listar las solicitudes de alta sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
+peticion POST /api/v1/solicitudes-alta/3b241101-e2bb-4255-8caf-4136c566a962/autorizacion '{}'
+comprobar "autorizar una solicitud sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
+peticion POST /api/v1/solicitudes-alta/3b241101-e2bb-4255-8caf-4136c566a962/rechazo '{}'
+comprobar "rechazar una solicitud sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
+# Igual que la anterior: pública, 502 en la CI y 400 con usuarios en marcha.
+peticion POST /api/v1/cuentas '{}'
+if [ "$status" = "401" ]; then
+  ko "la activación de una cuenta con código no pide token (HTTP 401): $body"
+else
+  ok "la activación de una cuenta con código no pide token"
 fi
 
 if [ "$fallos" -gt 0 ]; then

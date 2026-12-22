@@ -53,6 +53,18 @@ export class RepositorioCodigosActivacionTypeorm extends RepositorioCodigosActiv
     return this.aDominio(await this.filas.findOneBy({ codigo: codigo.valor }));
   }
 
+  /** SELECT ... FOR UPDATE: la fila queda bloqueada hasta el final. */
+  async findByCodigoParaModificar(
+    codigo: Codigo,
+  ): Promise<CodigoActivacion | null> {
+    return this.aDominio(
+      await this.filas.findOne({
+        where: { codigo: codigo.valor },
+        lock: { mode: 'pessimistic_write' },
+      }),
+    );
+  }
+
   async remove(id: string): Promise<boolean> {
     if (!esUuid(id)) {
       return false;

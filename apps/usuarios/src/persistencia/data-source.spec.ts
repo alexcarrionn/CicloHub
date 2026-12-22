@@ -1,3 +1,4 @@
+import { MensajeOutboxEntity } from '@app/persistencia';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { MIGRACIONES } from './migraciones';
@@ -29,6 +30,7 @@ describe('data-source de usuarios', () => {
     expect(dataSource.options.migrations).toEqual(MIGRACIONES);
     expect(dataSource.options.entities).toEqual([
       join(__dirname, '..', '**', '*.entity.ts'),
+      MensajeOutboxEntity,
     ]);
   });
 });

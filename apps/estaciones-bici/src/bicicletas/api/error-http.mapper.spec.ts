@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
+import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estacion-dada-de-baja.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { GestorNecesarioError } from '../dominio/errores/gestor-necesario.error';
 import { LimiteBicicletasError } from '../dominio/errores/limite-bicicletas.error';
@@ -22,6 +23,11 @@ describe('ErrorHttpMapper de bicicletas', () => {
       error: AnclajeNoDisponibleError.create(),
       estado: HttpStatus.CONFLICT,
       codigo: 'ESTACION_SIN_HUECOS',
+    },
+    {
+      error: EstacionDadaDeBajaError.create(),
+      estado: HttpStatus.CONFLICT,
+      codigo: 'ESTACION_DADA_DE_BAJA',
     },
     {
       error: LimiteBicicletasError.create(),

@@ -1,5 +1,6 @@
 import { Either } from '@app/shared';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
+import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estacion-dada-de-baja.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { Bicicleta } from '../dominio/bicicleta';
 import { GestorNecesarioError } from '../dominio/errores/gestor-necesario.error';
@@ -21,7 +22,8 @@ export type ErrorAltaBicicleta =
   | GestorNecesarioError
   | ModeloNoValidoError
   | LimiteBicicletasError
-  | AnclajeNoDisponibleError;
+  | AnclajeNoDisponibleError
+  | EstacionDadaDeBajaError;
 
 /** Puerto del servicio de bicicletas. */
 export abstract class ServicioBicicletas {

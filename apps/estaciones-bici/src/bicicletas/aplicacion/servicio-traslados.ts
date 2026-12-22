@@ -1,6 +1,7 @@
 import { Either } from '@app/shared';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
+import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estacion-dada-de-baja.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { Bicicleta } from '../dominio/bicicleta';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
@@ -31,7 +32,8 @@ export type ErrorEntrega =
   | BicicletaNoEncontradaError
   | BicicletaNoEnTransitoError
   | EstacionNoEncontradaError
-  | AnclajeNoDisponibleError;
+  | AnclajeNoDisponibleError
+  | EstacionDadaDeBajaError;
 
 export type ErrorTraslado = ErrorRecogida | ErrorEntrega;
 

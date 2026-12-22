@@ -23,7 +23,7 @@ export class SolicitarAltaRequestDto {
   @IsNotEmpty()
   organizacion!: string;
 
-  /** De 9 a 15 cifras, con el prefijo internacional opcional. */
+  /** Prefijo internacional obligatorio (de 1 a 3 cifras) y 9 cifras. */
   @ApiProperty({ example: '+34968000000' })
   @IsString()
   @IsNotEmpty()
