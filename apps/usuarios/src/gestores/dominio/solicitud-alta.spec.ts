@@ -1,6 +1,7 @@
 import { UniqueEntityID } from '@app/shared';
 import { Email } from '../../autenticacion/dominio/email';
 import { DatoSolicitudNoValidoError } from './errores/dato-solicitud-no-valido.error';
+import { SolicitudYaRevisadaError } from './errores/solicitud-ya-revisada.error';
 import { EstadoSolicitud } from './estado-solicitud';
 import { NombrePlan, Plan } from './plan';
 import { DatosSolicitud, SolicitudAlta } from './solicitud-alta';
@@ -93,16 +94,76 @@ describe('SolicitudAlta', () => {
     });
   });
 
-  // Caja negra: valores límite del teléfono (de 9 a 15 cifras, con el
-  // prefijo + opcional).
+  // Caja blanca de revisar(), común a autorizar() y rechazar(): un camino con
+  // la solicitud pendiente y otro con cada estado ya revisado.
+  describe('autorizar y rechazar: pruebas de camino básico', () => {
+    function solicitudPendiente(): SolicitudAlta {
+      return SolicitudAlta.solicitar(datosSolicitud()).value as SolicitudAlta;
+    }
+
+    function solicitudEn(estado: EstadoSolicitud): SolicitudAlta {
+      return SolicitudAlta.create({ ...datosSolicitud(), estado })
+        .value as SolicitudAlta;
+    }
+
+    it('autorizar deja la solicitud pendiente en AUTORIZADA', () => {
+      const solicitud = solicitudPendiente();
+
+      const resultado = solicitud.autorizar();
+
+      expect(resultado.isRight()).toBe(true);
+      expect(solicitud.estado).toBe(EstadoSolicitud.AUTORIZADA);
+      expect(solicitud.estaPendiente()).toBe(false);
+    });
+
+    it('rechazar deja la solicitud pendiente en RECHAZADA', () => {
+      const solicitud = solicitudPendiente();
+
+      const resultado = solicitud.rechazar();
+
+      expect(resultado.isRight()).toBe(true);
+      expect(solicitud.estado).toBe(EstadoSolicitud.RECHAZADA);
+    });
+
+    // Tabla de decisión: estado ya revisado × operación.
+    it.each([
+      [EstadoSolicitud.AUTORIZADA, 'autorizar'],
+      [EstadoSolicitud.AUTORIZADA, 'rechazar'],
+      [EstadoSolicitud.RECHAZADA, 'autorizar'],
+      [EstadoSolicitud.RECHAZADA, 'rechazar'],
+    ] as const)(
+      'con la solicitud %s, %s devuelve SolicitudYaRevisadaError y no cambia el estado',
+      (estado, operacion) => {
+        const solicitud = solicitudEn(estado);
+
+        const resultado = solicitud[operacion]();
+
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(SolicitudYaRevisadaError);
+        expect(resultado.value).toMatchObject({ estado });
+        expect(solicitud.estado).toBe(estado);
+      },
+    );
+
+    it('no registra eventos: el evento es del gestor que se crea', () => {
+      const solicitud = solicitudPendiente();
+
+      solicitud.autorizar();
+
+      expect(solicitud.pullDomainEvents()).toHaveLength(0);
+    });
+  });
+
+  // Caja negra: valores límite del teléfono. Es un + obligatorio y de 10 a 12
+  // cifras (prefijo de 1 a 3 y número de 9). Ver FORMATO_TELEFONO.
   describe('teléfono: valores límite', () => {
     it.each([
-      ['8 cifras', '96800000', false],
-      ['9 cifras', '968000000', true],
-      ['15 cifras', '123456789012345', true],
-      ['16 cifras', '1234567890123456', false],
-      ['9 cifras con +', '+968000000', true],
-      ['+ en medio', '968+000000', false],
+      ['sin prefijo', '968000000', false],
+      ['+ y 9 cifras', '+968000000', false],
+      ['+ y 10 cifras', '+1968000000', true],
+      ['+ y 12 cifras', '+351968000000', true],
+      ['+ y 13 cifras', '+3519680000000', false],
+      ['+ en medio', '34+968000000', false],
     ])('%s: %s', (_caso, telefono, valido) => {
       const resultado = SolicitudAlta.solicitar(datosSolicitud({ telefono }));
 

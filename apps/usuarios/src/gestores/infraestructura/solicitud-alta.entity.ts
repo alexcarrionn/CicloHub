@@ -42,7 +42,7 @@ export class SolicitudAltaEntity {
   @Column('text')
   organizacion: string;
 
-  /** Hasta 15 cifras y el + (FORMATO_TELEFONO). */
+  /** El + y hasta 12 cifras (FORMATO_TELEFONO). */
   @Column('varchar', { length: 16 })
   telefono: string;
 

@@ -1,10 +1,17 @@
 import { Either, left, right, ValueObject } from '@app/shared';
 import { DatoPersonalNoValidoError } from './errores/dato-personal-no-valido.error';
 
-/** De 9 a 15 cifras, con el prefijo internacional opcional. También lo usa la solicitud de alta del gestor. */
-export const FORMATO_TELEFONO = /^\+?\d{9,15}$/;
+/** Prefijo internacional obligatorio (de 1 a 3 cifras) y 9 cifras de número. También lo usa la solicitud de alta del gestor */
+export const FORMATO_TELEFONO = /^\+\d{1,3}\d{9}$/;
 
 const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Primer día de nacimiento que se acepta. Nadie vivo ha nacido antes, y sin
+ * este límite el año 0000 pasaría la validación, pero PostgreSQL no lo acepta
+ * y respondería con un 500.
+ */
+export const FECHA_NACIMIENTO_MINIMA = '1900-01-01';
 
 export interface DatosPersonalesProps {
   nombre: string;
@@ -41,7 +48,10 @@ export class DatosPersonales extends ValueObject<DatosPersonalesProps> {
     if (!FORMATO_TELEFONO.test(telefono)) {
       return left(DatoPersonalNoValidoError.create('telefono'));
     }
-    if (!DatosPersonales.esFechaReal(fechaNacimiento)) {
+    if (
+      !DatosPersonales.esFechaReal(fechaNacimiento) ||
+      fechaNacimiento < FECHA_NACIMIENTO_MINIMA
+    ) {
       return left(DatoPersonalNoValidoError.create('fechaNacimiento'));
     }
 

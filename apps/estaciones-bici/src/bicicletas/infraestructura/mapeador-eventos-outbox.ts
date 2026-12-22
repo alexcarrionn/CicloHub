@@ -3,10 +3,9 @@ import {
   DatosBicicletaDadaDeAlta,
   DatosEstadoBicicletaCambiado,
   EVENTOS_INTEGRACION,
-  TOPIC_DE_EVENTO,
 } from '@app/contratos';
 import { DomainEvent } from '@app/shared';
-import { MensajeOutboxEntity } from '@app/persistencia';
+import { crearMensajeOutbox, MensajeOutboxEntity } from '@app/persistencia';
 import { BicicletaDadaDeAltaEvent } from '../dominio/eventos/bicicleta-dada-de-alta.event';
 import { EstadoBicicletaCambiadoEvent } from '../dominio/eventos/estado-bicicleta-cambiado.event';
 
@@ -26,7 +25,7 @@ export class MapeadorEventosOutbox {
         },
       });
 
-      return this.crearMensaje(sobre, evento.bicicletaId, secuencia);
+      return crearMensajeOutbox(sobre, evento.bicicletaId, secuencia);
     }
 
     if (evento instanceof EstadoBicicletaCambiadoEvent) {
@@ -41,29 +40,11 @@ export class MapeadorEventosOutbox {
         },
       });
 
-      return this.crearMensaje(sobre, evento.bicicletaId, secuencia);
+      return crearMensajeOutbox(sobre, evento.bicicletaId, secuencia);
     }
 
     throw new Error(
       `Evento de dominio no admitido por el Outbox de bicicletas: ${evento.constructor.name}`,
     );
-  }
-
-  private static crearMensaje(
-    sobre: ReturnType<typeof crearEventoIntegracion>,
-    clave: string,
-    secuencia: string,
-  ): MensajeOutboxEntity {
-    const mensaje = new MensajeOutboxEntity();
-    mensaje.idEvento = sobre.idEvento;
-    mensaje.tipo = sobre.tipo;
-    mensaje.topic = TOPIC_DE_EVENTO[sobre.tipo];
-    mensaje.clave = clave;
-    mensaje.secuencia = secuencia;
-    mensaje.payload = sobre;
-    mensaje.publicadoEn = null;
-    mensaje.intentos = 0;
-    mensaje.ultimoError = null;
-    return mensaje;
   }
 }

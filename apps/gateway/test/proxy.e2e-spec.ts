@@ -11,6 +11,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { ALGORITMO_TOKEN, AUDIENCIA_TOKEN, EMISOR_TOKEN } from '@app/contratos';
+import { ACTIVACIONES_FALLIDAS_POR_VENTANA } from '../src/seguridad/limite-activacion-cuentas.middleware';
 import { INTENTOS_POR_VENTANA } from '../src/seguridad/limite-inicio-sesion.middleware';
 import { SOLICITUDES_POR_VENTANA } from '../src/seguridad/limite-solicitudes-alta.middleware';
 import { GatewayModule } from '../src/gateway.module';
@@ -209,6 +210,20 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     ]);
   });
 
+  it('reenvía la activación de una cuenta a usuarios sin pedir token', async () => {
+    const activacion = { codigo: 'K7MX2QPA', email: 'ana@ejemplo.es' };
+
+    await request(app.getHttpServer()).post('/api/v1/cuentas').send(activacion);
+
+    expect(recibidas).toEqual([
+      {
+        metodo: 'POST',
+        url: '/cuentas',
+        cuerpo: JSON.stringify(activacion),
+      },
+    ]);
+  });
+
   it('reenvía una ruta protegida con su token si es válido', async () => {
     const autorizacion = `Bearer ${firmar()}`;
 
@@ -262,7 +277,40 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
   );
 
   it.each([
+    ['GET', '/solicitudes-alta'],
+    ['POST', '/solicitudes-alta/un-id/autorizacion'],
+    ['POST', '/solicitudes-alta/un-id/rechazo'],
+  ])(
+    'reenvía %s %s a usuarios con el token del admin',
+    async (metodo, ruta) => {
+      const autorizacion = `Bearer ${firmar()}`;
+
+      await request(app.getHttpServer())
+        [metodo === 'GET' ? 'get' : 'post'](`/api/v1${ruta}`)
+        .set('Authorization', autorizacion);
+
+      expect(recibidas).toMatchObject([{ metodo, url: ruta, autorizacion }]);
+    },
+  );
+
+  it.each([
+    '/api/v1/solicitudes-alta/un-id/autorizacion',
+    '/api/v1/solicitudes-alta/un-id/rechazo',
+  ])('responde 401 y no reenvía POST %s sin token', async (ruta) => {
+    await request(app.getHttpServer())
+      .post(ruta)
+      .expect(HttpStatus.UNAUTHORIZED);
+
+    expect(recibidas).toEqual([]);
+  });
+
+  it.each([
     ['sin token', '/api/v1/sesiones', ''],
+    [
+      'sin token a la lista de solicitudes de alta',
+      '/api/v1/solicitudes-alta',
+      '',
+    ],
     ['sin token a códigos de activación', '/api/v1/codigos-activacion', ''],
     ['sin token a estaciones', '/api/v1/estaciones', ''],
     ['sin token a bicicletas', '/api/v1/bicicletas', ''],
@@ -357,6 +405,62 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
 
     await request(app.getHttpServer())
       .post('/api/v1/sesiones')
+      .send({})
+      .expect(HttpStatus.UNAUTHORIZED);
+  });
+
+  it('responde 429 al pasarse de intentos de activación y no los reenvía', async () => {
+    const activar = () =>
+      request(app.getHttpServer()).post('/api/v1/cuentas').send({});
+    await app.listen(0);
+    await Promise.all(
+      Array.from({ length: ACTIVACIONES_FALLIDAS_POR_VENTANA }, () =>
+        activar().expect(HttpStatus.UNAUTHORIZED),
+      ),
+    );
+
+    await activar()
+      .expect(HttpStatus.TOO_MANY_REQUESTS)
+      .expect('Content-Type', /json/)
+      .expect('Retry-After', /^\d+$/)
+      .expect({
+        codigo: 'DEMASIADOS_INTENTOS_ACTIVACION',
+        mensaje:
+          'Demasiados intentos de activar la cuenta. Vuelve a probar más tarde',
+      });
+
+    expect(recibidas).toHaveLength(ACTIVACIONES_FALLIDAS_POR_VENTANA);
+  });
+
+  it('no cuenta las activaciones correctas para el límite', async () => {
+    responder = responderComoServicio('/cuentas');
+    // Una detrás de otra: una correcta solo se descuenta al terminar.
+    await Array.from({
+      length: ACTIVACIONES_FALLIDAS_POR_VENTANA + 1,
+    }).reduce<Promise<unknown>>(
+      (anterior) =>
+        anterior.then(() =>
+          request(app.getHttpServer())
+            .post('/api/v1/cuentas')
+            .send({})
+            .expect(HttpStatus.CREATED),
+        ),
+      Promise.resolve(),
+    );
+
+    expect(recibidas).toHaveLength(ACTIVACIONES_FALLIDAS_POR_VENTANA + 1);
+  });
+
+  it('el límite de activaciones no gasta el de solicitudes de alta', async () => {
+    await app.listen(0);
+    await Promise.all(
+      Array.from({ length: ACTIVACIONES_FALLIDAS_POR_VENTANA + 1 }, () =>
+        request(app.getHttpServer()).post('/api/v1/cuentas').send({}),
+      ),
+    );
+
+    await request(app.getHttpServer())
+      .post('/api/v1/solicitudes-alta')
       .send({})
       .expect(HttpStatus.UNAUTHORIZED);
   });

@@ -1,10 +1,15 @@
 import { HttpStatus, INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { urlBaseDePruebas } from '@app/persistencia/pruebas';
+import {
+  comprobarBaseDePruebas,
+  urlBaseDePruebas,
+  vaciarTablas,
+} from '@app/persistencia/pruebas';
 import { hash } from 'bcryptjs';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { DataSource } from 'typeorm';
 import {
   ALGORITMO_TOKEN,
   AUDIENCIA_TOKEN,
@@ -55,6 +60,7 @@ describe('POST /sesiones (pruebas backend)', () => {
       gestorId: datos.gestorId,
       datosPersonales:
         datos.rol === Rol.USUARIO ? datosPersonalesDePrueba() : null,
+      privacidadAceptadaEn: null,
     });
     await app.get(RepositorioUsuarios).save(resultado.value as Usuario);
   }
@@ -83,8 +89,7 @@ describe('POST /sesiones (pruebas backend)', () => {
 
   beforeAll(async () => {
     process.env.JWT_SECRET = SECRETO;
-    // Los usuarios aún están en memoria, pero el servicio arranca con su base
-    // de datos (las solicitudes de alta ya se guardan en PostgreSQL).
+    // Contra la base de datos de pruebas (usuarios_test).
     process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_USUARIOS');
     hashContrasena = await hash(CONTRASENA, COSTE_BCRYPT);
   });
@@ -99,13 +104,16 @@ describe('POST /sesiones (pruebas backend)', () => {
   });
 
   beforeEach(async () => {
-    // App nueva en cada caso: el repositorio en memoria empieza vacío.
     const modulo = await Test.createTestingModule({
       imports: [UsuariosModule],
     }).compile();
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();
+    const dataSource = app.get(DataSource);
+    // Antes de vaciar nada: si no es la base de pruebas, no se sigue.
+    await comprobarBaseDePruebas(dataSource);
+    await vaciarTablas(dataSource, ['usuarios']);
 
     await guardarUsuario({
       email: EMAIL_USUARIO,

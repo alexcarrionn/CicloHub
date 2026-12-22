@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
-import { MensajeOutboxEntity } from '@app/persistencia';
+import { MensajeOutboxEntity } from '../mensaje-outbox.entity';
 
 const INTERVALO_POLLING_MS = 1_000;
 const RETRASO_MAXIMO_MS = 30_000;
@@ -38,7 +38,11 @@ function retrasoDeReintento(intentos: number): number {
   return Math.min(INTERVALO_POLLING_MS * 2 ** exponente, RETRASO_MAXIMO_MS);
 }
 
-/** Relay de polling: publica filas confirmadas y las marca tras el ACK de Kafka. */
+/**
+ * Relay de polling: publica filas confirmadas y las marca tras el ACK de Kafka.
+ * Lo comparten los servicios con Outbox (estaciones-bici y usuarios): cada uno
+ * lo registra en su propio proceso, contra su propia tabla `outbox`.
+ */
 @Injectable()
 export class PublicadorOutbox implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PublicadorOutbox.name);

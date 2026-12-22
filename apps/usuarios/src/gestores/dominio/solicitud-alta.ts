@@ -11,6 +11,7 @@ import {
   CampoSolicitud,
   DatoSolicitudNoValidoError,
 } from './errores/dato-solicitud-no-valido.error';
+import { SolicitudYaRevisadaError } from './errores/solicitud-ya-revisada.error';
 import { EstadoSolicitud } from './estado-solicitud';
 import { Plan } from './plan';
 
@@ -107,6 +108,30 @@ export class SolicitudAlta extends AggregateRoot<SolicitudAltaProps> {
 
   estaPendiente(): boolean {
     return this.props.estado === EstadoSolicitud.PENDIENTE;
+  }
+
+  /**
+   * El admin la acepta. Crear el gestor y su usuario no es cosa de la
+   * solicitud: lo hace el servicio de aplicación con el `Gestor`.
+   */
+  autorizar(): Either<SolicitudYaRevisadaError, void> {
+    return this.revisar(EstadoSolicitud.AUTORIZADA);
+  }
+
+  /** El admin la rechaza. No se crea ningún gestor. */
+  rechazar(): Either<SolicitudYaRevisadaError, void> {
+    return this.revisar(EstadoSolicitud.RECHAZADA);
+  }
+
+  /** Solo se revisa una vez: autorizada o rechazada ya no cambia. */
+  private revisar(
+    nuevoEstado: EstadoSolicitud,
+  ): Either<SolicitudYaRevisadaError, void> {
+    if (!this.estaPendiente()) {
+      return left(SolicitudYaRevisadaError.create(this.props.estado));
+    }
+    this.props.estado = nuevoEstado;
+    return right(undefined);
   }
 
   /** El primer campo vacío o con mal formato, o `null` si todos valen. */

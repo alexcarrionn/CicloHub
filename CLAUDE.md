@@ -78,7 +78,7 @@ npm run format:check      # Prettier (igual que la CI)
 npm test                  # unitarias (Jest)
 npm run test:coverage
 npm run test:e2e          # pruebas de API con Supertest; antes: cp .test.env.example .test.env
-                          # y docker compose --profile pruebas up -d postgres-pruebas
+                          # y docker compose --profile pruebas up -d (PostgreSQL, KurrentDB y MongoDB de pruebas)
 npm run test:api          # prueba de humo contra la API arrancada
 npm run build             # compila todas las apps (nest build --all)
 npm run migration:generate:<servicio> -- apps/<servicio>/src/persistencia/migraciones/<Nombre>  # usuarios, estaciones-bici o prestamos

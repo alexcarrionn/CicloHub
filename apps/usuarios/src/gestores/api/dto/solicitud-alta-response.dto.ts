@@ -3,8 +3,8 @@ import { NombrePlan } from '../../dominio/plan';
 import { EstadoSolicitud } from '../../dominio/estado-solicitud';
 
 /**
- * Solicitud de alta tal como la ve quien la ha enviado. No lleva la
- * contraseña ni su hash.
+ * Solicitud de alta tal como la ven quien la ha enviado y el admin que la
+ * revisa (E3-85). No lleva la contraseña ni su hash.
  */
 export class SolicitudAltaResponseDto {
   @ApiProperty({ example: '6f0c7a52-1d8e-4b7a-9c3e-2a1b5d4e8f90' })
@@ -28,7 +28,7 @@ export class SolicitudAltaResponseDto {
   @ApiProperty({ enum: NombrePlan, example: NombrePlan.BASICO })
   plan!: NombrePlan;
 
-  /** Siempre `PENDIENTE` al crearla: la revisa el admin. */
+  /** `PENDIENTE` al crearla; el admin la pasa a `AUTORIZADA` o `RECHAZADA`. */
   @ApiProperty({ enum: EstadoSolicitud, example: EstadoSolicitud.PENDIENTE })
   estado!: EstadoSolicitud;
 }

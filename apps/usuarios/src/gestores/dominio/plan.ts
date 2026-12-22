@@ -20,8 +20,8 @@ export const MAX_ESTACIONES_BASICO = 10;
 export const MAX_BICICLETAS_BASICO = 100;
 
 /**
- * Límites con los que se crea el gestor si el admin no fija otros al
- * autorizar la solicitud (E3-85).
+ * Máximos de cada plan, según el enunciado. Nadie los cambia: el admin solo
+ * autoriza o rechaza la solicitud (E3-85).
  */
 const LIMITES_POR_DEFECTO: Record<NombrePlan, LimitesPlan> = {
   [NombrePlan.BASICO]: {
