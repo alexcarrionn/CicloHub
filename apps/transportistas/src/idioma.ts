@@ -1,6 +1,6 @@
 export type Idioma = 'es' | 'en';
 
-interface TextosAplicacion {
+export interface TextosAplicacion {
   nombreAplicacion: string;
   tituloPagina: string;
   descripcionInicio: string;
