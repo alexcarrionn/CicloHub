@@ -34,6 +34,7 @@ import { RepositorioCodigosActivacionTypeorm } from './infraestructura/repositor
       useClass: ServicioCodigosActivacionImpl,
     },
   ],
-  exports: [ServicioCodigosActivacion],
+  // El repositorio y el reloj los usa la activación de cuentas (E3-24).
+  exports: [ServicioCodigosActivacion, RepositorioCodigosActivacion, Reloj],
 })
 export class CodigosActivacionModule {}

@@ -37,6 +37,7 @@ describe('ServicioAutenticacionImpl', () => {
       estado: EstadoUsuario.ACTIVO,
       gestorId: GESTOR_ID,
       datosPersonales: datosPersonalesDePrueba(),
+      privacidadAceptadaEn: null,
       ...cambios,
     }).value as Usuario;
     await repositorio.save(usuario);

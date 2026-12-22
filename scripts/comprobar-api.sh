@@ -75,6 +75,14 @@ else
   ok "la solicitud de alta de un gestor no pide token"
 fi
 
+# Igual que la anterior: pública, 502 en la CI y 400 con usuarios en marcha.
+peticion POST /api/v1/cuentas '{}'
+if [ "$status" = "401" ]; then
+  ko "la activación de una cuenta con código no pide token (HTTP 401): $body"
+else
+  ok "la activación de una cuenta con código no pide token"
+fi
+
 if [ "$fallos" -gt 0 ]; then
   echo "Han fallado $fallos comprobaciones."
   exit 1
