@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
 interface OpcionesMotorVistas {
@@ -55,4 +55,9 @@ export function configurarAplicacion(
   aplicacion.setBaseViewsDir(join(directorioAplicacion, 'views'));
   aplicacion.setViewEngine('hbs');
   aplicacion.useStaticAssets(join(directorioAplicacion, 'public'));
+  // Axios para las vistas, servido desde la propia app y no desde un CDN.
+  aplicacion.useStaticAssets(
+    join(dirname(require.resolve('axios/package.json')), 'dist'),
+    { prefix: '/vendor/axios' },
+  );
 }

@@ -1,4 +1,12 @@
 <header class="cabecera-aplicacion" data-cy="cabecera">
   <a class="marca-aplicacion" href="/">{{textos.nombreAplicacion}}</a>
-  {{> selector-idioma}}
+  <div class="flex w-full items-center justify-between gap-4 md:w-auto">
+    {{> selector-idioma}}
+    {{!-- En el login y el registro no sale: ya están en la pantalla de acceso. --}}
+    {{#unless usuario}}
+      {{#unless esVistaAcceso}}
+        <a class="btn btn-accent min-h-11" href="/login?lang={{idioma}}" data-cy="ir-a-login">{{textos.iniciarSesion}}</a>
+      {{/unless}}
+    {{/unless}}
+  </div>
 </header>
