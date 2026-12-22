@@ -4,13 +4,15 @@ import { DatoPersonalNoValidoError } from './errores/dato-personal-no-valido.err
 
 describe('DatosPersonales', () => {
   // Caja negra: particiones válidas. El teléfono es un + y de 10 a 12 cifras
-  // (prefijo de 1 a 3 y número de 9): se prueban los dos extremos.
+  // (prefijo de 1 a 3 y número de 9) y la fecha, de 1900-01-01 en adelante:
+  // se prueban los extremos.
   it.each([
     ['todos los datos correctos', {}],
     ['un nombre con apóstrofe', { nombre: "N'Golo" }],
     ['un teléfono con prefijo de 1 cifra', { telefono: '+1600000000' }],
     ['un teléfono con prefijo de 2 cifras', { telefono: '+34600000000' }],
     ['un teléfono con prefijo de 3 cifras', { telefono: '+351600000000' }],
+    ['la fecha mínima', { fechaNacimiento: '1900-01-01' }],
     ['un 29 de febrero de año bisiesto', { fechaNacimiento: '2000-02-29' }],
   ])('acepta %s', (_caso, cambios) => {
     const datos = { ...DATOS_VALIDOS, ...cambios };
@@ -39,6 +41,8 @@ describe('DatosPersonales', () => {
     ['fechaNacimiento', 'con hora', '2000-02-29T10:00:00Z'],
     ['fechaNacimiento', 'con un mes que no existe', '2000-13-01'],
     ['fechaNacimiento', 'con un día que no existe', '2001-02-29'],
+    ['fechaNacimiento', 'un día antes de la fecha mínima', '1899-12-31'],
+    ['fechaNacimiento', 'del año 0', '0000-01-01'],
   ])('rechaza el campo %s %s', (campo, _caso, valor) => {
     const resultado = DatosPersonales.create({
       ...DATOS_VALIDOS,

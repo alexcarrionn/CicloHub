@@ -290,6 +290,7 @@ describe('POST /cuentas: activar cuenta (E3-24, pruebas backend)', () => {
       ['futura', '2999-01-01'],
       ['con formato incorrecto', '29/02/2000'],
       ['que no existe', '2001-02-29'],
+      ['anterior a 1900 (año 0)', '0000-01-01'],
     ])('responde fecha no válida si es %s', async (_caso, fechaNacimiento) => {
       await guardarCodigo();
 
