@@ -74,6 +74,7 @@ describe('SemillaAdmin', () => {
       estado: EstadoUsuario.ACTIVO,
       gestorId: null,
       datosPersonales: null,
+      privacidadAceptadaEn: null,
     }).value as Usuario;
     await usuarios.save(existente);
 

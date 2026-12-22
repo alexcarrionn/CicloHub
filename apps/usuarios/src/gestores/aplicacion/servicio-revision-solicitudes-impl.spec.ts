@@ -154,6 +154,7 @@ describe('ServicioRevisionSolicitudesImpl', () => {
         gestorId: gestor.id.toString(),
         hashContrasena: HASH,
         datosPersonales: null,
+        privacidadAceptadaEn: null,
       });
       expect(usuario?.comprobarActivo().isRight()).toBe(true);
     });
@@ -209,6 +210,7 @@ describe('ServicioRevisionSolicitudesImpl', () => {
         estado: EstadoUsuario.ACTIVO,
         gestorId: ID_QUE_NO_EXISTE,
         datosPersonales: null,
+        privacidadAceptadaEn: null,
       }).value as Usuario;
       await usuarios.save(cuenta);
 

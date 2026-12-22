@@ -88,10 +88,14 @@ export class ServicioRevisionSolicitudesImpl extends ServicioRevisionSolicitudes
       gestor,
     );
 
-    // Se guarda al final, cuando ya no puede fallar ninguna regla
+    // La cuenta va la primera: si a la vez se ha creado otra con ese email, lo
+    // detecta el índice único y todavía no se ha guardado nada más.
+    const guardado = await usuarios.guardarNuevo(usuario);
+    if (guardado.isLeft()) {
+      return left(SolicitudDuplicadaError.create());
+    }
     await solicitudes.save(solicitud);
     await gestores.save(gestor);
-    await usuarios.save(usuario);
     // GestorAutorizado va al Outbox en la misma transacción: si el servicio se
     // cae, el relay lo publicará al volver, y si algo falla no se publica.
     await outbox.guardarEventos(gestor.pullDomainEvents());
@@ -113,6 +117,7 @@ export class ServicioRevisionSolicitudesImpl extends ServicioRevisionSolicitudes
       estado: EstadoUsuario.ACTIVO,
       gestorId: gestor.id.toString(),
       datosPersonales: null,
+      privacidadAceptadaEn: null,
     });
     // Con rol GESTOR y gestorId nunca falla: si pasa, es un fallo del código
     // y la excepción deshace la transacción.

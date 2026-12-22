@@ -11,6 +11,7 @@ import { Email } from '../src/autenticacion/dominio/email';
 import { UsuarioEntity } from '../src/autenticacion/infraestructura/usuario.entity';
 import { ServicioRevisionSolicitudes } from '../src/gestores/aplicacion/servicio-revision-solicitudes';
 import { Transaccion } from '../src/gestores/aplicacion/transaccion';
+import { SolicitudDuplicadaError } from '../src/gestores/dominio/errores/solicitud-duplicada.error';
 import { SolicitudYaRevisadaError } from '../src/gestores/dominio/errores/solicitud-ya-revisada.error';
 import { EstadoSolicitud } from '../src/gestores/dominio/estado-solicitud';
 import { Gestor } from '../src/gestores/dominio/gestor';
@@ -23,6 +24,8 @@ import { UsuariosModule } from '../src/usuarios.module';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const EMAIL = 'lucia@ayto-ejemplo.es';
+/** Lo que se espera, como mucho, a que una operación se quede bloqueada. */
+const MAXIMO_ESPERA_MS = 3000;
 
 /**
  * Integración del servicio de revisión con PostgreSQL (pruebas de datos): lo
@@ -156,6 +159,55 @@ describe('Revisión de solicitudes contra PostgreSQL', () => {
     ).rejects.toThrow('fallo simulado');
 
     expect(await filas(GestorEntity)).toHaveLength(0);
+  });
+
+  /** Espera a que alguna conexión de esta base esté parada por un bloqueo. */
+  async function esperarBloqueo(
+    limite = Date.now() + MAXIMO_ESPERA_MS,
+  ): Promise<void> {
+    const paradas: unknown[] = await dataSource.query(
+      `SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+    );
+    if (paradas.length > 0) {
+      return;
+    }
+    if (Date.now() > limite) {
+      throw new Error('Ninguna operación se ha quedado esperando');
+    }
+    await new Promise((resolver) => {
+      setTimeout(resolver, 20);
+    });
+    await esperarBloqueo(limite);
+  }
+
+  it('si a la vez se crea una cuenta con su email, devuelve SolicitudDuplicadaError y no guarda nada', async () => {
+    const solicitud = await guardarPendiente();
+    const otra = dataSource.createQueryRunner();
+    await otra.connect();
+    await otra.startTransaction();
+    // Sin confirmar: la autorización todavía no la ve al buscar el email, y al
+    // insertar la suya tiene que esperar por el índice único.
+    await otra.query(
+      `INSERT INTO usuarios (id, email, hash_contrasena, rol, estado, gestor_id) VALUES ('3b241101-e2bb-4255-8caf-4136c566a962', $1, 'hash', 'USUARIO', 'ACTIVO', '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10')`,
+      [EMAIL],
+    );
+
+    const enCurso = servicio.autorizar(solicitud.id.value);
+    try {
+      await esperarBloqueo();
+    } finally {
+      await otra.commitTransaction();
+      await otra.release();
+    }
+    const resultado = await enCurso;
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(SolicitudDuplicadaError);
+    const [fila] = await filas(SolicitudAltaEntity);
+    expect(fila.estado).toBe(EstadoSolicitud.PENDIENTE);
+    expect(await filas(GestorEntity)).toHaveLength(0);
+    expect(await filas(UsuarioEntity)).toHaveLength(1);
+    expect(await filas(MensajeOutboxEntity)).toHaveLength(0);
   });
 
   it('con dos autorizaciones a la vez, solo una crea el gestor', async () => {

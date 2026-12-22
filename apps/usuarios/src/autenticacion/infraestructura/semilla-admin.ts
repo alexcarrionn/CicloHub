@@ -66,6 +66,7 @@ export class SemillaAdmin implements OnApplicationBootstrap {
       estado: EstadoUsuario.ACTIVO,
       gestorId: null,
       datosPersonales: null,
+      privacidadAceptadaEn: null,
     });
     // Con rol ADMIN y sin gestor nunca falla: sería un fallo del código.
     if (admin.isLeft()) {
