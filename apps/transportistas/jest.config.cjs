@@ -1,3 +1,6 @@
+// La sesión lo necesita para arrancar. Solo se usa en las pruebas.
+process.env.SESSION_SECRET ??= 'secreto-de-prueba';
+
 module.exports = {
   rootDir: '.',
   roots: ['<rootDir>/src', '<rootDir>/test'],

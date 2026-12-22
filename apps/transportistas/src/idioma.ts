@@ -1,4 +1,4 @@
-import type { Request } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import type { CodigoErrorCampo } from './transportistas/api/error-http.mapper';
 
 export type Idioma = 'es' | 'en';
@@ -20,6 +20,9 @@ export interface TextosAplicacion {
   sinCuenta: string;
   conCuenta: string;
   cuentaCreada: string;
+  cerrarSesion: string;
+  credencialesIncorrectas: string;
+  sesionNecesaria: string;
   revisaCampos: string;
   servidorNoDisponible: string;
   errores: Readonly<Record<CodigoErrorCampo, string>>;
@@ -44,6 +47,9 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sinCuenta: '¿No tienes cuenta?',
     conCuenta: '¿Ya tienes cuenta?',
     cuentaCreada: 'Cuenta creada. Ya puedes iniciar sesión.',
+    cerrarSesion: 'Cerrar sesión',
+    credencialesIncorrectas: 'El email o la contraseña no son correctos.',
+    sesionNecesaria: 'Inicia sesión para continuar.',
     revisaCampos: 'Revisa los campos marcados.',
     servidorNoDisponible:
       'No hemos podido conectar. Espera un momento y vuelve a intentarlo.',
@@ -73,6 +79,9 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sinCuenta: "Don't have an account?",
     conCuenta: 'Already have an account?',
     cuentaCreada: 'Account created. You can log in now.',
+    cerrarSesion: 'Log out',
+    credencialesIncorrectas: 'The email or password is incorrect.',
+    sesionNecesaria: 'Log in to continue.',
     revisaCampos: 'Check the highlighted fields.',
     servidorNoDisponible: "We couldn't connect. Wait a moment and try again.",
     errores: {
@@ -86,11 +95,35 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
   },
 };
 
+const COOKIE_IDIOMA = 'idioma';
+const DURACION_COOKIE_IDIOMA_MS = 30 * 24 * 60 * 60 * 1000;
+
+function esIdioma(valor: unknown): valor is Idioma {
+  return valor === 'es' || valor === 'en';
+}
+
+/** Recuerda en una cookie el idioma elegido en el selector (`?lang=`). */
+export function recordarIdioma(
+  peticion: Request,
+  respuesta: Response,
+  siguiente: NextFunction,
+): void {
+  const { lang } = peticion.query;
+  if (esIdioma(lang)) {
+    respuesta.cookie(COOKIE_IDIOMA, lang, {
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: DURACION_COOKIE_IDIOMA_MS,
+    });
+  }
+  siguiente();
+}
+
 export function resolverIdioma(
   idiomaSolicitado: unknown,
   idiomasAceptados: string | string[] | false,
 ): Idioma {
-  if (idiomaSolicitado === 'es' || idiomaSolicitado === 'en') {
+  if (esIdioma(idiomaSolicitado)) {
     return idiomaSolicitado;
   }
 
@@ -103,8 +136,10 @@ export function resolverIdioma(
 
 /** Datos de idioma que necesitan el layout y los parciales en cualquier vista. */
 export function crearModeloIdioma(peticion: Request) {
+  const { lang } = peticion.query;
+  const cookies = peticion.cookies as Record<string, unknown> | undefined;
   const idioma = resolverIdioma(
-    peticion.query.lang,
+    esIdioma(lang) ? lang : cookies?.[COOKIE_IDIOMA],
     peticion.acceptsLanguages('es', 'en'),
   );
 

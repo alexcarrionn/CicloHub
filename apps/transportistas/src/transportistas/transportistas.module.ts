@@ -31,5 +31,6 @@ const TIEMPO_MAXIMO_MS = 5000;
       useClass: RepositorioTransportistasJsonServer,
     },
   ],
+  exports: [RepositorioTransportistas, CifradorContrasenas],
 })
 export class TransportistasModule {}

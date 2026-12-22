@@ -6,8 +6,20 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { crearModeloIdioma } from '../../idioma';
+import { crearModeloIdioma, type TextosAplicacion } from '../../idioma';
 import type { ErroresFormulario } from '../../transportistas/api/error-http.mapper';
+
+/** Aviso general: el de la cuenta no dice si falla el email o la contraseña. */
+function avisoGeneral(estado: HttpStatus, textos: TextosAplicacion): string {
+  switch (estado) {
+    case HttpStatus.UNAUTHORIZED:
+      return textos.credencialesIncorrectas;
+    case HttpStatus.SERVICE_UNAVAILABLE:
+      return textos.servidorNoDisponible;
+    default:
+      return textos.revisaCampos;
+  }
+}
 
 /**
  * Responde a los formularios con los errores en el idioma del usuario. El
@@ -26,10 +38,7 @@ export class ErroresFormularioFilter implements ExceptionFilter {
 
     respuesta.status(estado).json({
       statusCode: estado,
-      message:
-        estado === (HttpStatus.SERVICE_UNAVAILABLE as number)
-          ? textos.servidorNoDisponible
-          : textos.revisaCampos,
+      message: avisoGeneral(estado, textos),
       errores: Object.fromEntries(
         Object.entries(errores).map(([campo, codigo]) => [
           campo,

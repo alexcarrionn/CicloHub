@@ -25,7 +25,7 @@ describe('ServicioTransportistasImpl', () => {
     cifrar.mockResolvedValue(HASH);
     servicio = new ServicioTransportistasImpl(
       { findByEmail, save },
-      { cifrar },
+      { cifrar, comparar: jest.fn() },
     );
   });
 
