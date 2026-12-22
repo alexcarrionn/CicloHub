@@ -80,8 +80,11 @@ export class SuscripcionIncidenciasKurrentDb
 
   private async detener(): Promise<void> {
     clearTimeout(this.reintento);
-    await this.suscripcion?.unsubscribe();
+    // Se olvida antes de cancelarla: así `leer` sabe que el final es buscado
+    // y no programa un reintento.
+    const { suscripcion } = this;
     this.suscripcion = undefined;
+    await suscripcion?.unsubscribe();
     await this.lectura;
   }
 
@@ -97,15 +100,42 @@ export class SuscripcionIncidenciasKurrentDb
             )
           : undefined,
       );
+      this.reintentar(
+        suscripcion,
+        'La suscripción de incidencias ha terminado; se reintenta',
+      );
     } catch (error) {
-      if (this.parada || suscripcion !== this.suscripcion) {
-        return;
-      }
-      this.logger.error(
+      this.reintentar(
+        suscripcion,
         'La proyección de incidencias se ha parado; se reintenta',
         error,
       );
-      this.reintento = setTimeout(() => this.iniciar(), ESPERA_REINTENTO_MS);
     }
+  }
+
+  /**
+   * Cancela la suscripción caída y abre otra al cabo de un rato, tanto si ha
+   * fallado como si el stream ha terminado sin error: la vista no puede
+   * quedarse parada. No hace nada si la ha cancelado `detener`.
+   */
+  private reintentar(
+    suscripcion: AllStreamSubscription,
+    motivo: string,
+    error?: unknown,
+  ): void {
+    if (this.parada || suscripcion !== this.suscripcion) {
+      return;
+    }
+    this.logger.error(motivo, error);
+    this.suscripcion = undefined;
+    suscripcion
+      .unsubscribe()
+      .catch((errorAlCancelar: unknown) =>
+        this.logger.warn(
+          'No se ha podido cancelar la suscripción',
+          errorAlCancelar,
+        ),
+      );
+    this.reintento = setTimeout(() => this.iniciar(), ESPERA_REINTENTO_MS);
   }
 }
