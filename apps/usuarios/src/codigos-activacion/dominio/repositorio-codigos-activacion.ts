@@ -20,4 +20,13 @@ export abstract class RepositorioCodigosActivacion extends RepositorioDeGestor<C
    * a qué gestor pertenece.
    */
   abstract findByCodigo(codigo: Codigo): Promise<CodigoActivacion | null>;
+
+  /**
+   * Como `findByCodigo`, pero deja el código bloqueado hasta que termine la
+   * transacción, para que dos altas no puedan usar el mismo código a la vez.
+   * Solo se llama dentro de una `Transaccion`.
+   */
+  abstract findByCodigoParaModificar(
+    codigo: Codigo,
+  ): Promise<CodigoActivacion | null>;
 }

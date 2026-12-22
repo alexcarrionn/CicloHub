@@ -34,4 +34,9 @@ export class RepositorioCodigosActivacionEnMemoria
       this.todas().find((guardado) => guardado.codigo.equals(codigo)) ?? null,
     );
   }
+
+  /** En memoria no hay concurrencia que evitar: es la misma búsqueda. */
+  findByCodigoParaModificar(codigo: Codigo): Promise<CodigoActivacion | null> {
+    return this.findByCodigo(codigo);
+  }
 }
