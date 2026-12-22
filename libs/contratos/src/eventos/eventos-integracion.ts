@@ -47,6 +47,13 @@ export interface DatosEstadoBicicletaCambiado {
  * marcando que está averiada (E3-72). incidencias lo escucha para abrir la
  * incidencia (E3-18).
  */
+/**
+ * Máximo de caracteres de la descripción de una avería. prestamos lo valida
+ * antes de publicar `AveriaReportada` (E3-72): un evento que no lo cumple
+ * acaba en la DLQ de incidencias y el gestor no vería la avería.
+ */
+export const LONGITUD_MAXIMA_DESCRIPCION_AVERIA = 500;
+
 export interface DatosAveriaReportada {
   alquilerId: string;
   bicicletaId: string;
@@ -56,6 +63,7 @@ export interface DatosAveriaReportada {
   usuarioId: string;
   /** Gestor dueño de la bici. */
   gestorId: string;
+  /** Obligatoria, de 1 a `LONGITUD_MAXIMA_DESCRIPCION_AVERIA` caracteres. */
   descripcion: string;
 }
 

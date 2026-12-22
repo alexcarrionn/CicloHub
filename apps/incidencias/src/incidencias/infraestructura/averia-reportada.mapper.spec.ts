@@ -1,3 +1,5 @@
+import { LONGITUD_MAXIMA_DESCRIPCION_AVERIA } from '@app/contratos';
+import { Incidencia } from '../dominio/incidencia';
 import { aAveriaRecibida } from './averia-reportada.mapper';
 
 const MENSAJE = {
@@ -62,5 +64,11 @@ describe('aAveriaRecibida', () => {
     ).toThrow(
       `AveriaReportada ${MENSAJE.idEvento} sin el campo de texto ${campo}`,
     );
+  });
+});
+
+describe('contrato de AveriaReportada', () => {
+  it('incidencias acepta la misma longitud máxima de descripción que valida prestamos', () => {
+    expect(Incidencia.MAX_DESCRIPCION).toBe(LONGITUD_MAXIMA_DESCRIPCION_AVERIA);
   });
 });
