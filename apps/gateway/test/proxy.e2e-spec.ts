@@ -6,7 +6,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { ALGORITMO_TOKEN, AUDIENCIA_TOKEN, EMISOR_TOKEN } from '@app/contratos';
-import { ACTIVACIONES_POR_VENTANA } from '../src/seguridad/limite-activacion-cuentas.middleware';
+import { ACTIVACIONES_FALLIDAS_POR_VENTANA } from '../src/seguridad/limite-activacion-cuentas.middleware';
 import { INTENTOS_POR_VENTANA } from '../src/seguridad/limite-inicio-sesion.middleware';
 import { SOLICITUDES_POR_VENTANA } from '../src/seguridad/limite-solicitudes-alta.middleware';
 import { GatewayModule } from '../src/gateway.module';
@@ -39,9 +39,12 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
   let app: INestApplication<App>;
   let servicio: Server;
   let recibidas: PeticionRecibida[];
+  /** Estado con el que responde el microservicio simulado. */
+  let estadoRespuesta: number;
 
   beforeEach(async () => {
     recibidas = [];
+    estadoRespuesta = HttpStatus.UNAUTHORIZED;
     process.env.JWT_SECRET = SECRETO;
     // Hace de microservicio: apunta lo que recibe y responde siempre igual.
     servicio = createServer((req, res) => {
@@ -56,7 +59,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
           autorizacion: req.headers.authorization,
           cuerpo,
         });
-        res.writeHead(HttpStatus.UNAUTHORIZED, {
+        res.writeHead(estadoRespuesta, {
           'Content-Type': 'application/json',
         });
         res.end('{"codigo":"CREDENCIALES_NO_VALIDAS"}');
@@ -301,7 +304,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
       request(app.getHttpServer()).post('/api/v1/cuentas').send({});
     await app.listen(0);
     await Promise.all(
-      Array.from({ length: ACTIVACIONES_POR_VENTANA }, () =>
+      Array.from({ length: ACTIVACIONES_FALLIDAS_POR_VENTANA }, () =>
         activar().expect(HttpStatus.UNAUTHORIZED),
       ),
     );
@@ -316,13 +319,32 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
           'Demasiados intentos de activar la cuenta. Vuelve a probar más tarde',
       });
 
-    expect(recibidas).toHaveLength(ACTIVACIONES_POR_VENTANA);
+    expect(recibidas).toHaveLength(ACTIVACIONES_FALLIDAS_POR_VENTANA);
+  });
+
+  it('no cuenta las activaciones correctas para el límite', async () => {
+    estadoRespuesta = HttpStatus.CREATED;
+    // Una detrás de otra: una correcta solo se descuenta al terminar.
+    await Array.from({
+      length: ACTIVACIONES_FALLIDAS_POR_VENTANA + 1,
+    }).reduce<Promise<unknown>>(
+      (anterior) =>
+        anterior.then(() =>
+          request(app.getHttpServer())
+            .post('/api/v1/cuentas')
+            .send({})
+            .expect(HttpStatus.CREATED),
+        ),
+      Promise.resolve(),
+    );
+
+    expect(recibidas).toHaveLength(ACTIVACIONES_FALLIDAS_POR_VENTANA + 1);
   });
 
   it('el límite de activaciones no gasta el de solicitudes de alta', async () => {
     await app.listen(0);
     await Promise.all(
-      Array.from({ length: ACTIVACIONES_POR_VENTANA + 1 }, () =>
+      Array.from({ length: ACTIVACIONES_FALLIDAS_POR_VENTANA + 1 }, () =>
         request(app.getHttpServer()).post('/api/v1/cuentas').send({}),
       ),
     );
