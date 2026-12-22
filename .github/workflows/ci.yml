@@ -39,6 +39,9 @@ jobs:
         run: npm run format:check
       - name: Lint
         run: npm run lint
+      # Lo mismo que genera Pages al fusionar: si TypeDoc falla aquí, la web de main se queda sin publicar.
+      - name: Generar la documentación (TypeDoc)
+        run: npm run docs
 
   test:
     needs: lint

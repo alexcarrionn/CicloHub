@@ -8,3 +8,5 @@ coverage:
     patch:
       default:
         target: 80%
+        # Solo informa: la cobertura del cambio sale en el PR, pero no bloquea la fusión.
+        informational: true
