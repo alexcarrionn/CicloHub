@@ -190,6 +190,19 @@ describe('POST /cuentas: activar cuenta (E3-24, pruebas backend)', () => {
         expect(await usuariosGuardados()).toHaveLength(0);
       },
     );
+    // Revisión de Samu: antes se miraba primero el email y respondía 409, lo
+    // que dejaba averiguar con un código inventado quién tiene cuenta.
+    it('responde código no válido aunque el email ya tenga cuenta, sin revelarlo', async () => {
+      await guardarCodigo();
+      await activar(cuerpo()).expect(HttpStatus.CREATED);
+
+      const respuesta = await activar(cuerpo({ codigo: OTRO_CODIGO })).expect(
+        HttpStatus.BAD_REQUEST,
+      );
+
+      expect(respuesta.body).toMatchObject({ codigo: 'CODIGO_NO_VALIDO' });
+      expect(await usuariosGuardados()).toHaveLength(1);
+    });
   });
 
   describe('Escenario: Código caducado', () => {

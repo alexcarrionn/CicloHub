@@ -25,6 +25,7 @@ import { CodigoActivacionCaducadoError } from '../../codigos-activacion/dominio/
 import { CodigoActivacionNoEncontradoError } from '../../codigos-activacion/dominio/errores/codigo-activacion-no-encontrado.error';
 import { CodigoActivacionYaUsadoError } from '../../codigos-activacion/dominio/errores/codigo-activacion-ya-usado.error';
 import { Reloj } from '../../codigos-activacion/dominio/reloj';
+import { RepositorioCodigosActivacion } from '../../codigos-activacion/dominio/repositorio-codigos-activacion';
 import { RepositorioCodigosActivacionEnMemoria } from '../../codigos-activacion/infraestructura/repositorio-codigos-activacion-en-memoria';
 import { ContrasenaNoValidaError } from '../../gestores/dominio/errores/contrasena-no-valida.error';
 import { Plan } from '../../gestores/dominio/plan';
@@ -136,6 +137,7 @@ describe('ServicioActivacionCuentasImpl', () => {
           useValue: new TransaccionEnMemoria({ usuarios, codigos }),
         },
         { provide: Reloj, useValue: { ahora } },
+        { provide: RepositorioCodigosActivacion, useValue: codigos },
       ],
     }).compile();
     servicio = modulo.get(ServicioActivacionCuentas);
@@ -147,13 +149,15 @@ describe('ServicioActivacionCuentasImpl', () => {
 
   // Grafo causa-efecto (CCPS, tema 6). Causas: C1 el código existe, C2 está
   // caducado, C3 está usado. Efectos: código no válido, caducado, ya usado o
-  // cuenta activada. "—" es indiferente: no se llega a mirar.
+  // cuenta activada. "—" es indiferente: no se llega a mirar. Las reglas 1 a 3
+  // se deciden antes de cifrar la contraseña.
   describe('tabla de decisión del código de activación', () => {
     it('regla 1: no existe → código no válido', async () => {
       const resultado = await servicio.activar(datosActivacion());
 
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(CodigoActivacionNoEncontradoError);
+      expect(cifrar).not.toHaveBeenCalled();
     });
 
     it('regla 2: existe y está caducado → código caducado', async () => {
@@ -165,6 +169,7 @@ describe('ServicioActivacionCuentasImpl', () => {
 
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(CodigoActivacionCaducadoError);
+      expect(cifrar).not.toHaveBeenCalled();
     });
 
     it('regla 3: existe, no caducado y usado → código ya usado', async () => {
@@ -176,6 +181,7 @@ describe('ServicioActivacionCuentasImpl', () => {
 
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(CodigoActivacionYaUsadoError);
+      expect(cifrar).not.toHaveBeenCalled();
     });
 
     it('regla 4: existe, no caducado y sin usar → se activa', async () => {
@@ -187,9 +193,9 @@ describe('ServicioActivacionCuentasImpl', () => {
     });
   });
 
-  // Camino básico: activar tiene 10 decisiones (9 if y el catch), así que su
-  // complejidad ciclomática es 11. Los caminos del código no existe, caducado
-  // y usado son las reglas 1 a 3 de la tabla de arriba.
+  // Camino básico: activar tiene 11 decisiones (10 if y el catch), así que su
+  // complejidad ciclomática es 12. buscarCodigoUsable tiene 2 (complejidad 3):
+  // sus caminos son las reglas 1 a 4 de la tabla de arriba.
   describe('activar: pruebas de camino básico', () => {
     it.each([
       ['email', { email: 'no-es-un-email' }, EmailNoValidoError],
@@ -267,6 +273,28 @@ describe('ServicioActivacionCuentasImpl', () => {
       expect(guardarCodigoUsado).not.toHaveBeenCalled();
     });
 
+    it('rechaza el código si otra activación lo usa entre la comprobación y el bloqueo (carrera)', async () => {
+      await guardarCodigo();
+      // La primera lectura lo ve vigente; cuando se bloquea, otra ya lo ha usado.
+      jest
+        .spyOn(codigos, 'findByCodigoParaModificar')
+        .mockImplementation(async (codigo) => {
+          const usadoPorOtra = await codigos.findByCodigo(codigo);
+          usadoPorOtra?.usar(AHORA);
+          return usadoPorOtra;
+        });
+      const guardarCodigoUsado = jest.spyOn(codigos, 'save');
+
+      const resultado = await servicio.activar(datosActivacion());
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(CodigoActivacionYaUsadoError);
+      expect(
+        await usuarios.findByEmail(Email.create(EMAIL).value as Email),
+      ).toBeNull();
+      expect(guardarCodigoUsado).not.toHaveBeenCalled();
+    });
+
     it('crea la cuenta activa en el gestor del código y marca el código como usado', async () => {
       await guardarCodigo();
 
@@ -297,6 +325,31 @@ describe('ServicioActivacionCuentasImpl', () => {
 
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(UnexpectedError);
+    });
+  });
+
+  // El código se comprueba antes que el email: con un código que no vale, la
+  // respuesta no puede revelar si el email ya tiene cuenta.
+  describe('orden de las comprobaciones: el código va antes que el email', () => {
+    it('con un código inventado responde código no válido aunque el email tenga cuenta', async () => {
+      await guardarUsuario();
+
+      const resultado = await servicio.activar(datosActivacion());
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(CodigoActivacionNoEncontradoError);
+    });
+
+    it('con un código usado responde código ya usado aunque el email tenga cuenta', async () => {
+      const codigo = await guardarCodigo();
+      codigo.usar(AHORA);
+      await codigos.save(codigo);
+      await guardarUsuario();
+
+      const resultado = await servicio.activar(datosActivacion());
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(CodigoActivacionYaUsadoError);
     });
   });
 

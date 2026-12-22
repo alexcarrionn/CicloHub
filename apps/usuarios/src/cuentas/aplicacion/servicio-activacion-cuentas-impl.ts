@@ -17,9 +17,18 @@ import {
   ServicioActivacionCuentas,
 } from './servicio-activacion-cuentas';
 import { Transaccion } from './transaccion';
+import { RepositorioCodigosActivacion } from '../../codigos-activacion/dominio/repositorio-codigos-activacion';
+import { CodigoActivacion } from '../../codigos-activacion/dominio/codigo-activacion';
+import { CodigoActivacionYaUsadoError } from '../../codigos-activacion/dominio/errores/codigo-activacion-ya-usado.error';
+import { CodigoActivacionCaducadoError } from '../../codigos-activacion/dominio/errores/codigo-activacion-caducado.error';
 
 /** Zona horaria en la que se cuentan los días (la edad mínima). */
 const ZONA_HORARIA = 'Europe/Madrid';
+
+type ErrorCodigo =
+  | CodigoActivacionNoEncontradoError
+  | CodigoActivacionYaUsadoError
+  | CodigoActivacionCaducadoError;
 
 @Injectable()
 export class ServicioActivacionCuentasImpl extends ServicioActivacionCuentas {
@@ -29,6 +38,7 @@ export class ServicioActivacionCuentasImpl extends ServicioActivacionCuentas {
     private readonly cifrador: CifradorContrasenas,
     private readonly transaccion: Transaccion,
     private readonly reloj: Reloj,
+    private readonly codigos: RepositorioCodigosActivacion,
   ) {
     super();
   }
@@ -62,19 +72,30 @@ export class ServicioActivacionCuentasImpl extends ServicioActivacionCuentas {
     const email = emailResultado.value;
 
     try {
-      // 2. El email no puede ser de otro usuario ni de una solicitud pendiente.
+      const ahora = this.reloj.ahora();
+
+      // 2. Primero el código: con uno inventado no se llega a mirar el email,
+      // y así nadie puede averiguar qué emails tienen cuenta.
+      const codigoUsable = await this.buscarCodigoUsable(
+        codigoResultado.value,
+        ahora,
+      );
+      if (codigoUsable.isLeft()) {
+        return left(codigoUsable.value);
+      }
+
+      // 3. El email no puede ser de otro usuario ni de una solicitud pendiente.
       if (await this.emailYaUsado(email)) {
         return left(EmailYaRegistradoError.create());
       }
 
-      // 3. Se cifra fuera de la transacción: bcrypt es lento a propósito y
+      // 4. Se cifra fuera de la transacción: bcrypt es lento a propósito y
       // no conviene tener la transacción abierta mientras tanto.
       const hashContrasena = await this.cifrador.cifrar(
         contrasenaResultado.value.valor,
       );
-      const ahora = this.reloj.ahora();
 
-      // 4. Usar el código y crear el usuario, todo o nada.
+      // 5. Usar el código y crear el usuario, todo o nada.
       return await this.transaccion.ejecutar(async ({ usuarios, codigos }) => {
         const codigoActivacion = await codigos.findByCodigoParaModificar(
           codigoResultado.value,
@@ -129,5 +150,21 @@ export class ServicioActivacionCuentasImpl extends ServicioActivacionCuentas {
     return new Intl.DateTimeFormat('en-CA', {
       timeZone: ZONA_HORARIA,
     }).format(instante);
+  }
+
+  /** Busca el código, sin bloquearlo, y comprueba que se puede usar. */
+  private async buscarCodigoUsable(
+    codigo: Codigo,
+    ahora: Date,
+  ): Promise<Either<ErrorCodigo, CodigoActivacion>> {
+    const codigoActivacion = await this.codigos.findByCodigo(codigo);
+    if (codigoActivacion === null) {
+      return left(CodigoActivacionNoEncontradoError.create());
+    }
+    const comprobacion = codigoActivacion.comprobarUso(ahora);
+    if (comprobacion.isLeft()) {
+      return left(comprobacion.value);
+    }
+    return right(codigoActivacion);
   }
 }
