@@ -103,7 +103,7 @@ export class TrasladosController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'BICICLETA_NO_EN_TRANSITO o ESTACION_LLENA: «La estación está llena»',
+      'BICICLETA_NO_EN_TRANSITO, ESTACION_LLENA: «La estación está llena» o ESTACION_DADA_DE_BAJA',
   })
   async entregar(
     @Param('id', ParseUUIDPipe) id: string,

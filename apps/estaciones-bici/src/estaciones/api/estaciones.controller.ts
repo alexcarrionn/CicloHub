@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpStatus,
   Param,
@@ -46,6 +47,7 @@ import { CambiarEstadoAnclajeRequestDto } from './dto/cambiar-estado-anclaje-req
 import { BuscarEstacionesCercanasRequestDto } from './dto/buscar-estaciones-cercanas-request.dto';
 import { EstacionCercanaResponseDto } from './dto/estacion-cercana-response.dto';
 import { CrearEstacionRequestDto } from './dto/crear-estacion-request.dto';
+import { EditarEstacionRequestDto } from './dto/editar-estacion-request.dto';
 import { EstacionResponseDto } from './dto/estacion-response.dto';
 import { ErrorHttpMapper } from './error-http.mapper';
 import { EstacionMapper } from './estacion.mapper';
@@ -244,5 +246,97 @@ export class EstacionesController {
       throw ErrorHttpMapper.aHttp(resultado.value);
     }
     return AnclajeMapper.aDto(resultado.value);
+  }
+
+  @Patch(':id')
+  @Roles('GESTOR')
+  @ApiOperation({
+    summary: 'Cambia la dirección o las coordenadas de una estación (E3-109)',
+  })
+  @ApiParam({ name: 'id', description: 'Id de la estación' })
+  @ApiOkResponse({ type: EstacionResponseDto })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description:
+      'VALIDACION (también si llega la capacidad), DIRECCION_NO_VALIDA, COORDENADAS_NO_VALIDAS o el id no es un UUID',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'NO_AUTENTICADO',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'ROL_NO_PERMITIDO',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'ESTACION_NO_ENCONTRADA: no existe o es de otro gestor',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description:
+      'ESTACION_DADA_DE_BAJA, o ESTACION_DUPLICADA: quedaría a menos de 50 metros de otra',
+  })
+  async editar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() datos: EditarEstacionRequestDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<EstacionResponseDto> {
+    const resultado = await this.servicio.editar({
+      estacionId: id,
+      nombre: datos.nombre,
+      codigoPostal: datos.codigoPostal,
+      latitud: datos.latitud,
+      longitud: datos.longitud,
+      // Sale siempre del token. Si falta, no encuentra ninguna estación.
+      gestorId: usuario.gestorId ?? '',
+    });
+    if (resultado.isLeft()) {
+      throw ErrorHttpMapper.aHttp(resultado.value);
+    }
+    return EstacionMapper.aDto(resultado.value);
+  }
+
+  @Delete(':id')
+  @Roles('GESTOR')
+  @ApiOperation({
+    summary:
+      'Da de baja una estación vacía: queda en estado BAJA y deja de usarse (E3-109)',
+  })
+  @ApiParam({ name: 'id', description: 'Id de la estación' })
+  @ApiOkResponse({
+    type: EstacionResponseDto,
+    description: 'La estación, ya en estado BAJA',
+  })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'El id no es un UUID',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'NO_AUTENTICADO',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'ROL_NO_PERMITIDO',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'ESTACION_NO_ENCONTRADA: no existe o es de otro gestor',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description:
+      'ESTACION_NO_VACIA: «Solo se puede dar de baja una estación vacía», o ESTACION_DADA_DE_BAJA',
+  })
+  async darDeBaja(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<EstacionResponseDto> {
+    const resultado = await this.servicio.darDeBaja(id, usuario.gestorId ?? '');
+    if (resultado.isLeft()) {
+      throw ErrorHttpMapper.aHttp(resultado.value);
+    }
+    return EstacionMapper.aDto(resultado.value);
   }
 }

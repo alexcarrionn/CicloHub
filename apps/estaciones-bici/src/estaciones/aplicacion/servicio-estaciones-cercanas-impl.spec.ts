@@ -55,6 +55,26 @@ describe('ServicioEstacionesCercanasImpl (caminos básicos y límites)', () => {
     jest.resetAllMocks();
   });
 
+  it('no devuelve las estaciones dadas de baja aunque estén cerca (E3-109)', async () => {
+    buscarCatalogoPorGestor.mockResolvedValue([
+      { ...estacion('dada-de-baja', 0.001), estado: 'BAJA' },
+      estacion('cercana', 0.002),
+    ]);
+
+    const resultado = await servicio.buscar({
+      gestorId: GESTOR_ID,
+      latitud: 0,
+      longitud: 0,
+    });
+
+    expect(
+      (resultado.value as { id: string }[]).map((cercana) => cercana.id),
+    ).toEqual(['cercana']);
+    expect(contarBicicletasDisponibles).toHaveBeenCalledWith(GESTOR_ID, [
+      'cercana',
+    ]);
+  });
+
   it('filtra por el gestor, aplica un kilómetro por defecto y ordena por distancia', async () => {
     const resultado = await servicio.buscar({
       gestorId: GESTOR_ID,

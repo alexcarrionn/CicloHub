@@ -11,8 +11,10 @@ import { AnclajeOcupadoError } from '../dominio/errores/anclaje-ocupado.error';
 import { CapacidadNoValidaError } from '../dominio/errores/capacidad-no-valida.error';
 import { CoordenadasNoValidasError } from '../dominio/errores/coordenadas-no-validas.error';
 import { DireccionNoValidaError } from '../dominio/errores/direccion-no-valida.error';
+import { EstacionDadaDeBajaError } from '../dominio/errores/estacion-dada-de-baja.error';
 import { EstacionDuplicadaError } from '../dominio/errores/estacion-duplicada.error';
 import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
+import { EstacionNoVaciaError } from '../dominio/errores/estacion-no-vacia.error';
 
 /** Traduce los errores del dominio a respuestas HTTP con su código. */
 export class ErrorHttpMapper {
@@ -54,6 +56,16 @@ export class ErrorHttpMapper {
     }
     if (error instanceof AnclajeOcupadoError) {
       return new ConflictException({ codigo: 'ANCLAJE_OCUPADO', mensaje });
+    }
+    if (error instanceof EstacionDadaDeBajaError) {
+      return new ConflictException({
+        codigo: 'ESTACION_DADA_DE_BAJA',
+        mensaje,
+      });
+    }
+    if (error instanceof EstacionNoVaciaError) {
+      // El criterio de aceptación pide el mensaje del error de dominio
+      return new ConflictException({ codigo: 'ESTACION_NO_VACIA', mensaje });
     }
     // Queda GestorNecesarioError: el token no es de un gestor
     return new ForbiddenException({ codigo: 'GESTOR_NECESARIO', mensaje });

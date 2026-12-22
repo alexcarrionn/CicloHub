@@ -1,4 +1,5 @@
-# Alta de estación (E3-20), a través de la pasarela. Hay que tener en marcha
+# Alta de estación (E3-20), anclajes (E3-110) y edición y baja (E3-109), a
+# través de la pasarela. Hay que tener en marcha
 # gateway y estaciones-bici, con el mismo JWT_SECRET en .development.env.
 #
 # Todavía no hay gestores con los que iniciar sesión, así que los tokens se
@@ -132,3 +133,48 @@ Authorization: Bearer {{tokenGestor}}
 ### Con rol USUARIO: 403 ROL_NO_PERMITIDO
 GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
 Authorization: Bearer {{tokenUsuario}}
+
+### Editar la dirección (E3-109): 200 con la estación actualizada; lo demás no cambia
+PATCH {{baseUrl}}/estaciones/{{estacionId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Plaza de la Cruz, 2", "codigoPostal": "03002" }
+
+### Mover la estación unos metros: 200 con las coordenadas nuevas
+PATCH {{baseUrl}}/estaciones/{{estacionId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "latitud": 38.3455, "longitud": -0.4812 }
+
+### Intentar cambiar la capacidad: 400 VALIDACION (no se puede editar)
+PATCH {{baseUrl}}/estaciones/{{estacionId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "capacidad": 20 }
+
+### Editar con rol USUARIO: 403 ROL_NO_PERMITIDO
+PATCH {{baseUrl}}/estaciones/{{estacionId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "nombre": "Otra calle" }
+
+### Dar de baja una estación que no existe: 404 ESTACION_NO_ENCONTRADA
+DELETE {{baseUrl}}/estaciones/0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c
+Authorization: Bearer {{tokenGestor}}
+
+### Dar de baja la estación: 200 con estado BAJA si está vacía, o 409
+### ESTACION_NO_VACIA «Solo se puede dar de baja una estación vacía» si tiene
+### bicis (por ejemplo, después de request/bicicletas.rest)
+DELETE {{baseUrl}}/estaciones/{{estacionId}}
+Authorization: Bearer {{tokenGestor}}
+
+### Repetir la baja, o editarla, ya dada de baja: 409 ESTACION_DADA_DE_BAJA
+DELETE {{baseUrl}}/estaciones/{{estacionId}}
+Authorization: Bearer {{tokenGestor}}
+
+### Sin token: 401 NO_AUTENTICADO
+DELETE {{baseUrl}}/estaciones/{{estacionId}}
