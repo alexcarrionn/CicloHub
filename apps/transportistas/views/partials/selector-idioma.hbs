@@ -1,14 +1,14 @@
 <nav class="join selector-idioma" aria-label="{{textos.etiquetaSelectorIdioma}}" data-cy="selector-idioma">
   <a
-    class="btn btn-sm join-item {{#if esIdiomaEspanol}}btn-primary{{else}}btn-ghost{{/if}}"
-    href="/?lang=es"
+    class="btn min-h-11 join-item {{#unless esIdiomaEspanol}}btn-ghost{{/unless}}"
+    href="?lang=es"
     lang="es"
     aria-current="{{#if esIdiomaEspanol}}page{{else}}false{{/if}}"
     data-cy="idioma-es"
   >{{textos.opcionEspanol}}</a>
   <a
-    class="btn btn-sm join-item {{#if esIdiomaEspanol}}btn-ghost{{else}}btn-primary{{/if}}"
-    href="/?lang=en"
+    class="btn min-h-11 join-item {{#if esIdiomaEspanol}}btn-ghost{{/if}}"
+    href="?lang=en"
     lang="en"
     aria-current="{{#if esIdiomaEspanol}}false{{else}}page{{/if}}"
     data-cy="idioma-en"
