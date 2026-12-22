@@ -31,8 +31,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '22', cache: npm }
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/transportistas/package-lock.json
       - run: npm ci
+      # ESLint revisa también la app de transportistas con tipos, y sus
+      # dependencias no están en la raíz: es un paquete independiente.
+      - name: Instalar las dependencias de transportistas
+        run: npm ci
+        working-directory: apps/transportistas
+        env:
+          CYPRESS_INSTALL_BINARY: 0
       - name: Comprobar tipos, incluidas las pruebas
         run: npm run typecheck
       - name: Comprobar formato
@@ -106,6 +118,38 @@ jobs:
           name: coverage
           path: coverage/
           retention-days: 7
+
+  # La app de transportistas es un paquete independiente, con sus dependencias y
+  # sus pruebas. Cypress se ejecuta en local: aquí no se descarga su programa.
+  transportistas:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/transportistas
+    env:
+      CYPRESS_INSTALL_BINARY: 0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/transportistas/package-lock.json
+      - run: npm ci
+      - name: Comprobar tipos, incluidas las pruebas
+        run: npm run typecheck
+      - name: Compilar
+        run: npm run build
+      - name: Pruebas con cobertura
+        run: npm run test:coverage
+      - name: Subir cobertura a Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: apps/transportistas/coverage/lcov.info
+          fail_ci_if_error: false
 
   build:
     needs: test
