@@ -47,9 +47,8 @@ jobs:
     needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # PostgreSQL desechable para las pruebas de API: el mismo que el servicio
-    # postgres-pruebas del docker-compose.yml, con la misma URL que
-    # .test.env.example.
+    # Bases desechables para las pruebas de API: las mismas que los servicios
+    # *-pruebas del docker-compose.yml, con las URL de .test.env.example.
     services:
       postgres:
         image: postgres:16
@@ -59,6 +58,27 @@ jobs:
         ports: ['5433:5432']
         options: >-
           --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      # KurrentDB y MongoDB de las pruebas de API de incidencias, en los
+      # mismos puertos que kurrentdb-pruebas y mongo-pruebas del compose.
+      kurrentdb:
+        image: docker.kurrent.io/kurrent-latest/kurrentdb:26.2.3
+        env:
+          KURRENTDB_INSECURE: 'true'
+          KURRENTDB_MEM_DB: 'true'
+        ports: ['2114:2113']
+        options: >-
+          --health-cmd "curl --fail http://localhost:2113/health/live"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      mongo:
+        image: mongo:8.0
+        ports: ['27018:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -91,7 +111,7 @@ jobs:
             npm run migration:revert:$servicio
             echo "::endgroup::"
           done
-      - name: Pruebas de API contra PostgreSQL
+      - name: Pruebas de API contra PostgreSQL, KurrentDB y MongoDB
         run: npm run test:e2e
       - name: Subir cobertura a Codecov
         uses: codecov/codecov-action@v5

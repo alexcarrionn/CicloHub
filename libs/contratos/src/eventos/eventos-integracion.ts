@@ -43,6 +43,31 @@ export interface DatosEstadoBicicletaCambiado {
 }
 
 /**
+ * Datos del evento que emite prestamos cuando un usuario devuelve una bici
+ * marcando que está averiada (E3-72). incidencias lo escucha para abrir la
+ * incidencia (E3-18).
+ */
+/**
+ * Máximo de caracteres de la descripción de una avería. prestamos lo valida
+ * antes de publicar `AveriaReportada` (E3-72): un evento que no lo cumple
+ * acaba en la DLQ de incidencias y el gestor no vería la avería.
+ */
+export const LONGITUD_MAXIMA_DESCRIPCION_AVERIA = 500;
+
+export interface DatosAveriaReportada {
+  alquilerId: string;
+  bicicletaId: string;
+  /** Estación en la que se ha devuelto la bici. */
+  estacionId: string;
+  /** Usuario que ha reportado la avería. */
+  usuarioId: string;
+  /** Gestor dueño de la bici. */
+  gestorId: string;
+  /** Obligatoria, de 1 a `LONGITUD_MAXIMA_DESCRIPCION_AVERIA` caracteres. */
+  descripcion: string;
+}
+
+/**
  * Topic en el que se publica cada evento: el del servicio que lo emite. El
  * adaptador del bus lo usa para saber dónde publicar y a qué topic
  * suscribirse.

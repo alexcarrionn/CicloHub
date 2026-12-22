@@ -185,6 +185,32 @@ services:
       timeout: 3s
       retries: 10
 
+  # KurrentDB y MongoDB de las pruebas de API de incidencias. Igual que
+  # postgres-pruebas: solo con el perfil pruebas y con los datos en memoria.
+  #   docker compose --profile pruebas up -d kurrentdb-pruebas mongo-pruebas
+  # MongoDB va sin replica set: las pruebas no usan transacciones.
+  kurrentdb-pruebas:
+    image: docker.kurrent.io/kurrent-latest/kurrentdb:26.2.3
+    profiles: [pruebas]
+    command: ['--insecure', '--mem-db']
+    ports: ['127.0.0.1:2114:2113']
+    healthcheck:
+      test: ['CMD-SHELL', 'curl --fail http://localhost:2113/health/live']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo-pruebas:
+    image: mongo:8.0
+    profiles: [pruebas]
+    ports: ['127.0.0.1:27018:27017']
+    tmpfs: [/data/db]
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   # ---- MongoDB: replica set rs0 de tres nodos (modelo de lectura de incidencias) ----
   # Desde tu máquina solo se publica el primer nodo; conéctate con
   # mongodb://localhost:27017/?directConnection=true
