@@ -1,7 +1,7 @@
 import { EVENTOS_INTEGRACION, TOPICS } from '@app/contratos';
 import { EventBusPort } from '@app/shared';
 import { Repository } from 'typeorm';
-import { MensajeOutboxEntity } from '@app/persistencia';
+import { MensajeOutboxEntity } from '../mensaje-outbox.entity';
 import { PublicadorOutbox } from './publicador-outbox';
 
 const BICICLETA_ID = 'e97a68ec-95ae-4a81-83e4-d390dcae33db';

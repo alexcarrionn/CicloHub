@@ -1,4 +1,11 @@
-import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import {
+  Check,
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  PrimaryColumn,
+} from 'typeorm';
 import { LONGITUD_MAXIMA_EMAIL } from '../dominio/email';
 
 /**
@@ -21,6 +28,11 @@ export const INDICE_EMAIL_USUARIOS = 'uq_usuarios_email';
 @Index('idx_usuarios_gestor', ['gestorId'])
 @Check('ck_usuarios_rol', `"rol" IN ('ADMIN', 'GESTOR', 'USUARIO')`)
 @Check('ck_usuarios_estado', `"estado" IN ('PENDIENTE', 'ACTIVO')`)
+// La misma regla que el dominio: el ADMIN no es de ningún gestor y los demás sí.
+@Check(
+  'ck_usuarios_gestor_segun_rol',
+  `("rol" = 'ADMIN') = ("gestor_id" IS NULL)`,
+)
 export class UsuarioEntity {
   /** El UUID lo genera el dominio, no la base de datos. */
   @PrimaryColumn('uuid')
@@ -65,4 +77,8 @@ export class UsuarioEntity {
   /** Cuándo aceptó la política de privacidad (E3-82). */
   @Column('timestamptz', { name: 'privacidad_aceptada_en', nullable: true })
   privacidadAceptadaEn!: Date | null;
+
+  /** Solo de persistencia: lo rellena la base de datos al insertar. */
+  @CreateDateColumn({ name: 'creado_en', type: 'timestamptz' })
+  creadoEn!: Date;
 }

@@ -1,0 +1,60 @@
+# Revisión de las solicitudes de alta de gestores por el admin (E3-85), a
+# través de la pasarela. Hay que tener en marcha gateway y usuarios, con
+# ADMIN_EMAIL y ADMIN_CONTRASENA para que se cree el admin al arrancar.
+# Antes, crea alguna solicitud con request/solicitudes-alta.rest.
+@baseUrl = http://localhost:3000/api/v1
+@adminEmail = admin@ciclohub.local
+@adminContrasena = cambia-esta-contrasena
+
+### Inicio de sesión del admin: 200 con el token
+# @name sesionAdmin
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "contrasena": "{{adminContrasena}}" }
+
+###
+@token = {{sesionAdmin.response.body.token}}
+
+### Solicitudes pendientes: 200 con la lista, de la más antigua a la última
+# @name pendientes
+GET {{baseUrl}}/solicitudes-alta
+Authorization: Bearer {{token}}
+
+###
+@solicitudId = {{pendientes.response.body.$[0].id}}
+
+### Autorizar la primera: 200 con estado AUTORIZADA y el gestorId creado
+POST {{baseUrl}}/solicitudes-alta/{{solicitudId}}/autorizacion
+Authorization: Bearer {{token}}
+
+### Autorizarla otra vez: 409 SOLICITUD_YA_REVISADA
+POST {{baseUrl}}/solicitudes-alta/{{solicitudId}}/autorizacion
+Authorization: Bearer {{token}}
+
+### Rechazarla después de autorizarla: 409 SOLICITUD_YA_REVISADA
+POST {{baseUrl}}/solicitudes-alta/{{solicitudId}}/rechazo
+Authorization: Bearer {{token}}
+
+### El gestor autorizado ya puede iniciar sesión: 200 con su token
+# (el email y la contraseña de request/solicitudes-alta.rest)
+# @name sesionGestor
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{ "email": "lucia@ayto-ejemplo.es", "contrasena": "contrasena-de-ejemplo" }
+
+### Rechazar una solicitud que no existe: 404 SOLICITUD_NO_ENCONTRADA
+POST {{baseUrl}}/solicitudes-alta/3b241101-e2bb-4255-8caf-4136c566a962/rechazo
+Authorization: Bearer {{token}}
+
+### Id que no es un UUID: 400
+POST {{baseUrl}}/solicitudes-alta/no-es-un-uuid/autorizacion
+Authorization: Bearer {{token}}
+
+### Sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
+GET {{baseUrl}}/solicitudes-alta
+
+### Con el token del gestor autorizado: 403 ROL_NO_PERMITIDO
+GET {{baseUrl}}/solicitudes-alta
+Authorization: Bearer {{sesionGestor.response.body.token}}

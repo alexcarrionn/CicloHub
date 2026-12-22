@@ -89,6 +89,7 @@ describe('POST /sesiones (pruebas backend)', () => {
 
   beforeAll(async () => {
     process.env.JWT_SECRET = SECRETO;
+    // Contra la base de datos de pruebas (usuarios_test).
     process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_USUARIOS');
     hashContrasena = await hash(CONTRASENA, COSTE_BCRYPT);
   });

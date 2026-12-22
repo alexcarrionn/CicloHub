@@ -7,8 +7,9 @@
 # entra siempre por la pasarela. Las bases de datos y Kafka se publican solo
 # en 127.0.0.1, para conectarse desde tu máquina con un cliente.
 #
-# El seed del admin y los datos de ejemplo de cada base de datos se añaden
-# cuando existan sus entidades (E3-139).
+# El admin se crea al arrancar usuarios con ADMIN_EMAIL y ADMIN_CONTRASENA del
+# .env (E3-85); sin ellas no se crea. Los datos de ejemplo de cada base de
+# datos se añaden cuando existan sus entidades (E3-195).
 
 x-microservicio: &microservicio
   restart: unless-stopped
@@ -42,9 +43,28 @@ services:
     environment:
       <<: *entorno-microservicio
       DATABASE_URL: postgres://usuarios:${POSTGRES_USUARIOS_PASSWORD}@postgres:5432/usuarios
+      # Vacías por defecto: entonces no se crea el admin y el servicio arranca.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_CONTRASENA: ${ADMIN_CONTRASENA:-}
     depends_on:
       postgres: { condition: service_healthy }
       kafka-topics: { condition: service_completed_successfully }
+
+  # Relay del Outbox de usuarios (GestorAutorizado, E3-85): la misma imagen y la
+  # misma base. Espera al HTTP para que este haya aplicado las migraciones.
+  usuarios-outbox:
+    <<: *microservicio
+    build: { context: ., args: { APP: usuarios } }
+    command: ['node', 'dist/main']
+    environment:
+      <<: *entorno-microservicio
+      OUTBOX_RELAY: 'true'
+      DATABASE_URL: postgres://usuarios:${POSTGRES_USUARIOS_PASSWORD}@postgres:5432/usuarios
+    depends_on:
+      usuarios: { condition: service_healthy }
+      kafka-topics: { condition: service_completed_successfully }
+    healthcheck:
+      disable: true
 
   estaciones-bici:
     <<: *microservicio

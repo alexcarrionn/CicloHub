@@ -1,6 +1,7 @@
 # Solicitud de alta de un gestor con plan (E3-19), a través de la pasarela.
 # Es pública: no lleva token. Hay que tener en marcha gateway y usuarios.
-# La solicitud queda PENDIENTE hasta que el admin la revise (E3-85).
+# La solicitud queda PENDIENTE hasta que el admin la revise: ver
+# request/revision-solicitudes.rest (E3-85).
 # La pasarela admite 5 solicitudes por hora desde la misma IP; a partir de
 # ahí responde 429 DEMASIADAS_SOLICITUDES (reinicia la pasarela para probar más).
 @baseUrl = http://localhost:3000/api/v1
