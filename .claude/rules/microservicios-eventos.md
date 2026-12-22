@@ -132,8 +132,9 @@ Si una tarea necesita un evento que no está aquí, propónlo y espera el visto 
 
 - **Escritura:** el servicio recibe `AveriaReportada` o `EstacionLlena`, rehidrata el agregado `Incidencia` desde su stream en **KurrentDB** (`incidencia-{id}`) y guarda los eventos nuevos (`IncidenciaCreada`…) con `appendToStream` indicando la **versión esperada** (`NO_STREAM` si es nueva). Si no coincide, KurrentDB lanza `WrongExpectedVersionError` y se responde con un conflicto: es el control de concurrencia optimista.
 - Los eventos guardados **no se modifican nunca**. El estado actual es la aplicación de todos los eventos del stream.
-- **Después** de guardar en KurrentDB, los eventos se publican en Kafka (`incidencias.eventos`). Para no perderlos si el servicio se cae entre medias, se usa una suscripción de KurrentDB o el patrón Outbox.
-- **Lectura:** un **proyector** consume `incidencias.eventos` y mantiene en **MongoDB** la lista de incidencias de cada gestor (con `gestorId` indexado). Es idempotente y se puede borrar y reconstruir reproduciendo los eventos.
+- **Idempotencia (E3-18):** el id de la incidencia es un UUID v5 del `idEvento` de `AveriaReportada`, y el stream se crea con `NO_STREAM`. Si el evento llega dos veces, KurrentDB rechaza el segundo stream y no se crea otra incidencia.
+- **Lectura (decisión de Gloria, 21 de diciembre):** el **proyector** lee directamente de KurrentDB con una suscripción *catch-up* a `$all` filtrada por los streams `incidencia-`, y mantiene en **MongoDB** la lista de incidencias de cada gestor (con `gestorId` indexado). No pasa por Kafka: así no se pierde ningún evento aunque el servicio se caiga y no hace falta Outbox. Es idempotente (`upsert` por `_id`) y se reconstruye vaciando la colección y leyendo desde el principio.
+- Publicar los eventos de incidencias en Kafka (`incidencias.eventos`) queda para cuando otro servicio los necesite; entonces se hará desde esa misma suscripción.
 - La lectura tiene consistencia eventual. Si una operación necesita el dato al instante, lee del lado de escritura.
 - Los comandos van por el `CommandBus` de `@nestjs/cqrs` (`@CommandHandler`), que funciona en memoria; Kafka solo reparte eventos entre servicios.
 
