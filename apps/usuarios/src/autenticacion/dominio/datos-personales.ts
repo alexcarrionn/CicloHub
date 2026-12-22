@@ -1,8 +1,8 @@
 import { Either, left, right, ValueObject } from '@app/shared';
 import { DatoPersonalNoValidoError } from './errores/dato-personal-no-valido.error';
 
-/** De 9 a 15 cifras, con el prefijo internacional opcional. También lo usa la solicitud de alta del gestor. */
-export const FORMATO_TELEFONO = /^\+?\d{9,15}$/;
+/** Prefijo internacional obligatorio (de 1 a 3 cifras) y 9 cifras de número. También lo usa la solicitud de alta del gestor */
+export const FORMATO_TELEFONO = /^\+\d{1,3}\d{9}$/;
 
 const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
