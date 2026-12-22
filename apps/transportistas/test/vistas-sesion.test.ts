@@ -1,48 +1,58 @@
-require('@testing-library/jest-dom');
-
-const { readFileSync } = require('node:fs');
-const { join } = require('node:path');
-const { HttpService } = require('@nestjs/axios');
-const { Test } = require('@nestjs/testing');
-const { JSDOM } = require('jsdom');
-const request = require('supertest');
-const { AppModule } = require('../src/app.module');
-const { configurarAplicacion } = require('../src/configurar-aplicacion');
-const { crearJsonServerSimulado } = require('./json-server-simulado');
-
-const SCRIPT_FORMULARIOS = readFileSync(
-  join(__dirname, '..', 'public', 'js', 'formularios.js'),
-  'utf8',
-);
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { HttpService } from '@nestjs/axios';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import { type DOMWindow, JSDOM } from 'jsdom';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { configurarAplicacion } from '../src/configurar-aplicacion';
+import { crearJsonServerSimulado } from './json-server-simulado';
 
 describe('Vista de registro', () => {
-  let aplicacion;
-  let documento;
-  let ventana;
+  let aplicacion: NestExpressApplication;
+  let documento: Document;
+  let ventana: DOMWindow;
+  let scriptFormularios: string;
 
-  const campo = (id) => documento.getElementById(id);
-  const error = (id) => documento.getElementById(`error-${id}`);
+  function elemento<T extends HTMLElement>(id: string): T {
+    const encontrado = documento.getElementById(id);
+    if (!encontrado) throw new Error(`No existe el elemento ${id}`);
+    return encontrado as T;
+  }
 
-  /** Envía el formulario y espera a que la vista muestre la respuesta. */
-  async function enviarFormulario() {
-    const formulario = campo('form-registro');
-    const boton = formulario.querySelector('button');
-    formulario.dispatchEvent(
-      new ventana.Event('submit', { bubbles: true, cancelable: true }),
+  const campo = (id: string) => elemento<HTMLInputElement>(id);
+  const error = (id: string) => elemento(`error-${id}`);
+
+  /** Pulsa el botón, como el usuario, y espera a que la vista responda. */
+  async function enviarFormulario(): Promise<void> {
+    const boton = documento.querySelector<HTMLButtonElement>(
+      '[data-cy="enviar-registro"]',
     );
-    while (boton.disabled) {
-      await new Promise((resolver) => {
-        setTimeout(resolver, 5);
+    if (!boton) throw new Error('El registro no tiene botón de envío');
+    // El botón se vuelve a activar cuando llega la respuesta.
+    const respondido = new Promise<void>((resolver) => {
+      const observador = new ventana.MutationObserver(() => {
+        if (boton.disabled) return;
+        observador.disconnect();
+        resolver();
       });
-    }
+      observador.observe(boton, { attributes: true });
+    });
+    boton.click();
+    await respondido;
   }
 
   beforeAll(async () => {
+    scriptFormularios = await readFile(
+      join(__dirname, '..', 'public', 'js', 'formularios.js'),
+      'utf8',
+    );
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(HttpService)
       .useValue(crearJsonServerSimulado())
       .compile();
-    aplicacion = modulo.createNestApplication();
+    aplicacion = modulo.createNestApplication<NestExpressApplication>();
     configurarAplicacion(aplicacion);
     await aplicacion.init();
   });
@@ -58,18 +68,21 @@ describe('Vista de registro', () => {
     });
     ventana = dom.window;
     documento = ventana.document;
-    ventana.eval(SCRIPT_FORMULARIOS);
+    ventana.eval(scriptFormularios);
     // Doble de axios: manda la petición a la app con Supertest y falla igual
     // que axios cuando el estado no es 2xx.
     ventana.axios = {
-      post: async (url, datos) => {
+      post: async (url: string, datos: object) => {
         const { pathname, search } = new URL(url);
-        const { status, body } = await request(servidor)
+        const respuesta = await request(servidor)
           .post(pathname + search)
           .send(datos);
-        if (status >= 400) {
+        if (!respuesta.ok) {
           throw Object.assign(new Error('Petición rechazada'), {
-            response: { status, data: body },
+            response: {
+              status: respuesta.status,
+              data: respuesta.body as unknown,
+            },
           });
         }
       },
