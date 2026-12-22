@@ -72,7 +72,8 @@ export class BicicletasController {
   })
   @ApiConflictResponse({
     type: ErrorResponseDto,
-    description: 'ESTACION_SIN_HUECOS: no tiene anclajes operativos y libres',
+    description:
+      'ESTACION_SIN_HUECOS: no tiene anclajes operativos y libres, o ESTACION_DADA_DE_BAJA',
   })
   async crear(
     @Body() datos: CrearBicicletaRequestDto,

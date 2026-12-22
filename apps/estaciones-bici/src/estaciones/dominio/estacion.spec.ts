@@ -5,7 +5,9 @@ import { AnclajeNoDisponibleError } from './errores/anclaje-no-disponible.error'
 import { AnclajeNoEncontradoError } from './errores/anclaje-no-encontrado.error';
 import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
 import { BicicletaNoAncladaError } from './errores/bicicleta-no-anclada.error';
+import { EstacionDadaDeBajaError } from './errores/estacion-dada-de-baja.error';
 import { EstacionDuplicadaError } from './errores/estacion-duplicada.error';
+import { EstacionNoVaciaError } from './errores/estacion-no-vacia.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { Estacion, EstacionProps } from './estacion';
 import { EstadoAnclaje } from './estado-anclaje';
@@ -411,6 +413,180 @@ describe('Estacion', () => {
         'La bicicleta no está anclada en ninguna estación',
       );
       expect(bicisAncladas(estacion)).toEqual([OTRA_BICICLETA_ID, null]);
+    });
+  });
+
+  describe('edición y baja (E3-109)', () => {
+    const METROS_POR_GRADO = (6_371_000 * Math.PI) / 180;
+    const BICICLETA_ID = '0d5f6a1e-8c3b-4f27-9a64-7b1e2c3d4f50';
+
+    /** Ubicación a esos metros al norte del punto 0, 0. */
+    const aMetros = (metros: number) =>
+      ubicacionEn(metros / METROS_POR_GRADO, 0);
+
+    function dadaDeBajaA(metros: number): Estacion {
+      return Estacion.create(
+        propsEstacion({
+          estado: EstadoEstacion.BAJA,
+          ubicacion: aMetros(metros),
+        }),
+      ).value as Estacion;
+    }
+
+    /** Estación ACTIVA con un anclaje por cada bici (o `null` si está libre). */
+    function estacionConBicis(...bicis: (string | null)[]): Estacion {
+      return Estacion.create(
+        propsEstacion({
+          anclajes: bicis.map((bicicletaId, i) =>
+            Anclaje.reconstruir(
+              { numero: i + 1, estado: EstadoAnclaje.OPERATIVO, bicicletaId },
+              UniqueEntityID.create(),
+            ),
+          ),
+        }),
+      ).value as Estacion;
+    }
+
+    describe('editarUbicacion', () => {
+      it('cambia la ubicación si no queda cerca de otra estación del gestor', () => {
+        const estacion = estacionA(0);
+        const nueva = aMetros(1000);
+
+        const resultado = estacion.editarUbicacion(nueva, [
+          estacion,
+          estacionA(2000),
+        ]);
+
+        expect(resultado.isRight()).toBe(true);
+        expect(estacion.ubicacion).toBe(nueva);
+      });
+
+      it('no se compara consigo misma: puede moverse unos metros', () => {
+        const estacion = estacionA(0);
+
+        const resultado = estacion.editarUbicacion(aMetros(10), [estacion]);
+
+        expect(resultado.isRight()).toBe(true);
+      });
+
+      // Valores límite de la distancia mínima de 50 metros.
+      it.each([
+        { metros: 49, permitido: false },
+        { metros: 51, permitido: true },
+      ])(
+        'con otra estación a $metros m del destino, permitido: $permitido',
+        ({ metros, permitido }) => {
+          const estacion = estacionA(5000);
+          const anterior = estacion.ubicacion;
+
+          const resultado = estacion.editarUbicacion(aMetros(0), [
+            estacion,
+            estacionA(metros),
+          ]);
+
+          expect(resultado.isRight()).toBe(permitido);
+          if (!permitido) {
+            expect(resultado.value).toBeInstanceOf(EstacionDuplicadaError);
+            expect(estacion.ubicacion).toBe(anterior);
+          }
+        },
+      );
+
+      it('una estación dada de baja cerca no impide moverla', () => {
+        const estacion = estacionA(5000);
+
+        const resultado = estacion.editarUbicacion(aMetros(0), [
+          estacion,
+          dadaDeBajaA(10),
+        ]);
+
+        expect(resultado.isRight()).toBe(true);
+      });
+
+      it('no edita una estación dada de baja', () => {
+        const estacion = dadaDeBajaA(0);
+        const anterior = estacion.ubicacion;
+
+        const resultado = estacion.editarUbicacion(aMetros(1000), [estacion]);
+
+        expect(resultado.value).toBeInstanceOf(EstacionDadaDeBajaError);
+        expect(estacion.ubicacion).toBe(anterior);
+      });
+    });
+
+    describe('darDeAlta con estaciones dadas de baja', () => {
+      it('una estación dada de baja en el mismo sitio no cuenta como duplicada', () => {
+        const resultado = Estacion.darDeAlta(
+          {
+            gestorId: GESTOR_ID,
+            ubicacion: aMetros(0),
+            capacidad: Capacidad.create(10).value as Capacidad,
+          },
+          [dadaDeBajaA(0)],
+        );
+
+        expect(resultado.isRight()).toBe(true);
+      });
+    });
+
+    // Tabla de decisión: estado de la estación x bicis ancladas.
+    describe('darDeBaja', () => {
+      it('ACTIVA y vacía: pasa a BAJA', () => {
+        const estacion = estacionConBicis(null, null);
+
+        const resultado = estacion.darDeBaja();
+
+        expect(resultado.isRight()).toBe(true);
+        expect(estacion.estado).toBe(EstadoEstacion.BAJA);
+      });
+
+      it('ACTIVA sin anclajes: también está vacía y pasa a BAJA', () => {
+        const estacion = estacionConBicis();
+
+        expect(estacion.darDeBaja().isRight()).toBe(true);
+        expect(estacion.estado).toBe(EstadoEstacion.BAJA);
+      });
+
+      it('ACTIVA con una bici, aunque sea en el último anclaje: sigue ACTIVA', () => {
+        const estacion = estacionConBicis(null, null, BICICLETA_ID);
+
+        const resultado = estacion.darDeBaja();
+
+        expect(resultado.value).toBeInstanceOf(EstacionNoVaciaError);
+        expect(resultado.value).toMatchObject({
+          errorMessage: 'Solo se puede dar de baja una estación vacía',
+        });
+        expect(estacion.estado).toBe(EstadoEstacion.ACTIVA);
+      });
+
+      it('ya dada de baja: devuelve EstacionDadaDeBajaError', () => {
+        const estacion = dadaDeBajaA(0);
+
+        expect(estacion.darDeBaja().value).toBeInstanceOf(
+          EstacionDadaDeBajaError,
+        );
+      });
+
+      it('estaVacia solo mira las bicis, no si los anclajes están averiados', () => {
+        const estacion = estacionConBicis(null);
+        estacion.cambiarEstadoAnclaje(1, EstadoAnclaje.AVERIADO);
+
+        expect(estacion.estaVacia()).toBe(true);
+      });
+    });
+
+    it('no ancla bicis en una estación dada de baja', () => {
+      const estacion = Estacion.create(
+        propsEstacion({
+          estado: EstadoEstacion.BAJA,
+          anclajes: [Anclaje.nuevo(1)],
+        }),
+      ).value as Estacion;
+
+      const resultado = estacion.anclarBicicleta(BICICLETA_ID);
+
+      expect(resultado.value).toBeInstanceOf(EstacionDadaDeBajaError);
+      expect(estacion.anclajes[0].bicicletaId).toBeNull();
     });
   });
 });

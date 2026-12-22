@@ -8,6 +8,7 @@ import {
 import { ErrorAltaBicicleta } from '../aplicacion/servicio-bicicletas';
 import { LimiteBicicletasError } from '../dominio/errores/limite-bicicletas.error';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
+import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estacion-dada-de-baja.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { ModeloNoValidoError } from '../dominio/errores/modelo-no-valido.error';
 
@@ -25,6 +26,12 @@ export class ErrorHttpMapper {
     if (error instanceof EstacionNoEncontradaError) {
       return new NotFoundException({
         codigo: 'ESTACION_NO_ENCONTRADA',
+        mensaje,
+      });
+    }
+    if (error instanceof EstacionDadaDeBajaError) {
+      return new ConflictException({
+        codigo: 'ESTACION_DADA_DE_BAJA',
         mensaje,
       });
     }
