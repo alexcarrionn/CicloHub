@@ -13,4 +13,6 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/test/setup-jest-dom.ts'],
   collectCoverageFrom: ['src/**/*.ts', '!src/main.ts', '!src/**/*.spec.ts'],
   coverageDirectory: './coverage',
+  // Rutas desde la raíz del repositorio, para que Codecov encuentre los ficheros.
+  coverageReporters: ['text', ['lcov', { projectRoot: '../..' }]],
 };
