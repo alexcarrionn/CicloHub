@@ -16,6 +16,8 @@ import { EstadoAnclaje } from './estado-anclaje';
 import { EstadoEstacion } from './estado-estacion';
 import { AnclajeNoDisponibleError } from './errores/anclaje-no-disponible.error';
 import { BicicletaNoAncladaError } from './errores/bicicleta-no-anclada.error';
+import { EstacionDadaDeBajaError } from './errores/estacion-dada-de-baja.error';
+import { EstacionNoVaciaError } from './errores/estacion-no-vacia.error';
 
 /** Dos estaciones de un gestor a menos de esta distancia son la misma. */
 const DISTANCIA_MINIMA_METROS = 50;
@@ -75,12 +77,7 @@ export class Estacion extends AggregateRoot<EstacionProps> {
     datos: DatosAltaEstacion,
     estacionesDelGestor: Estacion[],
   ): Either<GestorNecesarioError | EstacionDuplicadaError, Estacion> {
-    const hayOtraCerca = estacionesDelGestor.some(
-      (estacion) =>
-        estacion.ubicacion.distanciaEnMetros(datos.ubicacion) <
-        DISTANCIA_MINIMA_METROS,
-    );
-    if (hayOtraCerca) {
+    if (Estacion.hayOtraCerca(datos.ubicacion, estacionesDelGestor)) {
       return left(EstacionDuplicadaError.create());
     }
 
@@ -92,6 +89,22 @@ export class Estacion extends AggregateRoot<EstacionProps> {
       estado: EstadoEstacion.ACTIVA,
       anclajes,
     });
+  }
+
+  /**
+   * Si alguna de esas estaciones está a menos de la distancia mínima. Las que
+   * están dadas de baja no cuentan: ya no ocupan el sitio.
+   */
+  private static hayOtraCerca(
+    ubicacion: Ubicacion,
+    estaciones: Estacion[],
+  ): boolean {
+    return estaciones.some(
+      (estacion) =>
+        estacion.estado !== EstadoEstacion.BAJA &&
+        estacion.ubicacion.distanciaEnMetros(ubicacion) <
+          DISTANCIA_MINIMA_METROS,
+    );
   }
 
   get gestorId(): string {
@@ -113,6 +126,50 @@ export class Estacion extends AggregateRoot<EstacionProps> {
   /** Copia de los anclajes, para que no se cambien sin pasar por la estación. */
   get anclajes(): Anclaje[] {
     return [...this.props.anclajes];
+  }
+
+  /** Si no tiene ninguna bici anclada. */
+  estaVacia(): boolean {
+    return this.props.anclajes.every((anclaje) => anclaje.estaLibre());
+  }
+
+  /**
+   * Cambia la ubicación de la estación (E3-109). Si se mueve, no puede quedar
+   * a menos de la distancia mínima de otra estación del gestor.
+   *
+   * `estacionesDelGestor` son las que ya tiene el gestor: si entre ellas está
+   * esta misma, no cuenta.
+   */
+  editarUbicacion(
+    ubicacion: Ubicacion,
+    estacionesDelGestor: Estacion[],
+  ): Either<EstacionDadaDeBajaError | EstacionDuplicadaError, void> {
+    if (this.props.estado === EstadoEstacion.BAJA) {
+      return left(EstacionDadaDeBajaError.create());
+    }
+    const otras = estacionesDelGestor.filter(
+      (estacion) => !estacion.equals(this),
+    );
+    if (Estacion.hayOtraCerca(ubicacion, otras)) {
+      return left(EstacionDuplicadaError.create());
+    }
+    this.props.ubicacion = ubicacion;
+    return right(undefined);
+  }
+
+  /**
+   * Da de baja la estación (E3-109). Solo si está vacía: una bici anclada en
+   * una estación dada de baja no se podría recoger ni alquilar.
+   */
+  darDeBaja(): Either<EstacionDadaDeBajaError | EstacionNoVaciaError, void> {
+    if (this.props.estado === EstadoEstacion.BAJA) {
+      return left(EstacionDadaDeBajaError.create());
+    }
+    if (!this.estaVacia()) {
+      return left(EstacionNoVaciaError.create());
+    }
+    this.props.estado = EstadoEstacion.BAJA;
+    return right(undefined);
   }
 
   /** Anclajes que no están averiados, tengan bici o no. */
@@ -142,10 +199,16 @@ export class Estacion extends AggregateRoot<EstacionProps> {
     return right(anclaje);
   }
 
-  /** Metodo en el que la bici ocupa el primer anclaje operativo y libre y devule un error en caso de que no haya ninguno */
+  /**
+   * Metodo en el que la bici ocupa el primer anclaje operativo y libre y devule un error en caso de que no haya ninguno.
+   * En una estación dada de baja no se ancla ninguna bici (E3-109).
+   */
   anclarBicicleta(
     bicicletaId: string,
-  ): Either<AnclajeNoDisponibleError, Anclaje> {
+  ): Either<AnclajeNoDisponibleError | EstacionDadaDeBajaError, Anclaje> {
+    if (this.props.estado === EstadoEstacion.BAJA) {
+      return left(EstacionDadaDeBajaError.create());
+    }
     const anclaje = this.props.anclajes.find((a) => a.estaDisponible());
     if (anclaje === undefined) {
       return left(AnclajeNoDisponibleError.create());

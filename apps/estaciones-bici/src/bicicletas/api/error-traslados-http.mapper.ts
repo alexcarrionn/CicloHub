@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
+import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estacion-dada-de-baja.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { ErrorTraslado } from '../aplicacion/servicio-traslados';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
@@ -29,6 +30,12 @@ export class ErrorTrasladosHttpMapper {
     }
     if (error instanceof BicicletaNoAncladaError) {
       return new ConflictException({ codigo: 'BICICLETA_NO_ANCLADA', mensaje });
+    }
+    if (error instanceof EstacionDadaDeBajaError) {
+      return new ConflictException({
+        codigo: 'ESTACION_DADA_DE_BAJA',
+        mensaje,
+      });
     }
     if (error instanceof AnclajeNoDisponibleError) {
       // El criterio de aceptación pide este mensaje exacto

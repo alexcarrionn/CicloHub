@@ -13,8 +13,10 @@ import { Capacidad } from '../dominio/capacidad';
 import { CapacidadNoValidaError } from '../dominio/errores/capacidad-no-valida.error';
 import { CoordenadasNoValidasError } from '../dominio/errores/coordenadas-no-validas.error';
 import { DireccionNoValidaError } from '../dominio/errores/direccion-no-valida.error';
+import { EstacionDadaDeBajaError } from '../dominio/errores/estacion-dada-de-baja.error';
 import { EstacionDuplicadaError } from '../dominio/errores/estacion-duplicada.error';
 import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
+import { EstacionNoVaciaError } from '../dominio/errores/estacion-no-vacia.error';
 import { GestorNecesarioError } from '../dominio/errores/gestor-necesario.error';
 import { Estacion } from '../dominio/estacion';
 import { EstadoAnclaje } from '../dominio/estado-anclaje';
@@ -62,6 +64,8 @@ describe('EstacionesController', () => {
   const darDeAlta = jest.fn();
   const consultarAnclajes = jest.fn();
   const cambiarEstadoAnclaje = jest.fn();
+  const editar = jest.fn();
+  const darDeBaja = jest.fn();
   const buscarCercanas = jest.fn();
   // Respuesta de Express: cada método devuelve la propia respuesta
   const respuesta = {
@@ -87,7 +91,13 @@ describe('EstacionesController', () => {
       providers: [
         {
           provide: ServicioEstaciones,
-          useValue: { darDeAlta, consultarAnclajes, cambiarEstadoAnclaje },
+          useValue: {
+            darDeAlta,
+            consultarAnclajes,
+            cambiarEstadoAnclaje,
+            editar,
+            darDeBaja,
+          },
         },
         {
           provide: ServicioEstacionesCercanas,
@@ -317,6 +327,126 @@ describe('EstacionesController', () => {
       const excepcion = await cambiar(GESTOR_ID).catch(
         (lanzada: unknown) => lanzada,
       );
+
+      expect((excepcion as HttpException).getStatus()).toBe(estado);
+      expect((excepcion as HttpException).getResponse()).toEqual({
+        codigo,
+        mensaje: error.errorMessage,
+      });
+    });
+  });
+
+  describe('PATCH :id (E3-109)', () => {
+    it('edita con el gestor del token y devuelve la estación', async () => {
+      const estacion = estacionDePrueba();
+      editar.mockResolvedValue(right(estacion));
+
+      const dto = await controlador.editar(
+        estacion.id.value,
+        { nombre: 'Plaza de la Cruz' },
+        usuarioDe(GESTOR_ID),
+      );
+
+      expect(editar).toHaveBeenCalledWith({
+        estacionId: estacion.id.value,
+        nombre: 'Plaza de la Cruz',
+        codigoPostal: undefined,
+        latitud: undefined,
+        longitud: undefined,
+        gestorId: GESTOR_ID,
+      });
+      expect(dto).toMatchObject({ id: estacion.id.value, estado: 'ACTIVA' });
+    });
+
+    it('envía el gestor vacío si el token no lo lleva', async () => {
+      editar.mockResolvedValue(left(EstacionNoEncontradaError.create()));
+
+      await expect(
+        controlador.editar('id', {}, usuarioDe()),
+      ).rejects.toBeInstanceOf(HttpException);
+      expect(editar).toHaveBeenCalledWith(
+        expect.objectContaining({ gestorId: '' }),
+      );
+    });
+
+    it.each([
+      [
+        EstacionNoEncontradaError.create(),
+        HttpStatus.NOT_FOUND,
+        'ESTACION_NO_ENCONTRADA',
+      ],
+      [
+        DireccionNoValidaError.create(),
+        HttpStatus.BAD_REQUEST,
+        'DIRECCION_NO_VALIDA',
+      ],
+      [
+        EstacionDuplicadaError.create(),
+        HttpStatus.CONFLICT,
+        'ESTACION_DUPLICADA',
+      ],
+      [
+        EstacionDadaDeBajaError.create(),
+        HttpStatus.CONFLICT,
+        'ESTACION_DADA_DE_BAJA',
+      ],
+    ])('traduce %o a %s %s', async (error, estado, codigo) => {
+      editar.mockResolvedValue(left(error));
+
+      const excepcion = await controlador
+        .editar('id', {}, usuarioDe(GESTOR_ID))
+        .catch((lanzada: unknown) => lanzada);
+
+      expect((excepcion as HttpException).getStatus()).toBe(estado);
+      expect((excepcion as HttpException).getResponse()).toEqual({
+        codigo,
+        mensaje: error.errorMessage,
+      });
+    });
+  });
+
+  describe('DELETE :id (E3-109)', () => {
+    it('da de baja con el gestor del token y devuelve la estación', async () => {
+      const estacion = estacionDePrueba();
+      estacion.darDeBaja();
+      darDeBaja.mockResolvedValue(right(estacion));
+
+      const dto = await controlador.darDeBaja(
+        estacion.id.value,
+        usuarioDe(GESTOR_ID),
+      );
+
+      expect(darDeBaja).toHaveBeenCalledWith(estacion.id.value, GESTOR_ID);
+      expect(dto.estado).toBe('BAJA');
+    });
+
+    it('envía el gestor vacío si el token no lo lleva', async () => {
+      darDeBaja.mockResolvedValue(left(EstacionNoEncontradaError.create()));
+
+      await expect(
+        controlador.darDeBaja('id', usuarioDe()),
+      ).rejects.toBeInstanceOf(HttpException);
+      expect(darDeBaja).toHaveBeenCalledWith('id', '');
+    });
+
+    it.each([
+      [
+        EstacionNoEncontradaError.create(),
+        HttpStatus.NOT_FOUND,
+        'ESTACION_NO_ENCONTRADA',
+      ],
+      [EstacionNoVaciaError.create(), HttpStatus.CONFLICT, 'ESTACION_NO_VACIA'],
+      [
+        EstacionDadaDeBajaError.create(),
+        HttpStatus.CONFLICT,
+        'ESTACION_DADA_DE_BAJA',
+      ],
+    ])('traduce %o a %s %s', async (error, estado, codigo) => {
+      darDeBaja.mockResolvedValue(left(error));
+
+      const excepcion = await controlador
+        .darDeBaja('id', usuarioDe(GESTOR_ID))
+        .catch((lanzada: unknown) => lanzada);
 
       expect((excepcion as HttpException).getStatus()).toBe(estado);
       expect((excepcion as HttpException).getResponse()).toEqual({

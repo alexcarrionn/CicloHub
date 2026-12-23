@@ -162,11 +162,11 @@ npm run test:coverage   # informe de cobertura
 
 Ejecútalos **antes** de abrir el PR. La CI los volverá a ejecutar, pero descubrirlo en local es más rápido.
 
-Las pruebas de API de `usuarios`, `estaciones-bici` y `prestamos` se conectan a una **base de datos de pruebas** (`<servicio>_test`), aparte de la de desarrollo. La primera vez copia el fichero de entorno, y antes de ejecutarlas levanta su PostgreSQL:
+Las pruebas de API de `usuarios`, `estaciones-bici` y `prestamos` se conectan a una **base de datos de pruebas** (`<servicio>_test`), aparte de la de desarrollo, y las de `incidencias` a un KurrentDB y un MongoDB (`incidencias_test`) de pruebas. La primera vez copia el fichero de entorno, y antes de ejecutarlas levanta las bases de pruebas:
 
 ```bash
 cp .test.env.example .test.env
-docker compose --profile pruebas up -d postgres-pruebas   # escucha en localhost:5433
+docker compose --profile pruebas up -d   # PostgreSQL en 5433, KurrentDB en 2114 y MongoDB en 27018
 npm run test:e2e
 ```
 

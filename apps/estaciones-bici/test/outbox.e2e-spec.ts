@@ -9,7 +9,7 @@ import {
   EVENTOS_INTEGRACION,
   TOPICS,
 } from '@app/contratos';
-import { MensajeOutboxEntity } from '@app/persistencia';
+import { MensajeOutboxEntity, PublicadorOutbox } from '@app/persistencia';
 import {
   comprobarBaseDePruebas,
   urlBaseDePruebas,
@@ -19,7 +19,6 @@ import { EventBusPort } from '@app/shared';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { PublicadorOutbox } from '../src/outbox/publicador-outbox';
 import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { BicicletaEntity } from '../src/bicicletas/infraestructura/bicicleta.entity';

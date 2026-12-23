@@ -18,6 +18,18 @@ export class RepositorioSolicitudesAltaEnMemoria
     );
   }
 
+  /** En el orden en que se guardaron, que es el de llegada. */
+  findPendientes(): Promise<SolicitudAlta[]> {
+    return Promise.resolve(
+      this.todas().filter((solicitud) => solicitud.estaPendiente()),
+    );
+  }
+
+  /** En memoria no hay bloqueos: las pruebas no son concurrentes. */
+  findByIdParaRevisar(id: string): Promise<SolicitudAlta | null> {
+    return this.findById(id);
+  }
+
   async guardarNueva(
     solicitud: SolicitudAlta,
   ): Promise<Either<SolicitudDuplicadaError, void>> {

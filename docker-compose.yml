@@ -7,8 +7,9 @@
 # entra siempre por la pasarela. Las bases de datos y Kafka se publican solo
 # en 127.0.0.1, para conectarse desde tu máquina con un cliente.
 #
-# El seed del admin y los datos de ejemplo de cada base de datos se añaden
-# cuando existan sus entidades (E3-139).
+# El admin se crea al arrancar usuarios con ADMIN_EMAIL y ADMIN_CONTRASENA del
+# .env (E3-85); sin ellas no se crea. Los datos de ejemplo de cada base de
+# datos se añaden cuando existan sus entidades (E3-195).
 
 x-microservicio: &microservicio
   restart: unless-stopped
@@ -42,9 +43,28 @@ services:
     environment:
       <<: *entorno-microservicio
       DATABASE_URL: postgres://usuarios:${POSTGRES_USUARIOS_PASSWORD}@postgres:5432/usuarios
+      # Vacías por defecto: entonces no se crea el admin y el servicio arranca.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_CONTRASENA: ${ADMIN_CONTRASENA:-}
     depends_on:
       postgres: { condition: service_healthy }
       kafka-topics: { condition: service_completed_successfully }
+
+  # Relay del Outbox de usuarios (GestorAutorizado, E3-85): la misma imagen y la
+  # misma base. Espera al HTTP para que este haya aplicado las migraciones.
+  usuarios-outbox:
+    <<: *microservicio
+    build: { context: ., args: { APP: usuarios } }
+    command: ['node', 'dist/main']
+    environment:
+      <<: *entorno-microservicio
+      OUTBOX_RELAY: 'true'
+      DATABASE_URL: postgres://usuarios:${POSTGRES_USUARIOS_PASSWORD}@postgres:5432/usuarios
+    depends_on:
+      usuarios: { condition: service_healthy }
+      kafka-topics: { condition: service_completed_successfully }
+    healthcheck:
+      disable: true
 
   estaciones-bici:
     <<: *microservicio
@@ -181,6 +201,32 @@ services:
       - ./db/postgres-pruebas:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # KurrentDB y MongoDB de las pruebas de API de incidencias. Igual que
+  # postgres-pruebas: solo con el perfil pruebas y con los datos en memoria.
+  #   docker compose --profile pruebas up -d kurrentdb-pruebas mongo-pruebas
+  # MongoDB va sin replica set: las pruebas no usan transacciones.
+  kurrentdb-pruebas:
+    image: docker.kurrent.io/kurrent-latest/kurrentdb:26.2.3
+    profiles: [pruebas]
+    command: ['--insecure', '--mem-db']
+    ports: ['127.0.0.1:2114:2113']
+    healthcheck:
+      test: ['CMD-SHELL', 'curl --fail http://localhost:2113/health/live']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo-pruebas:
+    image: mongo:8.0
+    profiles: [pruebas]
+    ports: ['127.0.0.1:27018:27017']
+    tmpfs: [/data/db]
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
       interval: 5s
       timeout: 3s
       retries: 10

@@ -7,6 +7,7 @@ import { ServicioEstacionesImpl } from './aplicacion/servicio-estaciones-impl';
 import { ConsultaEstacionesCercanas } from './aplicacion/consulta-estaciones-cercanas';
 import { ServicioEstacionesCercanas } from './aplicacion/servicio-estaciones-cercanas';
 import { ServicioEstacionesCercanasImpl } from './aplicacion/servicio-estaciones-cercanas-impl';
+import { TransaccionEstaciones } from './aplicacion/transaccion-estaciones';
 import { RepositorioEstaciones } from './dominio/repositorio-estaciones';
 import { AnclajeEntity } from './infraestructura/anclaje.entity';
 import { BicicletaEntity } from '../bicicletas/infraestructura/bicicleta.entity';
@@ -16,8 +17,9 @@ import { ConsultaEstacionesCercanasTypeorm } from './infraestructura/consulta-es
 import { ConsultaEstacionesCercanasRedis } from './infraestructura/consulta-estaciones-cercanas-redis';
 import { EstacionEntity } from './infraestructura/estacion.entity';
 import { RepositorioEstacionesTypeorm } from './infraestructura/repositorio-estaciones-typeorm';
+import { TransaccionEstacionesTypeorm } from './infraestructura/transaccion-estaciones-typeorm';
 
-/** Contexto de estaciones: por ahora, su alta. */
+/** Contexto de estaciones: alta, edición, baja y anclajes. */
 @Module({
   imports: [
     TypeOrmModule.forFeature([EstacionEntity, AnclajeEntity, BicicletaEntity]),
@@ -41,6 +43,7 @@ import { RepositorioEstacionesTypeorm } from './infraestructura/repositorio-esta
       provide: RepositorioEstaciones,
       useClass: RepositorioEstacionesTypeorm,
     },
+    { provide: TransaccionEstaciones, useClass: TransaccionEstacionesTypeorm },
   ],
   // SeguridadModule lo usan los guards del módulo de bicicletas.
   exports: [SeguridadModule, ConsultaEstacionesCercanas],

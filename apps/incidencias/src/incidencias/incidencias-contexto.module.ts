@@ -1,0 +1,40 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { ProyectorIncidencias } from './aplicacion/proyector-incidencias';
+import { ServicioIncidencias } from './aplicacion/servicio-incidencias';
+import { ServicioIncidenciasImpl } from './aplicacion/servicio-incidencias-impl';
+import { VistaIncidencias } from './aplicacion/vista-incidencias';
+import { RepositorioIncidencias } from './dominio/repositorio-incidencias';
+import { ConsumidorAveriaReportada } from './infraestructura/consumidor-averia-reportada';
+import {
+  IncidenciaEntity,
+  IncidenciaSchema,
+} from './infraestructura/incidencia.entity';
+import { RepositorioIncidenciasKurrentDb } from './infraestructura/repositorio-incidencias-kurrentdb';
+import { SuscripcionIncidenciasKurrentDb } from './infraestructura/suscripcion-incidencias-kurrentdb';
+import { VistaIncidenciasMongo } from './infraestructura/vista-incidencias-mongo';
+
+/**
+ * Contexto de incidencias (E3-18) con Event Sourcing y CQRS:
+ * - escritura: `AveriaReportada` (Kafka) → servicio → eventos en KurrentDB;
+ * - lectura: suscripción a KurrentDB → proyector → colección de MongoDB.
+ */
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: IncidenciaEntity.name, schema: IncidenciaSchema },
+    ]),
+  ],
+  providers: [
+    { provide: ServicioIncidencias, useClass: ServicioIncidenciasImpl },
+    {
+      provide: RepositorioIncidencias,
+      useClass: RepositorioIncidenciasKurrentDb,
+    },
+    { provide: VistaIncidencias, useClass: VistaIncidenciasMongo },
+    ProyectorIncidencias,
+    ConsumidorAveriaReportada,
+    SuscripcionIncidenciasKurrentDb,
+  ],
+})
+export class IncidenciasContextoModule {}

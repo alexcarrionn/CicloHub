@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
+import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estacion-dada-de-baja.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { ErrorTraslado } from '../aplicacion/servicio-traslados';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
@@ -39,6 +40,12 @@ describe('ErrorTrasladosHttpMapper', () => {
       EstacionNoEncontradaError.create(),
       HttpStatus.NOT_FOUND,
       'ESTACION_NO_ENCONTRADA',
+    ],
+    [
+      'estación dada de baja',
+      EstacionDadaDeBajaError.create(),
+      HttpStatus.CONFLICT,
+      'ESTACION_DADA_DE_BAJA',
     ],
   ])('%s → %s con su código y mensaje', (_, error, estado, codigo) => {
     const excepcion = ErrorTrasladosHttpMapper.aHttp(error);

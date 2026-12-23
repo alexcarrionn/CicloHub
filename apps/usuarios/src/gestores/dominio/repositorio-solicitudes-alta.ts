@@ -11,6 +11,16 @@ export abstract class RepositorioSolicitudesAlta extends Repository<SolicitudAlt
   /** La solicitud pendiente con ese email, o `null` si no hay ninguna. */
   abstract findPendienteByEmail(email: Email): Promise<SolicitudAlta | null>;
 
+  /** Las pendientes de revisar, de la más antigua a la más reciente (E3-85). */
+  abstract findPendientes(): Promise<SolicitudAlta[]>;
+
+  /**
+   * Como `findById`, pero dentro de una transacción deja la fila bloqueada
+   * hasta el final. Así, si dos admins revisan la misma solicitud a la vez, el
+   * segundo espera y ya la ve revisada: no se crean dos gestores.
+   */
+  abstract findByIdParaRevisar(id: string): Promise<SolicitudAlta | null>;
+
   /**
    * Guarda una solicitud nueva. Si ya hay otra pendiente con el mismo email
    * devuelve `SolicitudDuplicadaError`: pasa cuando llegan dos a la vez y las

@@ -1,0 +1,154 @@
+# Activación de la cuenta de un usuario con código (E3-24), a través de la
+# pasarela. Es pública: no lleva token. Hay que tener en marcha gateway y
+# usuarios.
+#
+# Antes, genera un código con un gestor (request/codigos-activacion.rest) y
+# pégalo aquí. La pasarela admite 10 intentos por hora desde la misma IP; a
+# partir de ahí responde 429 DEMASIADOS_INTENTOS_ACTIVACION (reinicia la
+# pasarela para probar más).
+@baseUrl = http://localhost:3000/api/v1
+@codigo = PEGA1234
+
+### Activación correcta: 201 con la cuenta ACTIVA y la cabecera Location
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "{{codigo}}",
+  "email": "ana@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "+34600000000",
+  "fechaNacimiento": "2000-02-29",
+  "aceptaPrivacidad": true
+}
+
+### Ya puede iniciar sesión: 200 con el token (lleva el gestorId del código)
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{
+  "email": "ana@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo"
+}
+
+### El mismo código otra vez: 409 CODIGO_YA_USADO
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "{{codigo}}",
+  "email": "otra@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "+34600000000",
+  "fechaNacimiento": "2000-02-29",
+  "aceptaPrivacidad": true
+}
+
+### Código que no existe: 400 CODIGO_NO_VALIDO
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "ZZZZZZZZ",
+  "email": "ana@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "+34600000000",
+  "fechaNacimiento": "2000-02-29",
+  "aceptaPrivacidad": true
+}
+
+### Sin aceptar la política: 400 POLITICA_NO_ACEPTADA
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "{{codigo}}",
+  "email": "ana@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "+34600000000",
+  "fechaNacimiento": "2000-02-29",
+  "aceptaPrivacidad": false
+}
+
+### Menor de 16 años: 400 EDAD_MINIMA_NO_ALCANZADA
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "{{codigo}}",
+  "email": "ana@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "+34600000000",
+  "fechaNacimiento": "2020-01-01",
+  "aceptaPrivacidad": true
+}
+
+### Teléfono sin prefijo: 400 VALIDACION, telefono TELEFONO_NO_VALIDO
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "{{codigo}}",
+  "email": "ana@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "600000000",
+  "fechaNacimiento": "2000-02-29",
+  "aceptaPrivacidad": true
+}
+
+### Fecha futura: 400 VALIDACION, fechaNacimiento FECHA_NACIMIENTO_NO_VALIDA
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "{{codigo}}",
+  "email": "ana@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "+34600000000",
+  "fechaNacimiento": "2999-01-01",
+  "aceptaPrivacidad": true
+}
+
+### Falta un campo: 400 VALIDACION, email CAMPO_OBLIGATORIO
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "{{codigo}}",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "+34600000000",
+  "fechaNacimiento": "2000-02-29",
+  "aceptaPrivacidad": true
+}
+
+### Con gestorId en el cuerpo: 400 VALIDACION, gestorId CAMPO_NO_PERMITIDO
+POST {{baseUrl}}/cuentas
+Content-Type: application/json
+
+{
+  "codigo": "{{codigo}}",
+  "email": "ana@ejemplo.es",
+  "contrasena": "contrasena-de-ejemplo",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "telefono": "+34600000000",
+  "fechaNacimiento": "2000-02-29",
+  "aceptaPrivacidad": true,
+  "gestorId": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+}

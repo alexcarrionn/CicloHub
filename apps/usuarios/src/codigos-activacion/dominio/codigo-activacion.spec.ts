@@ -76,7 +76,40 @@ describe('CodigoActivacion', () => {
     });
   });
 
-  // Caja blanca: caminos básicos de usar() (complejidad ciclomática 3).
+  // Caja blanca: caminos básicos de comprobarUso() (complejidad ciclomática 3).
+  // A diferencia de usar(), nunca marca el código.
+  describe('comprobarUso', () => {
+    it('camino 1: un código vigente se puede usar y sigue sin usar', () => {
+      const codigo = nuevoCodigo();
+
+      const resultado = codigo.comprobarUso(despues(EMITIDO_EN, 1000));
+
+      expect(resultado.isRight()).toBe(true);
+      expect(codigo.usadoEn).toBeNull();
+    });
+
+    it('camino 2: un código usado no se puede volver a usar', () => {
+      const codigo = nuevoCodigo();
+      codigo.usar(EMITIDO_EN);
+
+      const resultado = codigo.comprobarUso(EMITIDO_EN);
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(CodigoActivacionYaUsadoError);
+    });
+
+    it('camino 3: un código caducado no se puede usar', () => {
+      const codigo = nuevoCodigo();
+
+      const resultado = codigo.comprobarUso(CADUCA_EN);
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(CodigoActivacionCaducadoError);
+    });
+  });
+
+  // Caja blanca: usar() tiene una decisión (complejidad ciclomática 2), pero se
+  // mantienen los dos errores para comprobar que los devuelve tal cual.
   describe('usar', () => {
     it('camino 1: un código vigente se marca como usado', () => {
       const codigo = nuevoCodigo();

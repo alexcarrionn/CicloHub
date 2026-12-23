@@ -1,5 +1,5 @@
 import { MODULE_METADATA } from '@nestjs/common/constants';
-import { PublicadorOutbox } from './publicador-outbox';
+import { PublicadorOutbox } from '@app/persistencia';
 import { OutboxRelayModule } from './outbox-relay.module';
 
 describe('OutboxRelayModule', () => {

@@ -1,9 +1,16 @@
 import { UniqueEntityID } from '@app/shared';
-import { datosPersonalesDePrueba } from '../../../test/datos-personales-de-prueba';
+import {
+  DATOS_VALIDOS,
+  datosPersonalesDePrueba,
+} from '../../../test/datos-personales-de-prueba';
+import { DatosPersonales } from './datos-personales';
 import { CuentaNoActivadaError } from './errores/cuenta-no-activada.error';
+import { DatoPersonalNoValidoError } from './errores/dato-personal-no-valido.error';
+import { EdadMinimaNoAlcanzadaError } from './errores/edad-minima-no-alcanzada.error';
 import { FaltanDatosPersonalesError } from './errores/faltan-datos-personales.error';
 import { GestorDeUsuarioNoValidoError } from './errores/gestor-de-usuario-no-valido.error';
-import { Usuario, UsuarioProps } from './usuario';
+import { PoliticaNoAceptadaError } from './errores/politica-no-aceptada.error';
+import { NuevoUsuarioConCodigo, Usuario, UsuarioProps } from './usuario';
 import { Email } from './email';
 import { EstadoUsuario } from './estado-usuario';
 import { Rol } from './rol';
@@ -20,7 +27,35 @@ function propsUsuario(cambios: Partial<UsuarioProps> = {}): UsuarioProps {
     estado: EstadoUsuario.ACTIVO,
     gestorId: ID_GESTOR,
     datosPersonales: datosPersonalesDePrueba(),
+    privacidadAceptadaEn: null,
     ...cambios,
+  };
+}
+
+/** Reloj fijo: el dominio no lee la hora, la recibe. */
+const AHORA = new Date('2026-12-21T10:00:00Z');
+const HOY = '2026-12-21';
+
+/**
+ * Datos de una activación correcta, con los cambios que necesite cada caso.
+ * `fechaNacimiento` va aparte porque está dentro de `DatosPersonales`.
+ */
+function datosActivacion(
+  cambios: Partial<NuevoUsuarioConCodigo> & { fechaNacimiento?: string } = {},
+): NuevoUsuarioConCodigo {
+  const { fechaNacimiento = DATOS_VALIDOS.fechaNacimiento, ...resto } = cambios;
+  return {
+    email: Email.create('ana@um.es').value as Email,
+    hashContrasena: 'hash-de-prueba',
+    gestorId: ID_GESTOR,
+    datosPersonales: DatosPersonales.create({
+      ...DATOS_VALIDOS,
+      fechaNacimiento,
+    }).value as DatosPersonales,
+    aceptaPrivacidad: true,
+    ahora: AHORA,
+    hoy: HOY,
+    ...resto,
   };
 }
 
@@ -138,6 +173,88 @@ describe('Usuario', () => {
       const resultado = usuario.comprobarActivo();
 
       expect(resultado.isRight()).toBe(true);
+    });
+  });
+
+  // Caja blanca de activarConCodigo(): tres decisiones (política, fecha futura
+  // y edad), así que la complejidad ciclomática es 4 y hay 4 caminos.
+  describe('activarConCodigo: pruebas de camino básico', () => {
+    it('C1: rechaza el alta si no acepta la política de privacidad', () => {
+      const resultado = Usuario.activarConCodigo(
+        datosActivacion({ aceptaPrivacidad: false }),
+      );
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(PoliticaNoAceptadaError);
+    });
+
+    it('C2: rechaza una fecha de nacimiento futura', () => {
+      const resultado = Usuario.activarConCodigo(
+        datosActivacion({ fechaNacimiento: '2026-12-22' }),
+      );
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(DatoPersonalNoValidoError);
+      expect(resultado.value).toMatchObject({ campo: 'fechaNacimiento' });
+    });
+
+    it('C3: rechaza a quien no ha cumplido la edad mínima', () => {
+      const resultado = Usuario.activarConCodigo(
+        datosActivacion({ fechaNacimiento: '2015-06-01' }),
+      );
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(EdadMinimaNoAlcanzadaError);
+    });
+
+    it('C4: crea un USUARIO activo en el gestor del código', () => {
+      const resultado = Usuario.activarConCodigo(datosActivacion());
+
+      expect(resultado.isRight()).toBe(true);
+      const usuario = resultado.value as Usuario;
+      expect(usuario.rol).toBe(Rol.USUARIO);
+      expect(usuario.estado).toBe(EstadoUsuario.ACTIVO);
+      expect(usuario.gestorId).toBe(ID_GESTOR);
+      expect(usuario.privacidadAceptadaEn).toEqual(AHORA);
+    });
+  });
+
+  // Caja negra: valores límite de la edad mínima (16 años) y de la fecha
+  // futura, con HOY = 2026-12-21 salvo en los casos del 29 de febrero.
+  describe('activarConCodigo: valores límite de la fecha de nacimiento', () => {
+    it.each([
+      ['cumplió 16 años ayer', '2010-12-20', HOY],
+      ['cumple 16 años hoy', '2010-12-21', HOY],
+      ['nació un 29 de febrero y cumple 16 hoy', '2012-02-29', '2028-02-29'],
+      [
+        'nació un 29 de febrero y, sin 29 en el año 2100, cumple el 1 de marzo',
+        '2084-02-29',
+        '2100-03-01',
+      ],
+    ])('acepta a quien %s', (_caso, fechaNacimiento, hoy) => {
+      const resultado = Usuario.activarConCodigo(
+        datosActivacion({ fechaNacimiento, hoy }),
+      );
+
+      expect(resultado.isRight()).toBe(true);
+    });
+
+    it.each([
+      ['cumple 16 años mañana', '2010-12-22', HOY],
+      ['nació hoy', HOY, HOY],
+      ['nació un 29 de febrero y cumple 16 mañana', '2012-02-29', '2028-02-28'],
+      [
+        'nació un 29 de febrero y en el año 2100 aún es 28',
+        '2084-02-29',
+        '2100-02-28',
+      ],
+    ])('rechaza por edad a quien %s', (_caso, fechaNacimiento, hoy) => {
+      const resultado = Usuario.activarConCodigo(
+        datosActivacion({ fechaNacimiento, hoy }),
+      );
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(EdadMinimaNoAlcanzadaError);
     });
   });
 });
