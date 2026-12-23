@@ -2,6 +2,13 @@
 
 Aplicación web independiente del backend de CicloHub, correspondiente a la asignatura de Desarrollo Full-Stack. Implementa la estructura MVC con NestJS, Express y Handlebars, una interfaz inicial bilingüe y su pipeline de estilos. No incluye todavía registro, inicio de sesión ni traslados.
 
+## Informe en PDF (E3-92)
+
+- `GET /informe` abre en el navegador el informe del transportista que ha iniciado sesión y `GET /informe/descarga` lo descarga. Sin sesión, las dos redirigen a `/login`.
+- El PDF se genera en el servidor con PDFKit y lleva las estaciones en las que está inscrito, las bicis que tiene en tránsito, el número de traslados y dos gráficas hechas con chartjs-node-canvas. Sale en español o inglés, igual que el resto de la app (`?lang=en`).
+- Los datos se leen de json-server (colecciones `inscripciones`, `bicisEnTransito` y `traslados`, filtradas por `transportistaId`). Su URL va en `JSON_SERVER_URL` (por defecto `http://127.0.0.1:3006`). Si json-server no responde, la ruta devuelve 503 y no un PDF a medias.
+
+
 ## Tecnologías
 
 - Node.js 22 o superior y NestJS 11.
