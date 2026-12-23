@@ -8,8 +8,12 @@
 # en 127.0.0.1, para conectarse desde tu máquina con un cliente.
 #
 # El admin se crea al arrancar usuarios con ADMIN_EMAIL y ADMIN_CONTRASENA del
-# .env (E3-85); sin ellas no se crea. Los datos de ejemplo de cada base de
-# datos se añaden cuando existan sus entidades (E3-195).
+# .env (E3-85); sin ellas no se crea.
+#
+# Con datos de ejemplo ficticios en cada base de datos (E3-195):
+#   docker compose --profile ejemplo up --build
+# Hace falta DATOS_EJEMPLO_CONTRASENA en el .env. Los de prestamos se añaden
+# cuando existan sus tablas (E3-17).
 
 x-microservicio: &microservicio
   restart: unless-stopped
@@ -309,6 +313,58 @@ services:
       retries: 24
     volumes:
       - kurrentdb-data:/var/lib/kurrentdb
+
+  # ---- Datos de ejemplo (perfil ejemplo) ----
+  # Cada uno espera a que su microservicio esté listo, porque es él quien crea
+  # las tablas con las migraciones, carga los datos y termina. Se pueden repetir:
+  # no duplican nada. Usan la cuenta de su servicio, no la de administración.
+  datos-usuarios:
+    image: postgres:16
+    profiles: [ejemplo]
+    command: ['sh', '/datos/cargar-datos-ejemplo.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: usuarios
+      PGDATABASE: usuarios
+      PGPASSWORD: ${POSTGRES_USUARIOS_PASSWORD}
+      # Vacía por defecto para no obligar a quien no usa este perfil.
+      DATOS_EJEMPLO_CONTRASENA: ${DATOS_EJEMPLO_CONTRASENA:-}
+    volumes:
+      - ./db/usuarios:/datos:ro
+    depends_on:
+      usuarios: { condition: service_healthy }
+
+  datos-estaciones-bici:
+    image: postgres:16
+    profiles: [ejemplo]
+    command:
+      - psql
+      - --set=ON_ERROR_STOP=1
+      - --quiet
+      - --single-transaction
+      - --file=/datos/datos-ejemplo.sql
+    environment:
+      PGHOST: postgres
+      PGUSER: estaciones_bici
+      PGDATABASE: estaciones_bici
+      PGPASSWORD: ${POSTGRES_ESTACIONES_BICI_PASSWORD}
+    volumes:
+      - ./db/estaciones-bici:/datos:ro
+    depends_on:
+      estaciones-bici: { condition: service_healthy }
+
+  # Publica averías en Kafka: incidencias las guarda en KurrentDB y las
+  # proyecta en MongoDB, igual que con una avería real.
+  datos-incidencias:
+    image: apache/kafka:4.0.0
+    profiles: [ejemplo]
+    command: ['sh', '/datos/cargar-datos-ejemplo.sh']
+    environment:
+      KAFKA_BOOTSTRAP: kafka:19092
+    volumes:
+      - ./db/incidencias:/datos:ro
+    depends_on:
+      incidencias: { condition: service_healthy }
 
 volumes:
   kafka-data:
