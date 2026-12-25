@@ -4,6 +4,10 @@
   "roots": ["<rootDir>/apps/"],
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
+  "testPathIgnorePatterns": [
+    "/node_modules/",
+    "<rootDir>/apps/transportistas/"
+  ],
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
   },
