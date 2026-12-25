@@ -14,4 +14,23 @@ export class RepositorioLimitesUsoTypeorm extends RepositorioLimitesUso {
     const fila = await this.tabla.findOneBy({ gestorId });
     return fila === null ? null : LimitesUsoPersistenciaMapper.aDominio(fila);
   }
+
+  async guardarSiNoExiste(
+    gestorId: string,
+    limites: LimitesUso,
+  ): Promise<void> {
+    const fila = LimitesUsoPersistenciaMapper.aPersistencia(gestorId, limites);
+    await this.tabla.query(
+      `INSERT INTO "limites_uso" ("gestor_id", "limite_diario_minutos", "limite_semanal_minutos")
+       VALUES ($1, $2, $3)
+       ON CONFLICT ("gestor_id") DO NOTHING`,
+      [fila.gestorId, fila.limiteDiarioMinutos, fila.limiteSemanalMinutos],
+    );
+  }
+
+  async guardar(gestorId: string, limites: LimitesUso): Promise<void> {
+    await this.tabla.save(
+      LimitesUsoPersistenciaMapper.aPersistencia(gestorId, limites),
+    );
+  }
 }

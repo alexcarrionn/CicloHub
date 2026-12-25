@@ -17,6 +17,8 @@ type RepositoriosOpcionales = Omit<
 export class TransaccionAlquileresEnMemoria extends TransaccionAlquileres {
   readonly outbox: RegistroOutboxAlquileresEnMemoria;
 
+  readonly eventosProcesados: RepositorioEventosProcesadosEnMemoria;
+
   private readonly repositorios: RepositoriosTransaccionAlquileres;
 
   constructor(repositorios: RepositoriosOpcionales) {
@@ -24,12 +26,14 @@ export class TransaccionAlquileresEnMemoria extends TransaccionAlquileres {
     this.outbox =
       (repositorios.outbox as RegistroOutboxAlquileresEnMemoria | undefined) ??
       new RegistroOutboxAlquileresEnMemoria();
+    this.eventosProcesados =
+      (repositorios.eventosProcesados as
+        RepositorioEventosProcesadosEnMemoria | undefined) ??
+      new RepositorioEventosProcesadosEnMemoria();
     this.repositorios = {
       ...repositorios,
       outbox: this.outbox,
-      eventosProcesados:
-        repositorios.eventosProcesados ??
-        new RepositorioEventosProcesadosEnMemoria(),
+      eventosProcesados: this.eventosProcesados,
     };
   }
 

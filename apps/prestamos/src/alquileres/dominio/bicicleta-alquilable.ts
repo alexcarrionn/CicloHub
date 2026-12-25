@@ -32,4 +32,9 @@ export class BicicletaAlquilable extends Entity<BicicletaAlquilableProps> {
   estaDisponible(): boolean {
     return this.props.estado === EstadoBicicletaAlquilable.DISPONIBLE;
   }
+
+  /** Aplica el estado recibido desde la fuente de verdad estaciones-bici. */
+  cambiarEstado(estado: EstadoBicicletaAlquilable): void {
+    this.props.estado = estado;
+  }
 }

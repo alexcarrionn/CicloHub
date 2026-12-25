@@ -70,10 +70,10 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
     gestorId: GESTOR_ID,
   };
 
-  function configurarLimites(
+  async function configurarLimites(
     limiteDiarioMinutos: number | null,
     limiteSemanalMinutos: number | null,
-  ): void {
+  ): Promise<void> {
     const resultado = LimitesUso.create({
       limiteDiarioMinutos,
       limiteSemanalMinutos,
@@ -81,18 +81,18 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
     if (resultado.isLeft()) {
       throw new Error('Los límites de la prueba deben ser válidos');
     }
-    limitesUso.guardar(GESTOR_ID, resultado.value);
+    await limitesUso.guardar(GESTOR_ID, resultado.value);
   }
 
   async function guardarUso(inicio: string, minutos: number): Promise<void> {
     await alquileres.guardar(alquilerFinalizado({ inicio, minutos }));
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     alquileres = new RepositorioAlquileresEnMemoria();
     bicicletas = new RepositorioBicicletasAlquilablesEnMemoria();
     limitesUso = new RepositorioLimitesUsoEnMemoria();
-    bicicletas.guardar(bicicletaEn(EstadoBicicletaAlquilable.DISPONIBLE));
+    await bicicletas.guardar(bicicletaEn(EstadoBicicletaAlquilable.DISPONIBLE));
     transaccion = new TransaccionAlquileresEnMemoria({
       alquileres,
       bicicletas,
@@ -150,7 +150,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
   ])(
     'rechaza la bicicleta en estado %s sin crear alquiler ni evento',
     async (estado) => {
-      bicicletas.guardar(bicicletaEn(estado));
+      await bicicletas.guardar(bicicletaEn(estado));
 
       const resultado = await servicio.alquilar(solicitud);
 
@@ -161,7 +161,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
   );
 
   it('rechaza el siguiente alquiler al alcanzar el límite diario exacto', async () => {
-    configurarLimites(60, 180);
+    await configurarLimites(60, 180);
     await guardarUso('2026-12-22T10:00:00.000Z', 60);
 
     const resultado = await servicio.alquilar(solicitud);
@@ -172,7 +172,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
   });
 
   it('permite iniciar mientras el consumo diario esté un minuto bajo el límite', async () => {
-    configurarLimites(60, 180);
+    await configurarLimites(60, 180);
     await guardarUso('2026-12-22T10:00:00.000Z', 59);
 
     const resultado = await servicio.alquilar(solicitud);
@@ -182,7 +182,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
   });
 
   it('un límite diario de cero impide iniciar alquileres incluso sin consumo previo', async () => {
-    configurarLimites(0, null);
+    await configurarLimites(0, null);
 
     const resultado = await servicio.alquilar(solicitud);
 
@@ -192,7 +192,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
   });
 
   it('rechaza el alquiler al alcanzar el límite semanal aunque el diario no se haya agotado', async () => {
-    configurarLimites(240, 180);
+    await configurarLimites(240, 180);
     await guardarUso('2026-12-21T07:00:00.000Z', 180);
 
     const resultado = await servicio.alquilar(solicitud);
@@ -203,7 +203,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
   });
 
   it('cuenta el alquiler en el día en que empezó, aunque su fin cruce medianoche', async () => {
-    configurarLimites(60, 180);
+    await configurarLimites(60, 180);
     await guardarUso('2026-12-21T22:30:00.000Z', 60);
 
     const resultado = await servicio.alquilar(solicitud);
@@ -212,7 +212,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
   });
 
   it('no cuenta el uso de otro usuario o de otro gestor', async () => {
-    configurarLimites(60, 180);
+    await configurarLimites(60, 180);
     await alquileres.guardar(
       alquilerFinalizado({
         inicio: '2026-12-22T10:00:00.000Z',

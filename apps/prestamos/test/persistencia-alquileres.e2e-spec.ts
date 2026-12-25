@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import {
+  crearEventoIntegracion,
+  DatosBicicletaDadaDeAlta,
+  DatosEstadoBicicletaCambiado,
+  DatosGestorAutorizado,
+  DatosLimitesGestorCambiados,
+  EVENTOS_INTEGRACION,
+  SERVICIOS,
+} from '@app/contratos';
 import { MensajeOutboxEntity } from '@app/persistencia';
 import {
   comprobarBaseDePruebas,
@@ -8,6 +17,7 @@ import {
   vaciarTablas,
 } from '@app/persistencia/pruebas';
 import { DataSource, IsNull } from 'typeorm';
+import { EventBusPort, ManejadorEventoIntegracion } from '@app/shared';
 import { AlquilerEntity } from '../src/alquileres/infraestructura/alquiler.entity';
 import { BicicletaAlquilableEntity } from '../src/alquileres/infraestructura/bicicleta-alquilable.entity';
 import { EstadoBicicletaAlquilable } from '../src/alquileres/dominio/estado-bicicleta-alquilable';
@@ -44,7 +54,18 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
   let dataSource: DataSource;
   let servicio: ServicioAlquileres;
   let transaccion: TransaccionAlquileres;
+  const manejadores = new Map<string, ManejadorEventoIntegracion>();
+  const gruposPorEvento = new Map<string, string>();
   const baseAnterior = process.env.DATABASE_URL;
+
+  const busFalso: Pick<EventBusPort, 'publish' | 'subscribe'> = {
+    publish: () => Promise.resolve(),
+    subscribe: (nombre, manejador, consumidor) => {
+      manejadores.set(nombre, manejador);
+      gruposPorEvento.set(nombre, consumidor);
+      return Promise.resolve();
+    },
+  };
 
   async function guardarBicicleta(gestorId = GESTOR_ID): Promise<void> {
     await dataSource.getRepository(BicicletaAlquilableEntity).save({
@@ -93,11 +114,21 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
       usuarioId,
     });
 
+  async function entregarEvento(tipo: string, payload: unknown): Promise<void> {
+    const manejador = manejadores.get(tipo);
+    if (manejador === undefined) {
+      throw new Error(`No hay suscriptor registrado para ${tipo}`);
+    }
+    await manejador(payload);
+  }
+
   beforeAll(async () => {
     process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_PRESTAMOS');
     const modulo = await Test.createTestingModule({
       imports: [PrestamosModule],
     })
+      .overrideProvider(EventBusPort)
+      .useValue(busFalso)
       .overrideProvider(Reloj)
       .useValue({ ahora: () => new Date(AHORA.getTime()) })
       .compile();
@@ -122,6 +153,23 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
     } else {
       process.env.DATABASE_URL = baseAnterior;
     }
+  });
+
+  it('suscribe los cuatro eventos de proyección con el grupo prestamos', () => {
+    expect([...manejadores.keys()].sort()).toEqual(
+      [
+        EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA,
+        EVENTOS_INTEGRACION.ESTADO_BICICLETA_CAMBIADO,
+        EVENTOS_INTEGRACION.GESTOR_AUTORIZADO,
+        EVENTOS_INTEGRACION.LIMITES_GESTOR_CAMBIADOS,
+      ].sort(),
+    );
+    expect(gruposPorEvento.size).toBe(manejadores.size);
+    expect(
+      [...gruposPorEvento.values()].every(
+        (grupo) => grupo === SERVICIOS.PRESTAMOS,
+      ),
+    ).toBe(true);
   });
 
   it('solo permite crear un alquiler cuando dos usuarios compiten por la misma bici', async () => {
@@ -223,6 +271,127 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
     expect(resultados.sort()).toEqual([false, true]);
     expect(await dataSource.getRepository(EventoProcesadoEntity).count()).toBe(
       1,
+    );
+  });
+
+  it('proyecta BicicletaDadaDeAlta una vez aunque se reciba repetido', async () => {
+    const evento = crearEventoIntegracion<DatosBicicletaDadaDeAlta>({
+      tipo: EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA,
+      ocurridoEn: AHORA,
+      datos: { bicicletaId: BICICLETA_ID, gestorId: GESTOR_ID },
+    });
+
+    await entregarEvento(EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA, evento);
+    await entregarEvento(EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA, evento);
+
+    const bicicleta = await dataSource
+      .getRepository(BicicletaAlquilableEntity)
+      .findOneByOrFail({ id: BICICLETA_ID, gestorId: GESTOR_ID });
+    expect(bicicleta.estado).toBe(EstadoBicicletaAlquilable.DISPONIBLE);
+    expect(await dataSource.getRepository(EventoProcesadoEntity).count()).toBe(
+      1,
+    );
+  });
+
+  it('aplica EstadoBicicletaCambiado y no reaplica un idEvento repetido', async () => {
+    const alta = crearEventoIntegracion<DatosBicicletaDadaDeAlta>({
+      tipo: EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA,
+      ocurridoEn: AHORA,
+      datos: { bicicletaId: BICICLETA_ID, gestorId: GESTOR_ID },
+    });
+    await entregarEvento(EVENTOS_INTEGRACION.BICICLETA_DADA_DE_ALTA, alta);
+
+    const cambio = crearEventoIntegracion<DatosEstadoBicicletaCambiado>({
+      tipo: EVENTOS_INTEGRACION.ESTADO_BICICLETA_CAMBIADO,
+      ocurridoEn: AHORA,
+      datos: {
+        bicicletaId: BICICLETA_ID,
+        gestorId: GESTOR_ID,
+        estadoAnterior: 'DISPONIBLE',
+        estadoNuevo: 'ALQUILADA',
+      },
+    });
+    await entregarEvento(EVENTOS_INTEGRACION.ESTADO_BICICLETA_CAMBIADO, cambio);
+    await entregarEvento(EVENTOS_INTEGRACION.ESTADO_BICICLETA_CAMBIADO, {
+      ...cambio,
+      datos: { ...cambio.datos, estadoNuevo: 'DISPONIBLE' },
+    });
+
+    const bicicleta = await dataSource
+      .getRepository(BicicletaAlquilableEntity)
+      .findOneByOrFail({ id: BICICLETA_ID, gestorId: GESTOR_ID });
+    expect(bicicleta.estado).toBe(EstadoBicicletaAlquilable.ALQUILADA);
+    expect(await dataSource.getRepository(EventoProcesadoEntity).count()).toBe(
+      2,
+    );
+  });
+
+  it('inicia un gestor sin límites y proyecta LimitesGestorCambiados idempotentemente', async () => {
+    const autorizado = crearEventoIntegracion<DatosGestorAutorizado>({
+      tipo: EVENTOS_INTEGRACION.GESTOR_AUTORIZADO,
+      ocurridoEn: AHORA,
+      datos: { gestorId: GESTOR_ID, plan: 'PREMIUM' },
+    });
+    await entregarEvento(EVENTOS_INTEGRACION.GESTOR_AUTORIZADO, autorizado);
+    const inicial = await dataSource
+      .getRepository(LimitesUsoEntity)
+      .findOneByOrFail({ gestorId: GESTOR_ID });
+    expect(inicial).toMatchObject({
+      limiteDiarioMinutos: null,
+      limiteSemanalMinutos: null,
+    });
+
+    const cambiados = crearEventoIntegracion<DatosLimitesGestorCambiados>({
+      tipo: EVENTOS_INTEGRACION.LIMITES_GESTOR_CAMBIADOS,
+      ocurridoEn: AHORA,
+      datos: {
+        gestorId: GESTOR_ID,
+        limiteDiarioMinutos: 60,
+        limiteSemanalMinutos: 180,
+      },
+    });
+    await entregarEvento(
+      EVENTOS_INTEGRACION.LIMITES_GESTOR_CAMBIADOS,
+      cambiados,
+    );
+    await entregarEvento(EVENTOS_INTEGRACION.LIMITES_GESTOR_CAMBIADOS, {
+      ...cambiados,
+      datos: {
+        ...cambiados.datos,
+        limiteDiarioMinutos: 5,
+        limiteSemanalMinutos: 10,
+      },
+    });
+
+    const limites = await dataSource
+      .getRepository(LimitesUsoEntity)
+      .findOneByOrFail({ gestorId: GESTOR_ID });
+    expect(limites).toMatchObject({
+      limiteDiarioMinutos: 60,
+      limiteSemanalMinutos: 180,
+    });
+    expect(await dataSource.getRepository(EventoProcesadoEntity).count()).toBe(
+      2,
+    );
+  });
+
+  it('no confirma un cambio de estado si la copia local de la bici no existe', async () => {
+    const cambio = crearEventoIntegracion<DatosEstadoBicicletaCambiado>({
+      tipo: EVENTOS_INTEGRACION.ESTADO_BICICLETA_CAMBIADO,
+      ocurridoEn: AHORA,
+      datos: {
+        bicicletaId: BICICLETA_ID,
+        gestorId: GESTOR_ID,
+        estadoAnterior: 'DISPONIBLE',
+        estadoNuevo: 'ALQUILADA',
+      },
+    });
+
+    await expect(
+      entregarEvento(EVENTOS_INTEGRACION.ESTADO_BICICLETA_CAMBIADO, cambio),
+    ).rejects.toThrow('No se encontró la bicicleta en la proyección local');
+    expect(await dataSource.getRepository(EventoProcesadoEntity).count()).toBe(
+      0,
     );
   });
 });

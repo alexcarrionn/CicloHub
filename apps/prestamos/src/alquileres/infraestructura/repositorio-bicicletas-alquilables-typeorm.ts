@@ -10,6 +10,22 @@ export class RepositorioBicicletasAlquilablesTypeorm extends RepositorioBiciclet
     super();
   }
 
+  async crearSiNoExiste(bicicleta: BicicletaAlquilable): Promise<void> {
+    const fila = BicicletaAlquilablePersistenciaMapper.aPersistencia(bicicleta);
+    await this.tabla.query(
+      `INSERT INTO "bicicletas_alquilables" ("id", "gestor_id", "estado")
+       VALUES ($1, $2, $3)
+       ON CONFLICT ("id") DO NOTHING`,
+      [fila.id, fila.gestorId, fila.estado],
+    );
+  }
+
+  async guardar(bicicleta: BicicletaAlquilable): Promise<void> {
+    await this.tabla.save(
+      BicicletaAlquilablePersistenciaMapper.aPersistencia(bicicleta),
+    );
+  }
+
   async findByIdDeGestorParaModificar(
     bicicletaId: string,
     gestorId: string,

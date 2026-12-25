@@ -5,8 +5,16 @@ import { RepositorioLimitesUso } from '../dominio/repositorio-limites-uso';
 export class RepositorioLimitesUsoEnMemoria extends RepositorioLimitesUso {
   private readonly limites = new Map<string, LimitesUso>();
 
-  guardar(gestorId: string, limites: LimitesUso): void {
+  guardarSiNoExiste(gestorId: string, limites: LimitesUso): Promise<void> {
+    if (!this.limites.has(gestorId)) {
+      this.limites.set(gestorId, limites);
+    }
+    return Promise.resolve();
+  }
+
+  guardar(gestorId: string, limites: LimitesUso): Promise<void> {
     this.limites.set(gestorId, limites);
+    return Promise.resolve();
   }
 
   findByGestor(gestorId: string): Promise<LimitesUso | null> {

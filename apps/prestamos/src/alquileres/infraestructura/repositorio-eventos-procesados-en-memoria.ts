@@ -7,6 +7,10 @@ import {
 export class RepositorioEventosProcesadosEnMemoria extends RegistroEventosProcesados {
   private readonly idsProcesados = new Set<string>();
 
+  get cantidad(): number {
+    return this.idsProcesados.size;
+  }
+
   registrar({ idEvento }: EventoProcesable): Promise<boolean> {
     if (this.idsProcesados.has(idEvento)) {
       return Promise.resolve(false);

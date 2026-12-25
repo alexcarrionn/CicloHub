@@ -5,8 +5,16 @@ import { RepositorioBicicletasAlquilables } from '../dominio/repositorio-bicicle
 export class RepositorioBicicletasAlquilablesEnMemoria extends RepositorioBicicletasAlquilables {
   private readonly bicicletas = new Map<string, BicicletaAlquilable>();
 
-  guardar(bicicleta: BicicletaAlquilable): void {
+  crearSiNoExiste(bicicleta: BicicletaAlquilable): Promise<void> {
+    if (!this.bicicletas.has(bicicleta.id.value)) {
+      this.bicicletas.set(bicicleta.id.value, bicicleta);
+    }
+    return Promise.resolve();
+  }
+
+  guardar(bicicleta: BicicletaAlquilable): Promise<void> {
     this.bicicletas.set(bicicleta.id.value, bicicleta);
+    return Promise.resolve();
   }
 
   findByIdDeGestorParaModificar(
