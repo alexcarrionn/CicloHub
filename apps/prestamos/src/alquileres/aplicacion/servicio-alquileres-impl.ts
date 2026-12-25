@@ -29,8 +29,8 @@ export class ServicioAlquileresImpl extends ServicioAlquileres {
     solicitud: SolicitudAlquiler,
   ): Promise<Either<ErrorAlquilar, Alquiler>> {
     return this.transaccion.ejecutar(
-      async ({ alquileres, bicicletas, limitesUso }) => {
-        const bicicleta = await bicicletas.findByIdDeGestor(
+      async ({ alquileres, bicicletas, limitesUso, outbox }) => {
+        const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
           solicitud.bicicletaId,
           solicitud.gestorId,
         );
@@ -83,7 +83,11 @@ export class ServicioAlquileresImpl extends ServicioAlquileres {
           return left(resultado.value);
         }
 
-        await alquileres.guardar(resultado.value);
+        const guardado = await alquileres.guardar(resultado.value);
+        if (guardado.isLeft()) {
+          return left(guardado.value);
+        }
+        await outbox.guardarEventos(resultado.value.pullDomainEvents());
         return right(resultado.value);
       },
     );

@@ -1,0 +1,228 @@
+import { randomUUID } from 'node:crypto';
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { MensajeOutboxEntity } from '@app/persistencia';
+import {
+  comprobarBaseDePruebas,
+  urlBaseDePruebas,
+  vaciarTablas,
+} from '@app/persistencia/pruebas';
+import { DataSource, IsNull } from 'typeorm';
+import { AlquilerEntity } from '../src/alquileres/infraestructura/alquiler.entity';
+import { BicicletaAlquilableEntity } from '../src/alquileres/infraestructura/bicicleta-alquilable.entity';
+import { EstadoBicicletaAlquilable } from '../src/alquileres/dominio/estado-bicicleta-alquilable';
+import { LimitesUsoEntity } from '../src/alquileres/infraestructura/limites-uso.entity';
+import { ServicioAlquileres } from '../src/alquileres/aplicacion/servicio-alquileres';
+import { Reloj } from '../src/alquileres/aplicacion/reloj';
+import { TransaccionAlquileres } from '../src/alquileres/aplicacion/transaccion-alquileres';
+import { EventoProcesadoEntity } from '../src/alquileres/infraestructura/evento-procesado.entity';
+import { BicicletaNoDisponibleError } from '../src/alquileres/dominio/errores/bicicleta-no-disponible.error';
+import { LimiteUsoDiarioSuperadoError } from '../src/alquileres/dominio/errores/limite-uso-diario-superado.error';
+import { PrestamosModule } from '../src/prestamos.module';
+
+const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
+const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
+const USUARIO_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
+const OTRO_USUARIO_ID = '7f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
+const BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
+const AHORA = new Date('2026-12-22T11:05:00.000Z');
+const TABLAS = [
+  'outbox',
+  'eventos_procesados',
+  'limites_uso',
+  'bicicletas_alquilables',
+  'alquileres',
+];
+const RESTRICCION_OUTBOX_PRUEBA = 'CK_prueba_rechaza_outbox_alquiler';
+
+/**
+ * Persistencia y concurrencia contra PostgreSQL real. Requiere la base
+ * `prestamos_test` de postgres-pruebas y su URL en DATABASE_URL_PRESTAMOS.
+ */
+describe('Persistencia de alquileres (pruebas backend)', () => {
+  let app: INestApplication;
+  let dataSource: DataSource;
+  let servicio: ServicioAlquileres;
+  let transaccion: TransaccionAlquileres;
+  const baseAnterior = process.env.DATABASE_URL;
+
+  async function guardarBicicleta(gestorId = GESTOR_ID): Promise<void> {
+    await dataSource.getRepository(BicicletaAlquilableEntity).save({
+      id: BICICLETA_ID,
+      gestorId,
+      estado: EstadoBicicletaAlquilable.DISPONIBLE,
+    });
+  }
+
+  async function fijarLimites(
+    limiteDiarioMinutos: number | null,
+    limiteSemanalMinutos: number | null,
+  ): Promise<void> {
+    await dataSource.getRepository(LimitesUsoEntity).save({
+      gestorId: GESTOR_ID,
+      limiteDiarioMinutos,
+      limiteSemanalMinutos,
+    });
+  }
+
+  async function guardarAlquilerFinalizado({
+    gestorId = GESTOR_ID,
+    usuarioId = USUARIO_ID,
+    inicio,
+    duracionMinutos,
+  }: {
+    gestorId?: string;
+    usuarioId?: string;
+    inicio: Date;
+    duracionMinutos: number;
+  }): Promise<void> {
+    await dataSource.getRepository(AlquilerEntity).save({
+      id: randomUUID(),
+      bicicletaId: randomUUID(),
+      gestorId,
+      usuarioId,
+      inicio,
+      fin: new Date(inicio.getTime() + duracionMinutos * 60_000),
+    });
+  }
+
+  const alquilar = (usuarioId = USUARIO_ID) =>
+    servicio.alquilar({
+      bicicletaId: BICICLETA_ID,
+      gestorId: GESTOR_ID,
+      usuarioId,
+    });
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_PRESTAMOS');
+    const modulo = await Test.createTestingModule({
+      imports: [PrestamosModule],
+    })
+      .overrideProvider(Reloj)
+      .useValue({ ahora: () => new Date(AHORA.getTime()) })
+      .compile();
+    app = modulo.createNestApplication();
+    await app.init();
+    dataSource = app.get(DataSource);
+    await comprobarBaseDePruebas(dataSource);
+    servicio = app.get(ServicioAlquileres);
+    transaccion = app.get(TransaccionAlquileres);
+  });
+
+  beforeEach(async () => {
+    await vaciarTablas(dataSource, TABLAS);
+  });
+
+  afterAll(async () => {
+    if (app !== undefined) {
+      await app.close();
+    }
+    if (baseAnterior === undefined) {
+      delete process.env.DATABASE_URL;
+    } else {
+      process.env.DATABASE_URL = baseAnterior;
+    }
+  });
+
+  it('solo permite crear un alquiler cuando dos usuarios compiten por la misma bici', async () => {
+    await guardarBicicleta();
+
+    const resultados = await Promise.all([
+      alquilar(),
+      alquilar(OTRO_USUARIO_ID),
+    ]);
+
+    expect(resultados.filter((resultado) => resultado.isRight())).toHaveLength(
+      1,
+    );
+    const rechazo = resultados.find((resultado) => resultado.isLeft());
+    expect(rechazo?.value).toBeInstanceOf(BicicletaNoDisponibleError);
+    expect(
+      await dataSource.getRepository(AlquilerEntity).countBy({ fin: IsNull() }),
+    ).toBe(1);
+    const mensajes = await dataSource
+      .getRepository(MensajeOutboxEntity)
+      .findBy({ clave: BICICLETA_ID });
+    expect(mensajes).toHaveLength(1);
+    expect(mensajes[0].tipo).toBe('BicicletaAlquilada');
+    expect(mensajes[0].payload).toMatchObject({
+      datos: { bicicletaId: BICICLETA_ID },
+    });
+  });
+
+  it('filtra el uso por gestor y usuario, y rechaza el límite diario exacto', async () => {
+    await guardarBicicleta();
+    await fijarLimites(60, 180);
+    await guardarAlquilerFinalizado({
+      inicio: new Date('2026-12-22T10:00:00.000Z'),
+      duracionMinutos: 60,
+      gestorId: OTRO_GESTOR_ID,
+    });
+    await guardarAlquilerFinalizado({
+      inicio: new Date('2026-12-22T10:00:00.000Z'),
+      duracionMinutos: 60,
+      usuarioId: OTRO_USUARIO_ID,
+    });
+
+    const resultado = await alquilar();
+
+    expect(resultado.isRight()).toBe(true);
+    expect(await dataSource.getRepository(AlquilerEntity).count()).toBe(3);
+
+    await dataSource.getRepository(AlquilerEntity).save({
+      id: randomUUID(),
+      bicicletaId: randomUUID(),
+      gestorId: GESTOR_ID,
+      usuarioId: USUARIO_ID,
+      inicio: new Date('2026-12-22T10:00:00.000Z'),
+      fin: new Date('2026-12-22T11:00:00.000Z'),
+    });
+
+    const bloqueado = await alquilar();
+
+    expect(bloqueado.isLeft()).toBe(true);
+    expect(bloqueado.value).toBeInstanceOf(LimiteUsoDiarioSuperadoError);
+    expect(await dataSource.getRepository(AlquilerEntity).count()).toBe(4);
+  });
+
+  it('revierte alquiler y Outbox si falla el insert del evento', async () => {
+    await guardarBicicleta();
+    await dataSource.query(
+      `ALTER TABLE "outbox" ADD CONSTRAINT "${RESTRICCION_OUTBOX_PRUEBA}" CHECK ("tipo" <> 'BicicletaAlquilada')`,
+    );
+
+    try {
+      await expect(alquilar()).rejects.toThrow();
+      expect(await dataSource.getRepository(AlquilerEntity).count()).toBe(0);
+      expect(await dataSource.getRepository(MensajeOutboxEntity).count()).toBe(
+        0,
+      );
+    } finally {
+      await dataSource.query(
+        `ALTER TABLE "outbox" DROP CONSTRAINT IF EXISTS "${RESTRICCION_OUTBOX_PRUEBA}"`,
+      );
+    }
+  });
+
+  it('registra cada idEvento una sola vez dentro de la transacción', async () => {
+    const idEvento = randomUUID();
+    const resultados = await transaccion.ejecutar(
+      async ({ eventosProcesados }) =>
+        Promise.all([
+          eventosProcesados.registrar({
+            idEvento,
+            tipo: 'BicicletaDadaDeAlta',
+          }),
+          eventosProcesados.registrar({
+            idEvento,
+            tipo: 'BicicletaDadaDeAlta',
+          }),
+        ]),
+    );
+
+    expect(resultados.sort()).toEqual([false, true]);
+    expect(await dataSource.getRepository(EventoProcesadoEntity).count()).toBe(
+      1,
+    );
+  });
+});

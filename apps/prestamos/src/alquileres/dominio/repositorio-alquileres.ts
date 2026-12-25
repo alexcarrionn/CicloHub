@@ -1,4 +1,6 @@
+import { Either } from '@app/shared';
 import { Alquiler } from './alquiler';
+import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
 
 export interface AlquileresDeUsuarioEnPeriodo {
   gestorId: string;
@@ -9,7 +11,13 @@ export interface AlquileresDeUsuarioEnPeriodo {
 
 /** Puerto de persistencia del agregado Alquiler. */
 export abstract class RepositorioAlquileres {
-  abstract guardar(alquiler: Alquiler): Promise<void>;
+  /**
+   * Guarda el alquiler. Devuelve error si ya existe otro abierto para la bici;
+   * el índice parcial de PostgreSQL es la autoridad frente a carreras.
+   */
+  abstract guardar(
+    alquiler: Alquiler,
+  ): Promise<Either<BicicletaNoDisponibleError, void>>;
 
   /**
    * Devuelve alquileres finalizados que empezaron en el periodo y pertenecen

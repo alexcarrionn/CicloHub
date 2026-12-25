@@ -1,14 +1,18 @@
 import { PersistenciaModule } from '@app/persistencia';
 import { Module } from '@nestjs/common';
+import { AlquileresModule } from './alquileres/alquileres.module';
 import { MIGRACIONES } from './persistencia/migraciones';
 import { SaludController } from './salud.controller';
+
+/** Conexión con PostgreSQL. Se exporta para que las pruebas puedan sustituirla. */
+export const PERSISTENCIA_PRESTAMOS = PersistenciaModule.forRoot(MIGRACIONES);
 
 /**
  * Microservicio de préstamos. Cada contexto del dominio se añade como un
  * módulo propio en `src/<contexto>/` (ver la skill `nuevo-contexto`).
  */
 @Module({
-  imports: [PersistenciaModule.forRoot(MIGRACIONES)],
+  imports: [PERSISTENCIA_PRESTAMOS, AlquileresModule],
   controllers: [SaludController],
 })
 export class PrestamosModule {}

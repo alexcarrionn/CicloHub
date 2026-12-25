@@ -9,7 +9,7 @@ export class RepositorioBicicletasAlquilablesEnMemoria extends RepositorioBicicl
     this.bicicletas.set(bicicleta.id.value, bicicleta);
   }
 
-  findByIdDeGestor(
+  findByIdDeGestorParaModificar(
     bicicletaId: string,
     gestorId: string,
   ): Promise<BicicletaAlquilable | null> {

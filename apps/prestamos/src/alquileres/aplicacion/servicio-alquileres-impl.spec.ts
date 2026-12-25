@@ -62,6 +62,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
   let bicicletas: RepositorioBicicletasAlquilablesEnMemoria;
   let limitesUso: RepositorioLimitesUsoEnMemoria;
   let servicio: ServicioAlquileres;
+  let transaccion: TransaccionAlquileresEnMemoria;
 
   const solicitud = {
     bicicletaId: BICICLETA_ID,
@@ -92,7 +93,7 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
     bicicletas = new RepositorioBicicletasAlquilablesEnMemoria();
     limitesUso = new RepositorioLimitesUsoEnMemoria();
     bicicletas.guardar(bicicletaEn(EstadoBicicletaAlquilable.DISPONIBLE));
-    const transaccion = new TransaccionAlquileresEnMemoria({
+    transaccion = new TransaccionAlquileresEnMemoria({
       alquileres,
       bicicletas,
       limitesUso,
@@ -118,7 +119,8 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
     expect(alquiler.inicio).toEqual(AHORA);
     expect(alquiler.fin).toBeNull();
     expect(alquileres.todas()).toEqual([alquiler]);
-    expect(alquiler.pullDomainEvents()).toEqual([
+    expect(alquiler.pullDomainEvents()).toEqual([]);
+    expect(transaccion.outbox.eventos).toEqual([
       new BicicletaAlquiladaEvent(
         alquiler.id.value,
         BICICLETA_ID,
