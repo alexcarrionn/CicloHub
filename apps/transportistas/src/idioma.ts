@@ -25,6 +25,7 @@ export interface TextosAplicacion {
   sesionNecesaria: string;
   revisaCampos: string;
   servidorNoDisponible: string;
+  demasiadosIntentos: string;
   errores: Readonly<Record<CodigoErrorCampo, string>>;
 }
 
@@ -53,6 +54,8 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     revisaCampos: 'Revisa los campos marcados.',
     servidorNoDisponible:
       'No hemos podido conectar. Espera un momento y vuelve a intentarlo.',
+    demasiadosIntentos:
+      'Demasiados intentos. Espera un poco y vuelve a probar.',
     errores: {
       nombreObligatorio: 'Escribe tu nombre completo.',
       emailObligatorio: 'Escribe tu email.',
@@ -84,6 +87,7 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sesionNecesaria: 'Log in to continue.',
     revisaCampos: 'Check the highlighted fields.',
     servidorNoDisponible: "We couldn't connect. Wait a moment and try again.",
+    demasiadosIntentos: 'Too many attempts. Wait a while and try again.',
     errores: {
       nombreObligatorio: 'Enter your full name.',
       emailObligatorio: 'Enter your email.',

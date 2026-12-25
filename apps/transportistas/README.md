@@ -41,12 +41,14 @@ Para desarrollo, `npm run start:dev` compila los estilos y arranca Nest en modo 
 
 ## Rutas
 
-| Ruta | Qué hace |
-| --- | --- |
-| `GET /` | Portada, pública |
+| Ruta                               | Qué hace                           |
+| ---------------------------------- | ---------------------------------- |
+| `GET /`                            | Portada, pública                   |
 | `GET /registro` y `POST /registro` | Formulario y creación de la cuenta |
-| `GET /login` y `POST /login` | Formulario e inicio de sesión |
-| `POST /logout` | Cierra la sesión |
+| `GET /login` y `POST /login`       | Formulario e inicio de sesión      |
+| `POST /logout`                     | Cierra la sesión                   |
+
+Cada IP puede hacer 10 intentos de login por minuto y 10 de registro por hora, contando también los correctos. Al pasarse, la app responde 429. Los contadores están en memoria: al reiniciar la app empiezan de cero.
 
 Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador. Sin sesión, llevan a `/login`. El usuario de la sesión llega a todas las vistas como `usuario`.
 
@@ -62,11 +64,11 @@ npm run build
 npm run test:coverage
 ```
 
-| Pruebas | Dónde |
-| --- | --- |
-| Unitarias | `src/**/*.spec.ts` |
-| Rutas, con Supertest y json-server simulado | `test/*.e2e-spec.ts` |
-| Vistas, con jsdom y jest-dom | `test/*.test.ts` |
-| Navegador, con Cypress | `cypress/e2e/*.cy.ts` |
+| Pruebas                                     | Dónde                 |
+| ------------------------------------------- | --------------------- |
+| Unitarias                                   | `src/**/*.spec.ts`    |
+| Rutas, con Supertest y json-server simulado | `test/*.e2e-spec.ts`  |
+| Vistas, con jsdom y jest-dom                | `test/*.test.ts`      |
+| Navegador, con Cypress                      | `cypress/e2e/*.cy.ts` |
 
 `npm run test:browser` ejecuta Cypress en modo headless. Requiere que la aplicación ya esté en marcha en el puerto `3005`; con `npx cypress open` se ven las pruebas paso a paso. El comando `cy.iniciarSesion` entra con una cuenta que ya exista, sin pasar por el formulario. La CI no ejecuta Cypress.

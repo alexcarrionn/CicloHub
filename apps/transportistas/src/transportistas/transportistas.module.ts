@@ -1,6 +1,12 @@
 import { HttpModule } from '@nestjs/axios';
-import { Module } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { LimiteRegistroMiddleware } from './api/limite-registro.middleware';
 import { RegistroController } from './api/registro.controller';
 import { ServicioTransportistas } from './aplicacion/servicio-transportistas';
 import { ServicioTransportistasImpl } from './aplicacion/servicio-transportistas-impl';
@@ -33,4 +39,10 @@ const TIEMPO_MAXIMO_MS = 5000;
   ],
   exports: [RepositorioTransportistas, CifradorContrasenas],
 })
-export class TransportistasModule {}
+export class TransportistasModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply(LimiteRegistroMiddleware)
+      .forRoutes({ path: 'registro', method: RequestMethod.POST });
+  }
+}

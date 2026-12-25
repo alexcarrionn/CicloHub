@@ -1,6 +1,12 @@
-import { Module } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
 import { TransportistasModule } from '../transportistas/transportistas.module';
 import { AutenticacionController } from './api/autenticacion.controller';
+import { LimiteLoginMiddleware } from './api/limite-login.middleware';
 import { ServicioAutenticacion } from './aplicacion/servicio-autenticacion';
 import { ServicioAutenticacionImpl } from './aplicacion/servicio-autenticacion-impl';
 
@@ -12,4 +18,10 @@ import { ServicioAutenticacionImpl } from './aplicacion/servicio-autenticacion-i
     { provide: ServicioAutenticacion, useClass: ServicioAutenticacionImpl },
   ],
 })
-export class AutenticacionModule {}
+export class AutenticacionModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply(LimiteLoginMiddleware)
+      .forRoutes({ path: 'login', method: RequestMethod.POST });
+  }
+}
