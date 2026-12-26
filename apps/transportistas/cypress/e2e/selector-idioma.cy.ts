@@ -1,4 +1,3 @@
-/* global describe, it, cy, expect */
 describe('Selector de idioma', () => {
   it('cambia entre español e inglés desde la interfaz', () => {
     cy.viewport(375, 812);

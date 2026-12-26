@@ -35,12 +35,16 @@ export default tseslint.config(
     // db/ tiene los scripts de inicio de las bases de datos: los ejecutan
     // mongosh o psql dentro de los contenedores, no forman parte de las apps
     // y usan sus propias variables globales (rs, print).
+    // Los scripts del navegador de transportistas no están en ningún tsconfig,
+    // y el análisis con tipos falla antes de revisarlos. `npm run lint` tampoco
+    // los incluye: solo mira los .ts.
     ignores: [
       'eslint.config.mjs',
       'dist/**',
       'coverage/**',
       'docs/**',
       'db/**',
+      'apps/transportistas/public/**/*.js',
     ],
   },
   eslint.configs.recommended,

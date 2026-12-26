@@ -13,6 +13,7 @@ import {
   EMISOR_TOKEN,
 } from '@app/contratos';
 import { DataSource } from 'typeorm';
+import { EventBusPort } from '@app/shared';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { Capacidad } from '../src/estaciones/dominio/capacidad';
@@ -26,11 +27,17 @@ import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-est
 import { ConsultaEstacionesCercanas } from '../src/estaciones/aplicacion/consulta-estaciones-cercanas';
 import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
+import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
-const TABLAS_ESTACIONES = ['anclajes', 'bicicletas', 'estaciones'];
+const TABLAS_ESTACIONES = [
+  'eventos_procesados',
+  'anclajes',
+  'bicicletas',
+  'estaciones',
+];
 const cacheRedis = new Map<string, string>();
 let redisNoDisponible = false;
 
@@ -129,6 +136,8 @@ describe('GET /estaciones/cercanas (pruebas backend)', () => {
     })
       .overrideProvider(ClienteRedisPort)
       .useValue(clienteRedisPruebas)
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);

@@ -108,6 +108,22 @@ services:
       postgres: { condition: service_healthy }
       kafka-topics: { condition: service_completed_successfully }
 
+  # Relay independiente del Outbox de prestamos (BicicletaAlquilada, E3-17).
+  # Espera a que prestamos aplique las migraciones antes de abrir la misma DB.
+  prestamos-outbox:
+    <<: *microservicio
+    build: { context: ., args: { APP: prestamos } }
+    command: ['node', 'dist/main']
+    environment:
+      <<: *entorno-microservicio
+      OUTBOX_RELAY: 'true'
+      DATABASE_URL: postgres://prestamos:${POSTGRES_PRESTAMOS_PASSWORD}@postgres:5432/prestamos
+    depends_on:
+      prestamos: { condition: service_healthy }
+      kafka-topics: { condition: service_completed_successfully }
+    healthcheck:
+      disable: true
+
   incidencias:
     <<: *microservicio
     build: { context: ., args: { APP: incidencias } }
@@ -352,6 +368,28 @@ services:
       - ./db/estaciones-bici:/datos:ro
     depends_on:
       estaciones-bici: { condition: service_healthy }
+
+  # Espera también a las bicis de ejemplo: al cargar el alquiler abierto se
+  # publica su evento, y estaciones-bici necesita tener ya esa bici.
+  datos-prestamos:
+    image: postgres:16
+    profiles: [ejemplo]
+    command:
+      - psql
+      - --set=ON_ERROR_STOP=1
+      - --quiet
+      - --single-transaction
+      - --file=/datos/datos-ejemplo.sql
+    environment:
+      PGHOST: postgres
+      PGUSER: prestamos
+      PGDATABASE: prestamos
+      PGPASSWORD: ${POSTGRES_PRESTAMOS_PASSWORD}
+    volumes:
+      - ./db/prestamos:/datos:ro
+    depends_on:
+      prestamos: { condition: service_healthy }
+      datos-estaciones-bici: { condition: service_completed_successfully }
 
   # Publica averías en Kafka: incidencias las guarda en KurrentDB y las
   # proyecta en MongoDB, igual que con una avería real.

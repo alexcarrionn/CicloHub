@@ -55,6 +55,30 @@ export interface DatosEstadoBicicletaCambiado {
 }
 
 /**
+ * Datos del evento que publica prestamos al iniciar un alquiler (E3-17).
+ * `ocurridoEn` del sobre es la hora de inicio del alquiler.
+ */
+export interface DatosBicicletaAlquilada {
+  alquilerId: string;
+  bicicletaId: string;
+  usuarioId: string;
+  gestorId: string;
+}
+
+/**
+ * Límite de uso en minutos. `null` representa que el gestor no ha fijado un
+ * límite; cero es un límite válido que no permite iniciar nuevos alquileres.
+ */
+export type LimiteUsoIntegracion = number | null;
+
+/** Datos que publica usuarios cuando cambian los límites de un gestor (E3-86). */
+export interface DatosLimitesGestorCambiados {
+  gestorId: string;
+  limiteDiarioMinutos: LimiteUsoIntegracion;
+  limiteSemanalMinutos: LimiteUsoIntegracion;
+}
+
+/**
  * Datos del evento que emite prestamos cuando un usuario devuelve una bici
  * marcando que está averiada (E3-72). incidencias lo escucha para abrir la
  * incidencia (E3-18).

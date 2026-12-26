@@ -1,19 +1,18 @@
-require('@testing-library/jest-dom');
-
-const { Test } = require('@nestjs/testing');
-const { JSDOM } = require('jsdom');
-const request = require('supertest');
-const { AppModule } = require('../src/app.module');
-const { configurarAplicacion } = require('../src/configurar-aplicacion');
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import { JSDOM } from 'jsdom';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { configurarAplicacion } from '../src/configurar-aplicacion';
 
 describe('Interfaz MVC de transportistas', () => {
-  let aplicacion;
+  let aplicacion: NestExpressApplication;
 
   beforeAll(async () => {
     const modulo = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    aplicacion = modulo.createNestApplication();
+    aplicacion = modulo.createNestApplication<NestExpressApplication>();
     configurarAplicacion(aplicacion);
     await aplicacion.init();
   });
