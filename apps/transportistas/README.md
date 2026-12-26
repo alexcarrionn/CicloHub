@@ -1,13 +1,15 @@
 # transportistas
 
-Aplicación web independiente del backend de CicloHub, correspondiente a la asignatura de Desarrollo Full-Stack. Implementa la estructura MVC con NestJS, Express y Handlebars, una interfaz inicial bilingüe y su pipeline de estilos. No incluye todavía registro, inicio de sesión ni traslados.
+Aplicación web independiente del backend de CicloHub, correspondiente a la asignatura de Desarrollo Full-Stack. Es una aplicación MVC con NestJS, Express y Handlebars, en español e inglés. El transportista se registra, inicia sesión y la cierra. Todavía no incluye estaciones ni traslados.
 
 ## Tecnologías
 
 - Node.js 22 o superior y NestJS 11.
 - Express y `express-handlebars` para renderizar layouts y parciales.
+- `express-session` para la sesión y `bcryptjs` para cifrar las contraseñas.
+- `json-server` para los datos propios de la app. Las cuentas se guardan en `db.json`.
 - Sass para estilos propios, y Tailwind CSS v4 con DaisyUI para utilidades y componentes.
-- Textos en español e inglés: se detecta `Accept-Language`, con español como predeterminado; `?lang=es` o `?lang=en` cambia el idioma para esa petición.
+- Textos en español e inglés: se detecta `Accept-Language`, con español como predeterminado; `?lang=es` o `?lang=en` cambia el idioma y lo recuerda en una cookie.
 
 ## Instalación y ejecución
 
@@ -15,20 +17,58 @@ Desde esta carpeta (`apps/transportistas`):
 
 ```bash
 npm ci
-npm run build
-npm run start:prod
+cp .development.env.example .development.env   # y cambia SESSION_SECRET
 ```
 
-La aplicación escucha en `127.0.0.1:3005` por defecto. Se puede cambiar el puerto con `PORT` y la interfaz de escucha con `HOST`. En el mismo PC, abre <http://127.0.0.1:3005/>.
+`SESSION_SECRET` firma la cookie de sesión y es obligatorio: sin él la aplicación no arranca. Para generar uno:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Después, en dos terminales:
+
+```bash
+npm run api                            # json-server, en 127.0.0.1:3006
+npm run build && npm run start:prod    # la aplicación, en 127.0.0.1:3005
+```
+
+La primera vez, `npm run api` crea `db.json` a partir de `db.example.json`. Ni `db.json` ni `.development.env` se suben al repositorio.
+
+Se puede cambiar el puerto con `PORT`, la interfaz de escucha con `HOST` y la dirección de json-server con `JSON_SERVER_URL`. En el mismo PC, abre <http://127.0.0.1:3005/>.
 
 Para desarrollo, `npm run start:dev` compila los estilos y arranca Nest en modo watch. Si cambias los estilos, vuelve a ejecutar `npm run build:css`.
+
+## Rutas
+
+| Ruta                               | Qué hace                           |
+| ---------------------------------- | ---------------------------------- |
+| `GET /`                            | Portada, pública                   |
+| `GET /registro` y `POST /registro` | Formulario y creación de la cuenta |
+| `GET /login` y `POST /login`       | Formulario e inicio de sesión      |
+| `POST /logout`                     | Cierra la sesión                   |
+
+Cada IP puede hacer 10 intentos de login por minuto y 10 de registro por hora, contando también los correctos. Al pasarse, la app responde 429. Los contadores están en memoria: al reiniciar la app empiezan de cero.
+
+Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador. Sin sesión, llevan a `/login`. El usuario de la sesión llega a todas las vistas como `usuario`.
+
+## Estructura
+
+`src/transportistas/` (cuentas) y `src/autenticacion/` (sesión) siguen las capas del backend: `dominio`, `aplicacion`, `infraestructura` y `api`, con errores mediante `Either`. `src/compartido/` tiene una copia de `Either`, porque la app no importa `libs/`.
 
 ## Comprobaciones
 
 ```bash
+npm run typecheck
 npm run build
 npm run test:coverage
-npm run test:e2e
 ```
 
-`npm run test:browser` ejecuta Cypress en modo headless y comprueba el cambio de idioma, los CSS servidos y el layout móvil/escritorio. Requiere que la aplicación ya esté ejecutándose en el puerto `3005`.
+| Pruebas                                     | Dónde                 |
+| ------------------------------------------- | --------------------- |
+| Unitarias                                   | `src/**/*.spec.ts`    |
+| Rutas, con Supertest y json-server simulado | `test/*.e2e-spec.ts`  |
+| Vistas, con jsdom y jest-dom                | `test/*.test.ts`      |
+| Navegador, con Cypress                      | `cypress/e2e/*.cy.ts` |
+
+`npm run test:browser` ejecuta Cypress en modo headless. Requiere que la aplicación ya esté en marcha en el puerto `3005`; con `npx cypress open` se ven las pruebas paso a paso. El comando `cy.iniciarSesion` entra con una cuenta que ya exista, sin pasar por el formulario. La CI no ejecuta Cypress.

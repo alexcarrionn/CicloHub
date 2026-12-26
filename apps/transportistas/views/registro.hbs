@@ -1,0 +1,42 @@
+<section class="card mx-auto w-full max-w-md bg-base-100 shadow-md" aria-labelledby="titulo-registro">
+  <div class="card-body">
+    <h1 class="mb-4 text-center text-2xl font-bold sm:text-3xl" id="titulo-registro" data-cy="titulo-registro">{{titulo}}</h1>
+
+    <form class="flex flex-col gap-4" id="form-registro" method="post" action="/registro" novalidate data-error-conexion="{{textos.servidorNoDisponible}}" data-cy="form-registro">
+      <div class="alert alert-error" role="alert" data-cy="error-general" hidden></div>
+      {{> campo id="nombreCompleto" etiqueta=textos.nombreCompleto tipo="text" autocompletar="name"}}
+      {{> campo id="email" etiqueta=textos.email tipo="email" autocompletar="username"}}
+      {{> campo id="contrasena" etiqueta=textos.contrasena tipo="password" autocompletar="new-password" ayuda=textos.ayudaContrasena}}
+      <button class="btn btn-accent mt-2 min-h-11 w-full sm:w-auto sm:self-center" type="submit" data-cy="enviar-registro">
+        <span class="loading loading-spinner loading-sm" aria-hidden="true" hidden></span>
+        {{textos.crearCuenta}}
+      </button>
+    </form>
+
+    <p class="mt-4 border-t border-base-300 pt-2 text-center text-base">
+      {{textos.conCuenta}}
+      <a class="link inline-flex min-h-11 items-center font-medium" href="/login" data-cy="ir-a-login">{{textos.iniciarSesion}}</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  const formRegistro = document.getElementById('form-registro');
+
+  formRegistro.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const datos = Object.fromEntries(new FormData(formRegistro));
+    marcarEnvio(formRegistro, true);
+
+    try {
+      await axios.post(formRegistro.action, datos);
+      window.location.href = '/login?registrado=1';
+    } catch (error) {
+      marcarEnvio(formRegistro, false);
+      mostrarErrores(formRegistro, error);
+    }
+  });
+
+  // Delegación de eventos: un solo listener para todos los campos.
+  formRegistro.addEventListener('input', (evento) => desmarcarCampo(evento.target));
+</script>
