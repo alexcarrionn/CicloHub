@@ -2,6 +2,7 @@ import { PersistenciaModule } from '@app/persistencia';
 import { SERVICIOS } from '@app/contratos';
 import { KafkaModule } from '@app/kafka';
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { AlquileresModule } from './alquileres/alquileres.module';
 import { MIGRACIONES } from './persistencia/migraciones';
 import { SaludController } from './salud.controller';
@@ -15,6 +16,11 @@ export const PERSISTENCIA_PRESTAMOS = PersistenciaModule.forRoot(MIGRACIONES);
  */
 @Module({
   imports: [
+    // Las variables del entorno tienen prioridad sobre las del fichero.
+    ConfigModule.forRoot({
+      envFilePath: `.${process.env.NODE_ENV ?? 'development'}.env`,
+      isGlobal: true,
+    }),
     PERSISTENCIA_PRESTAMOS,
     KafkaModule.forRoot(SERVICIOS.PRESTAMOS),
     AlquileresModule,
