@@ -4,8 +4,10 @@ import {
   comprobarBaseDePruebas,
   urlBaseDePruebas,
 } from '@app/persistencia/pruebas';
+import { EventBusPort } from '@app/shared';
 import { DataSource } from 'typeorm';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
+import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 interface TablaDeGestor {
   tabla: string;
@@ -27,7 +29,10 @@ describe('Índices por gestor de estaciones-bici (E3-195, pruebas backend)', () 
     process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_ESTACIONES_BICI');
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
-    }).compile();
+    })
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
+      .compile();
     app = modulo.createNestApplication();
     await app.init();
     dataSource = app.get(DataSource);

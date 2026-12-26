@@ -8,6 +8,7 @@ import {
   urlBaseDePruebas,
   vaciarTablas,
 } from '@app/persistencia/pruebas';
+import { EventBusPort } from '@app/shared';
 import { DataSource } from 'typeorm';
 import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
 import { BicicletaEntity } from '../src/bicicletas/infraestructura/bicicleta.entity';
@@ -19,6 +20,7 @@ import { EstadoEstacion } from '../src/estaciones/dominio/estado-estacion';
 import { AnclajeEntity } from '../src/estaciones/infraestructura/anclaje.entity';
 import { EstacionEntity } from '../src/estaciones/infraestructura/estacion.entity';
 import { EstacionPersistenciaMapper } from '../src/estaciones/infraestructura/estacion-persistencia.mapper';
+import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const FICHERO = join(
   __dirname,
@@ -26,6 +28,7 @@ const FICHERO = join(
 );
 const TABLAS = [
   'outbox',
+  'eventos_procesados',
   'historial_bicicletas',
   'anclajes',
   'bicicletas',
@@ -74,7 +77,10 @@ describe('Datos de ejemplo de estaciones-bici (E3-195, pruebas backend)', () => 
     process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_ESTACIONES_BICI');
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
-    }).compile();
+    })
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
+      .compile();
     app = modulo.createNestApplication();
     await app.init();
     dataSource = app.get(DataSource);
