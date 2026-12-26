@@ -50,6 +50,14 @@ docker compose up --build
 curl http://localhost:3000/salud/servicios   # la pasarela llama a GET /salud de cada servicio
 ```
 
+Para arrancar con **datos de ejemplo** ficticios en las bases de datos, pon `DATOS_EJEMPLO_CONTRASENA` en el `.env` y usa el perfil `ejemplo`. Las cuentas y las consultas de ejemplo están en `docs/ad/indices.md`:
+
+```bash
+docker compose --profile ejemplo up --build
+```
+
+Si una migración cambia una tabla que tiene datos de ejemplo, actualiza también `db/<servicio>/datos-ejemplo.sql`.
+
 Cada app publica su documentación OpenAPI: Swagger UI en `/api` y la especificación en `/api-json` (por ejemplo, `http://localhost:3003/api` para préstamos).
 
 ---
