@@ -16,12 +16,14 @@ import {
   vaciarTablas,
 } from '@app/persistencia/pruebas';
 import { DataSource } from 'typeorm';
+import { EventBusPort } from '@app/shared';
 import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { EstacionResponseDto } from '../src/estaciones/api/dto/estacion-response.dto';
 import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { EstacionEntity } from '../src/estaciones/infraestructura/estacion.entity';
 import { AnclajeEntity } from '../src/estaciones/infraestructura/anclaje.entity';
+import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
@@ -31,6 +33,7 @@ const NO_EXISTE = '0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c';
 const MS_DE_ESPERA = 500;
 const TABLAS = [
   'outbox',
+  'eventos_procesados',
   'historial_bicicletas',
   'anclajes',
   'bicicletas',
@@ -130,6 +133,8 @@ describe('Edición y baja de estaciones (E3-109, pruebas backend)', () => {
     })
       .overrideProvider(ClienteRedisPort)
       .useValue(clienteRedisPruebas)
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
