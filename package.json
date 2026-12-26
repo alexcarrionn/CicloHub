@@ -109,11 +109,16 @@
     ],
     "rootDir": ".",
     "testRegex": ".*\\.spec\\.ts$",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/apps/transportistas/"
+    ],
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
       "{apps,libs}/**/src/**/*.ts",
+      "!apps/transportistas/**",
       "!**/main.ts",
       "!**/index.ts"
     ],

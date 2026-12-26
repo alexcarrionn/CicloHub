@@ -18,6 +18,9 @@ describe('configurarAplicacion', () => {
       setBaseViewsDir: establecerDirectorioVistas,
       setViewEngine: establecerMotorVistas,
       useStaticAssets: establecerRecursosEstaticos,
+      get: () => ({ getOrThrow: () => 'secreto-de-prueba' }),
+      use: jest.fn(),
+      useGlobalFilters: jest.fn(),
     } as unknown as NestExpressApplication;
 
     configurarAplicacion(aplicacion, handlebars);

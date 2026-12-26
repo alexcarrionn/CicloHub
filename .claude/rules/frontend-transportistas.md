@@ -37,6 +37,7 @@ Fuentes: enunciado del frontend de transportistas de DFS, sesión 9 (NestJS con 
 
 ## Estilos e interfaz
 
+- Antes de crear o cambiar una vista o un estilo, lee `apps/transportistas/DESIGN.md` y síguelo. Si algo choca con esta regla, avisa.
 - **Sass** para los estilos propios y **Tailwind con DaisyUI**, *mobile first* (el transportista lo usa en el móvil).
 - WCAG 2.2 AA: etiquetas en los formularios, contraste, foco visible y navegación con teclado.
 - JavaScript del cliente con **delegación de eventos** (un `addEventListener` en el contenedor, no uno por elemento).

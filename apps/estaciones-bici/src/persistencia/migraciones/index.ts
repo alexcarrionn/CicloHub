@@ -1,4 +1,5 @@
 import type { Migraciones } from '@app/persistencia';
+import { CrearEventosProcesadosEstacionesBici1798244103318 } from './1798244103318-CrearEventosProcesadosEstacionesBici';
 import { AsegurarOrdenOutbox1797801889663 } from './1797801889663-AsegurarOrdenOutbox';
 import { CrearOutboxEstacionesBici1797797268940 } from './1797797268940-CrearOutboxEstacionesBici';
 import { CrearEstacionesBici1797525001472 } from './1797525001472-CrearEstacionesBici';
@@ -17,4 +18,5 @@ export const MIGRACIONES: Migraciones = [
   CrearHistorialBicicletas1797584755756,
   CrearOutboxEstacionesBici1797797268940,
   AsegurarOrdenOutbox1797801889663,
+  CrearEventosProcesadosEstacionesBici1798244103318,
 ];

@@ -1,9 +1,9 @@
 import type { ActividadTransportista } from '../../src/informes/dominio/actividad-transportista';
 import type { Traslado } from '../../src/informes/dominio/traslado';
-import type { TransportistaEnSesion } from '../../src/sesion/transportista-en-sesion';
+import type { UsuarioSesion } from '../../src/autenticacion/api/sesion';
 
 /** Datos ficticios compartidos por las pruebas del informe. */
-export const TRANSPORTISTA: TransportistaEnSesion = {
+export const TRANSPORTISTA: UsuarioSesion = {
   id: 'transportista-1',
   nombre: 'Lucía Pérez',
 };

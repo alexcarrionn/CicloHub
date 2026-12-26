@@ -1,0 +1,61 @@
+import { Either, left, right } from '@app/shared';
+import { Repository } from 'typeorm';
+import { Alquiler } from '../dominio/alquiler';
+import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
+import {
+  AlquileresDeUsuarioEnPeriodo,
+  RepositorioAlquileres,
+} from '../dominio/repositorio-alquileres';
+import { AlquilerEntity } from './alquiler.entity';
+import { AlquilerPersistenciaMapper } from './alquiler-persistencia.mapper';
+
+/** Repositorio TypeORM. La consulta de uso respeta gestor y usuario. */
+export class RepositorioAlquileresTypeorm extends RepositorioAlquileres {
+  constructor(private readonly tabla: Repository<AlquilerEntity>) {
+    super();
+  }
+
+  async guardar(
+    alquiler: Alquiler,
+  ): Promise<Either<BicicletaNoDisponibleError, void>> {
+    const fila = AlquilerPersistenciaMapper.aPersistencia(alquiler);
+    // ON CONFLICT devuelve cero filas para una bici ya alquilada y no deja
+    // abortada la transacción que también guarda el Outbox.
+    const resultado = await this.tabla.query<{ id: string }[]>(
+      `INSERT INTO "alquileres" ("id", "bicicleta_id", "usuario_id", "gestor_id", "fecha_inicio", "fecha_fin")
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT ("bicicleta_id") WHERE "fecha_fin" IS NULL DO NOTHING
+       RETURNING "id"`,
+      [
+        fila.id,
+        fila.bicicletaId,
+        fila.usuarioId,
+        fila.gestorId,
+        fila.inicio,
+        fila.fin,
+      ],
+    );
+
+    if (resultado.length === 0) {
+      return left(BicicletaNoDisponibleError.create());
+    }
+    return right(undefined);
+  }
+
+  async findFinalizadosDeUsuarioEnPeriodo({
+    gestorId,
+    usuarioId,
+    desde,
+    hasta,
+  }: AlquileresDeUsuarioEnPeriodo): Promise<Alquiler[]> {
+    const filas = await this.tabla
+      .createQueryBuilder('alquiler')
+      .where('alquiler.gestorId = :gestorId', { gestorId })
+      .andWhere('alquiler.usuarioId = :usuarioId', { usuarioId })
+      .andWhere('alquiler.inicio >= :desde', { desde })
+      .andWhere('alquiler.inicio < :hasta', { hasta })
+      .andWhere('alquiler.fin IS NOT NULL')
+      .getMany();
+    return filas.map((fila) => AlquilerPersistenciaMapper.aDominio(fila));
+  }
+}

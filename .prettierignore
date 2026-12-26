@@ -9,3 +9,5 @@ reports
 # Tailwind y Sass generan estos CSS; los parciales HBS usan sintaxis no compatible con Prettier.
 apps/transportistas/public/css/*.css
 apps/transportistas/views/**/*.hbs
+# json-server reescribe este fichero en local (no se versiona).
+apps/transportistas/db.json

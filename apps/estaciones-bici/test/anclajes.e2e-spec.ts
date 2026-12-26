@@ -9,6 +9,7 @@ import {
   ContenidoToken,
   EMISOR_TOKEN,
 } from '@app/contratos';
+import { EventBusPort } from '@app/shared';
 import { configurarApp } from '../src/configurar-app';
 import {
   EstacionesBiciModule,
@@ -22,6 +23,7 @@ import { TransaccionEstacionesEnMemoria } from '../src/estaciones/infraestructur
 import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
+import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
@@ -91,6 +93,8 @@ describe('Anclajes de una estación (E3-110, pruebas backend)', () => {
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
     })
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
       .overrideModule(PERSISTENCIA_ESTACIONES_BICI)
       .useModule(SinBaseDeDatosModule)
       .overrideProvider(RepositorioEstaciones)

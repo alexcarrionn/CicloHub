@@ -16,6 +16,10 @@ import { LimitesGestorProvisional } from './infraestructura/limites-gestor-provi
 import { PasoPorEstacionEntity } from './infraestructura/paso-por-estacion.entity';
 import { RelojSistema } from './infraestructura/reloj-sistema';
 import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
+import { EventoProcesadoEntity } from './infraestructura/evento-procesado.entity';
+import { ConsumidorBicicletaAlquilada } from './infraestructura/consumidor-bicicleta-alquilada';
+import { ServicioBicicletaAlquilada } from './aplicacion/servicio-bicicleta-alquilada';
+import { ServicioBicicletaAlquiladaImpl } from './aplicacion/servicio-bicicleta-alquilada-impl';
 
 /** Contexto de bicicletas: su alta y llevarlas de una estación a otra. */
 @Module({
@@ -25,6 +29,7 @@ import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
       BicicletaEntity,
       PasoPorEstacionEntity,
       MensajeOutboxEntity,
+      EventoProcesadoEntity,
     ]),
     EstacionesModule,
   ],
@@ -32,9 +37,14 @@ import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
   providers: [
     { provide: ServicioBicicletas, useClass: ServicioBicicletasImpl },
     { provide: ServicioTraslados, useClass: ServicioTrasladosImpl },
+    {
+      provide: ServicioBicicletaAlquilada,
+      useClass: ServicioBicicletaAlquiladaImpl,
+    },
     { provide: Reloj, useClass: RelojSistema },
     // Los repositorios los crea ella, para que compartan la transacción.
     { provide: Transaccion, useClass: TransaccionTypeorm },
+    ConsumidorBicicletaAlquilada,
     // PROVISIONAL: hasta decidir cómo llega el plan del gestor a este servicio.
     { provide: LimitesGestor, useClass: LimitesGestorProvisional },
   ],

@@ -1,0 +1,18 @@
+{{!-- Campo de formulario: etiqueta, entrada, error y ayuda opcional. Parámetros: id, etiqueta, tipo, autocompletar y ayuda. El error lo rellena public/js/formularios.js. --}}
+<div>
+  <label class="mb-1 block font-medium" for="{{id}}">{{etiqueta}}</label>
+  <input
+    class="input min-h-11 w-full text-base"
+    id="{{id}}"
+    name="{{id}}"
+    type="{{tipo}}"
+    autocomplete="{{autocompletar}}"
+    {{#if ayuda}}aria-describedby="ayuda-{{id}}"{{/if}}
+    required
+    data-cy="{{id}}"
+  >
+  <p class="mt-1 text-sm text-error" id="error-{{id}}" data-cy="error-{{id}}" hidden></p>
+  {{#if ayuda}}
+    <p class="mt-1 text-sm text-base-content/80" id="ayuda-{{id}}">{{ayuda}}</p>
+  {{/if}}
+</div>

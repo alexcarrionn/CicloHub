@@ -23,11 +23,13 @@ import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { BicicletaEntity } from '../src/bicicletas/infraestructura/bicicleta.entity';
 import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
+import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const TABLAS = [
   'outbox',
+  'eventos_procesados',
   'historial_bicicletas',
   'anclajes',
   'bicicletas',
@@ -150,7 +152,10 @@ describe('Transactional Outbox de estaciones-bici (pruebas backend)', () => {
     process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_ESTACIONES_BICI');
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
-    }).compile();
+    })
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
+      .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
     await app.init();

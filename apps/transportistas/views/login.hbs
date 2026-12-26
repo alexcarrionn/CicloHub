@@ -1,0 +1,43 @@
+<section class="card mx-auto w-full max-w-md bg-base-100 shadow-md" aria-labelledby="titulo-login">
+  <div class="card-body">
+    <h1 class="mb-4 text-center text-2xl font-bold sm:text-3xl" id="titulo-login" data-cy="titulo-login">{{titulo}}</h1>
+
+    {{#if cuentaCreada}}
+      <div class="alert alert-success mb-4" id="cuenta-creada" role="status" data-cy="cuenta-creada">{{textos.cuentaCreada}}</div>
+    {{/if}}
+
+    <form class="flex flex-col gap-4" id="form-login" method="post" action="/login" novalidate data-error-conexion="{{textos.servidorNoDisponible}}" data-cy="form-login">
+      <div class="alert alert-error" role="alert" data-cy="error-general" hidden></div>
+      {{> campo id="email" etiqueta=textos.email tipo="email" autocompletar="username"}}
+      {{> campo id="contrasena" etiqueta=textos.contrasena tipo="password" autocompletar="current-password"}}
+      <button class="btn btn-accent mt-2 min-h-11 w-full sm:w-auto sm:self-center" type="submit" data-cy="enviar-login">
+        <span class="loading loading-spinner loading-sm" aria-hidden="true" hidden></span>
+        {{textos.iniciarSesion}}
+      </button>
+    </form>
+
+    <p class="mt-4 border-t border-base-300 pt-2 text-center text-base">
+      {{textos.sinCuenta}}
+      <a class="link inline-flex min-h-11 items-center font-medium" href="/registro" data-cy="ir-a-registro">{{textos.crearCuenta}}</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  const formLogin = document.getElementById('form-login');
+
+  formLogin.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const datos = Object.fromEntries(new FormData(formLogin));
+    document.getElementById('cuenta-creada')?.remove();
+    marcarEnvio(formLogin, true);
+
+    try {
+      await axios.post(formLogin.action, datos); // el servidor guarda la sesión
+      window.location.href = '/'; // la cookie ya está en el navegador
+    } catch (error) {
+      marcarEnvio(formLogin, false);
+      mostrarErrores(formLogin, error);
+    }
+  });
+</script>

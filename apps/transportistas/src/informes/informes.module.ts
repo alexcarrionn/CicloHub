@@ -1,5 +1,6 @@
+import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
-import axios from 'axios';
+import { ConfigService } from '@nestjs/config';
 import { InformesController } from './api/informes.controller';
 import { GeneradorInformePdf } from './aplicacion/generador-informe-pdf';
 import { Reloj } from './aplicacion/reloj';
@@ -11,27 +12,30 @@ import { GraficasInforme } from './infraestructura/graficas-informe';
 import { RelojSistema } from './infraestructura/reloj-sistema';
 import { RepositorioActividadJsonServer } from './infraestructura/repositorio-actividad-json-server';
 
-/** URL de json-server en desarrollo si no se indica `JSON_SERVER_URL`. */
-export const URL_JSON_SERVER_POR_DEFECTO = 'http://127.0.0.1:3006';
-const TIEMPO_MAXIMO_JSON_SERVER_MS = 5000;
+/** Los mismos valores que usa TransportistasModule para json-server. */
+const URL_JSON_SERVER_POR_DEFECTO = 'http://127.0.0.1:3006';
+const TIEMPO_MAXIMO_MS = 5000;
 
 @Module({
+  imports: [
+    HttpModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (configuracion: ConfigService) => ({
+        baseURL: configuracion.get<string>(
+          'JSON_SERVER_URL',
+          URL_JSON_SERVER_POR_DEFECTO,
+        ),
+        timeout: TIEMPO_MAXIMO_MS,
+      }),
+    }),
+  ],
   controllers: [InformesController],
   providers: [
     GraficasInforme,
     { provide: Reloj, useClass: RelojSistema },
     { provide: GeneradorInformePdf, useClass: GeneradorInformePdfKit },
     { provide: ServicioInformes, useClass: ServicioInformesImpl },
-    {
-      provide: RepositorioActividad,
-      useFactory: () =>
-        new RepositorioActividadJsonServer(
-          axios.create({
-            baseURL: process.env.JSON_SERVER_URL ?? URL_JSON_SERVER_POR_DEFECTO,
-            timeout: TIEMPO_MAXIMO_JSON_SERVER_MS,
-          }),
-        ),
-    },
+    { provide: RepositorioActividad, useClass: RepositorioActividadJsonServer },
   ],
 })
 export class InformesModule {}

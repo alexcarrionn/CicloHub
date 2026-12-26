@@ -1,6 +1,9 @@
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { configurarSesion } from './autenticacion/configurar-sesion';
+import { recordarIdioma } from './idioma';
 
 interface OpcionesMotorVistas {
   defaultLayout: string;
@@ -55,4 +58,13 @@ export function configurarAplicacion(
   aplicacion.setBaseViewsDir(join(directorioAplicacion, 'views'));
   aplicacion.setViewEngine('hbs');
   aplicacion.useStaticAssets(join(directorioAplicacion, 'public'));
+  // Axios para las vistas, servido desde la propia app y no desde un CDN.
+  aplicacion.useStaticAssets(
+    join(dirname(require.resolve('axios/package.json')), 'dist'),
+    { prefix: '/vendor/axios' },
+  );
+  // Después de los estáticos, que no necesitan cookies ni sesión.
+  aplicacion.use(cookieParser());
+  aplicacion.use(recordarIdioma);
+  configurarSesion(aplicacion);
 }

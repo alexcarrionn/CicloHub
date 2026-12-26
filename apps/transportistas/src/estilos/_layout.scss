@@ -12,8 +12,8 @@
   gap: variables.$espaciado-base;
   align-items: flex-start;
   padding: variables.$espaciado-base;
-  border-bottom: 1px solid variables.$color-borde;
-  background: white;
+  background: variables.$color-primario;
+  color: white;
 }
 
 .contenido-principal {
@@ -30,7 +30,7 @@
   max-width: 48rem;
   padding: 1.5rem;
   border: 1px solid variables.$color-borde;
-  border-radius: 1rem;
+  border-radius: variables.$radio;
   background: white;
 }
 

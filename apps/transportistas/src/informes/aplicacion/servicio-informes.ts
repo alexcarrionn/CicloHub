@@ -1,6 +1,6 @@
 import type { Readable } from 'node:stream';
 import type { Idioma } from '../../idioma';
-import type { TransportistaEnSesion } from '../../sesion/transportista-en-sesion';
+import type { UsuarioSesion } from '../../autenticacion/api/sesion';
 
 /** Puerto del caso de uso «generar mi informe en PDF». */
 export abstract class ServicioInformes {
@@ -10,7 +10,7 @@ export abstract class ServicioInformes {
    * `ActividadNoDisponibleError` y no se envía un PDF a medias.
    */
   abstract generarInforme(
-    transportista: TransportistaEnSesion,
+    transportista: UsuarioSesion,
     idioma: Idioma,
   ): Promise<Readable>;
 }

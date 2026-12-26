@@ -1,7 +1,7 @@
 {
   "entryPoints": ["apps/*/src", "libs/*/src"],
   "entryPointStrategy": "expand",
-  "exclude": ["**/*.spec.ts", "**/test/**"],
+  "exclude": ["**/*.spec.ts", "**/test/**", "apps/transportistas/**"],
   "tsconfig": "tsconfig.build.json",
   "out": "docs/site"
 }

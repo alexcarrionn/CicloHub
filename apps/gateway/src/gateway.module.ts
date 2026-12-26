@@ -8,6 +8,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { secretoToken, VARIABLE_SECRETO_TOKEN } from '@app/contratos';
 import { EstacionesProxyMiddleware } from './proxy/estaciones-proxy.middleware';
+import { PrestamosProxyMiddleware } from './proxy/prestamos-proxy.middleware';
 import { UsuariosProxyMiddleware } from './proxy/usuarios-proxy.middleware';
 import { SaludController } from './salud/salud.controller';
 import { JwtMiddleware } from './seguridad/jwt.middleware';
@@ -90,5 +91,10 @@ export class GatewayModule implements NestModule {
         method: RequestMethod.ALL,
       },
     );
+
+    consumer.apply(PrestamosProxyMiddleware).forRoutes({
+      path: 'api/v1/alquileres{/*ruta}',
+      method: RequestMethod.ALL,
+    });
   }
 }

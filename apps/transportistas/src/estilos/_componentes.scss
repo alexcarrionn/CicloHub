@@ -1,3 +1,5 @@
+@use 'variables' as variables;
+
 .marca-aplicacion {
   font-size: 1.25rem;
   font-weight: 700;
@@ -5,9 +7,15 @@
 }
 
 .marca-aplicacion:focus-visible,
-.selector-idioma a:focus-visible {
-  outline: 3px solid currentColor;
+.cabecera-aplicacion .btn:focus-visible {
+  outline: 3px solid white;
   outline-offset: 3px;
+}
+
+// En la cabecera oscura, `btn-ghost` necesita el texto blanco. Al pasar el
+// ratón DaisyUI le pone fondo claro y vuelve al texto oscuro.
+.cabecera-aplicacion .btn-ghost:not(:hover, :active) {
+  color: white;
 }
 
 .presentacion h1 {
@@ -17,4 +25,18 @@
 
 .presentacion p {
   margin-block: 0.5rem 0;
+}
+
+// El borde de DaisyUI no llega al contraste de 3:1 que pide WCAG. Con error o
+// con el foco se deja el suyo.
+.input:not(.input-error, :focus, :focus-within),
+.select:not(.select-error, :focus, :focus-within),
+.textarea:not(.textarea-error, :focus, :focus-within) {
+  border-color: variables.$color-borde;
+}
+
+// Foco visible de 3 px sobre fondo claro. DaisyUI lo deja en 2 px.
+.contenido-principal :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid variables.$color-primario;
+  outline-offset: 2px;
 }

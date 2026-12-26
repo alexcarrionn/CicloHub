@@ -1,6 +1,7 @@
 import { PersistenciaModule } from '@app/persistencia';
 import { DynamicModule } from '@nestjs/common';
 import { MODULE_METADATA } from '@nestjs/common/constants';
+import { AlquileresModule } from './alquileres/alquileres.module';
 import { PrestamosModule } from './prestamos.module';
 
 describe('PrestamosModule', () => {
@@ -14,5 +15,6 @@ describe('PrestamosModule', () => {
     expect(imports.map((modulo) => modulo.module)).toContain(
       PersistenciaModule,
     );
+    expect(imports).toContain(AlquileresModule);
   });
 });

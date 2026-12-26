@@ -9,6 +9,7 @@ import {
   ContenidoToken,
   EMISOR_TOKEN,
 } from '@app/contratos';
+import { EventBusPort } from '@app/shared';
 import { BicicletaResponseDto } from '../src/bicicletas/api/dto/bici-response.dto';
 import { LimitesGestor } from '../src/bicicletas/aplicacion/limites-gestor';
 import { Transaccion } from '../src/bicicletas/aplicacion/transaccion';
@@ -26,6 +27,7 @@ import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructur
 import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
+import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
@@ -96,6 +98,8 @@ describe('Alta de bicicleta (E3-21, pruebas backend)', () => {
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
     })
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
       .overrideModule(PERSISTENCIA_ESTACIONES_BICI)
       .useModule(SinBaseDeDatosModule)
       .overrideProvider(RepositorioEstaciones)

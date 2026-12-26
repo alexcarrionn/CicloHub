@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { EventBusPort } from '@app/shared';
 import { SaludController } from './salud.controller';
 import {
   EstacionesBiciModule,
@@ -7,6 +8,7 @@ import {
 import { SinBaseDeDatosModule } from '../test/sin-base-de-datos.module';
 import { ClienteRedisPort } from './estaciones/infraestructura/cliente-redis.port';
 import { ClienteRedisDePrueba } from '../test/cliente-redis-de-prueba';
+import { BusEventosEnMemoria } from '../test/bus-eventos-en-memoria';
 
 describe('SaludController de estaciones y bicicletas', () => {
   beforeAll(() => {
@@ -26,6 +28,8 @@ describe('SaludController de estaciones y bicicletas', () => {
       .useModule(SinBaseDeDatosModule)
       .overrideProvider(ClienteRedisPort)
       .useValue(new ClienteRedisDePrueba())
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
       .compile();
 
     expect(modulo.get(SaludController).comprobar()).toEqual({

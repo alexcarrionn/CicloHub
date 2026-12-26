@@ -1,4 +1,6 @@
 import { PersistenciaModule } from '@app/persistencia';
+import { KafkaModule } from '@app/kafka';
+import { SERVICIOS } from '@app/contratos';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { BicicletasModule } from './bicicletas/bicicletas.module';
@@ -22,6 +24,7 @@ export const PERSISTENCIA_ESTACIONES_BICI =
       isGlobal: true,
     }),
     PERSISTENCIA_ESTACIONES_BICI,
+    KafkaModule.forRoot(SERVICIOS.ESTACIONES_BICI),
     EstacionesModule,
     BicicletasModule,
   ],

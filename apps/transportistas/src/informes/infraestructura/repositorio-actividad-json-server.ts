@@ -1,5 +1,6 @@
+import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
-import type { AxiosInstance } from 'axios';
+import { firstValueFrom } from 'rxjs';
 import type { ActividadTransportista } from '../dominio/actividad-transportista';
 import { ActividadNoDisponibleError } from '../dominio/actividad-no-disponible.error';
 import { RepositorioActividad } from '../dominio/repositorio-actividad';
@@ -45,10 +46,10 @@ export function aTraslado(json: TrasladoJson): Traslado {
   };
 }
 
-/** Adaptador del puerto contra json-server, con Axios. */
+/** Adaptador del puerto contra json-server, con el HttpService (Axios) de Nest. */
 @Injectable()
 export class RepositorioActividadJsonServer extends RepositorioActividad {
-  constructor(private readonly http: AxiosInstance) {
+  constructor(private readonly http: HttpService) {
     super();
   }
 
@@ -81,9 +82,9 @@ export class RepositorioActividadJsonServer extends RepositorioActividad {
     transportistaId: string,
   ): Promise<T[]> {
     // El filtro va en `params`: Axios lo codifica, no se concatena en la URL.
-    const respuesta = await this.http.get<T[]>(`/${coleccion}`, {
-      params: { transportistaId },
-    });
+    const respuesta = await firstValueFrom(
+      this.http.get<T[]>(`/${coleccion}`, { params: { transportistaId } }),
+    );
     if (!Array.isArray(respuesta.data)) {
       throw new Error(`Respuesta inesperada de json-server en ${coleccion}`);
     }

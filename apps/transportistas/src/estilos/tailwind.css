@@ -1,3 +1,36 @@
 @import 'tailwindcss';
 @source '../../views';
-@plugin 'daisyui';
+@plugin 'daisyui' {
+  themes: false;
+}
+@plugin 'daisyui/theme' {
+  name: 'transportistas';
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #e2f6d5;
+  --color-base-300: #e8ebe6;
+  --color-base-content: #0e0f0c;
+  --color-primary: #163300;
+  --color-primary-content: #ffffff;
+  --color-secondary: #054d28;
+  --color-secondary-content: #ffffff;
+  --color-accent: #9fe870;
+  --color-accent-content: #163300;
+  --color-neutral: #0e0f0c;
+  --color-neutral-content: #ffffff;
+  --color-info: #0b4c72;
+  --color-info-content: #ffffff;
+  --color-success: #166534;
+  --color-success-content: #ffffff;
+  --color-warning: #854d0e;
+  --color-warning-content: #ffffff;
+  --color-error: #b91c1c;
+  --color-error-content: #ffffff;
+  --radius-selector: 1rem;
+  --radius-field: 0.625rem;
+  --radius-box: 0.625rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}

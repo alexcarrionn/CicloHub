@@ -1,4 +1,5 @@
-import type { AxiosInstance } from 'axios';
+import type { HttpService } from '@nestjs/axios';
+import { of, throwError } from 'rxjs';
 import { ActividadNoDisponibleError } from '../dominio/actividad-no-disponible.error';
 import {
   aTraslado,
@@ -30,14 +31,14 @@ const DB = {
   ],
 };
 
-function httpCon(get: jest.Mock): AxiosInstance {
-  return { get } as unknown as AxiosInstance;
+function httpCon(get: jest.Mock): HttpService {
+  return { get } as unknown as HttpService;
 }
 
 describe('RepositorioActividadJsonServer', () => {
   it('pide cada colección filtrada por el transportista y la pasa a dominio', async () => {
     const get = jest.fn((ruta: string) =>
-      Promise.resolve({ data: DB[ruta.slice(1) as keyof typeof DB] }),
+      of({ data: DB[ruta.slice(1) as keyof typeof DB] }),
     );
     const repositorio = new RepositorioActividadJsonServer(httpCon(get));
 
@@ -65,7 +66,7 @@ describe('RepositorioActividadJsonServer', () => {
   it('si json-server no responde, lanza ActividadNoDisponibleError', async () => {
     const caida = new Error('connect ECONNREFUSED');
     const repositorio = new RepositorioActividadJsonServer(
-      httpCon(jest.fn().mockRejectedValue(caida)),
+      httpCon(jest.fn(() => throwError(() => caida))),
     );
 
     const promesa = repositorio.obtenerDe('t1');
@@ -76,7 +77,7 @@ describe('RepositorioActividadJsonServer', () => {
 
   it('si la respuesta no es una lista, lanza ActividadNoDisponibleError', async () => {
     const repositorio = new RepositorioActividadJsonServer(
-      httpCon(jest.fn().mockResolvedValue({ data: { error: 'x' } })),
+      httpCon(jest.fn(() => of({ data: { error: 'x' } }))),
     );
 
     await expect(repositorio.obtenerDe('t1')).rejects.toThrow(
