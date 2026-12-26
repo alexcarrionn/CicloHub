@@ -58,7 +58,8 @@ comprobar "una ruta desconocida devuelve 404" 404
 peticion GET /api/v1/sesiones
 comprobar "una ruta protegida sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
-# Alquiler (E3-17): la pasarela debe exigir JWT antes de reenviar a prestamos.
+# Alquiler (E3-17): la imagen CI de la pasarela no arranca prestamos; el humo
+# comprueba aquí el rechazo sin token. El flujo feliz se cubre en Supertest.
 peticion POST /api/v1/alquileres '{}'
 comprobar "iniciar un alquiler sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 

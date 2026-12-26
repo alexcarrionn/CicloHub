@@ -1,6 +1,8 @@
-# Alquiler de bicicleta (E3-17). Requiere un usuario activado y una bici
-# proyectada en prestamos. El proxy de la pasarela para este endpoint se añade
-# en E3-17 fase 7; hasta entonces se puede probar con http://localhost:3003.
+# Alquiler de bicicleta (E3-17), desde la pasarela. Requiere el usuario
+# activado, una bici disponible y las proyecciones de prestamos actualizadas.
+# Usa request/autenticacion.rest para obtener el token. El estado de la bici y
+# el anclaje cambian de forma eventual cuando estaciones-bici consume el evento.
+# Para la prueba completa, levanta el entorno con `docker compose up --build`.
 @baseUrl = http://localhost:3000/api/v1
 @tokenUsuario = pega-aqui-el-token-del-usuario
 @bicicletaId = pega-aqui-el-id-de-una-bicicleta-disponible
@@ -40,14 +42,14 @@ Authorization: Bearer {{tokenUsuario}}
 
 { "bicicletaId": "0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c" }
 
-### Sin límite diario restante: 409 LIMITE_USO_DIARIO
+### Límite diario agotado: 409 LIMITE_USO_DIARIO
 POST {{baseUrl}}/alquileres
 Content-Type: application/json
 Authorization: Bearer {{tokenUsuario}}
 
 { "bicicletaId": "{{bicicletaId}}" }
 
-### Sin límite semanal restante: 409 LIMITE_USO_SEMANAL
+### Límite semanal agotado: 409 LIMITE_USO_SEMANAL
 POST {{baseUrl}}/alquileres
 Content-Type: application/json
 Authorization: Bearer {{tokenUsuario}}
