@@ -101,6 +101,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     process.env.USUARIOS_URL = `http://localhost:${port}`;
     // La misma máquina con otra ruta, para distinguir a qué servicio se reenvía
     process.env.ESTACIONES_BICI_URL = `http://localhost:${port}/estaciones-bici`;
+    process.env.PRESTAMOS_URL = `http://localhost:${port}`;
 
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
@@ -115,6 +116,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
   afterEach(async () => {
     delete process.env.USUARIOS_URL;
     delete process.env.ESTACIONES_BICI_URL;
+    delete process.env.PRESTAMOS_URL;
     delete process.env.JWT_SECRET;
     await app.close();
     await new Promise((resolve) => {
@@ -180,6 +182,40 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
       });
     },
   );
+
+  it('reenvía POST /alquileres y restituye /api/v1 en Location', async () => {
+    responder = responderComoServicio('/alquileres');
+    const autorizacion = `Bearer ${firmar()}`;
+    const cuerpo = { bicicletaId: ID };
+
+    const alta = await request(app.getHttpServer())
+      .post('/api/v1/alquileres')
+      .set('Authorization', autorizacion)
+      .send(cuerpo)
+      .expect(HttpStatus.CREATED);
+    const rutaLocation = new URL(String(alta.headers.location)).pathname;
+    const consulta = await request(app.getHttpServer())
+      .get(rutaLocation)
+      .set('Authorization', autorizacion)
+      .expect(HttpStatus.OK);
+
+    expect(rutaLocation).toBe(`/api/v1/alquileres/${ID}`);
+    expect(consulta.body).toEqual({ id: ID });
+    expect(recibidas).toEqual([
+      {
+        metodo: 'POST',
+        url: '/alquileres',
+        autorizacion,
+        cuerpo: JSON.stringify(cuerpo),
+      },
+      {
+        metodo: 'GET',
+        url: `/alquileres/${ID}`,
+        autorizacion,
+        cuerpo: '',
+      },
+    ]);
+  });
 
   it('no duplica /api/v1 si el Location ya lo lleva', async () => {
     const yaVersionado = `/api/v1/estaciones/${ID}`;
@@ -314,6 +350,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     ['sin token a códigos de activación', '/api/v1/codigos-activacion', ''],
     ['sin token a estaciones', '/api/v1/estaciones', ''],
     ['sin token a bicicletas', '/api/v1/bicicletas', ''],
+    ['sin token a alquileres', '/api/v1/alquileres', ''],
     ['con un token caducado', '/api/v1/sesiones', `Bearer ${firmar(-1)}`],
     ['sin token en un recurso desconocido', '/api/v1/no-existe', ''],
   ])('responde 401 y no reenvía %s', async (_caso, ruta, autorizacion) => {

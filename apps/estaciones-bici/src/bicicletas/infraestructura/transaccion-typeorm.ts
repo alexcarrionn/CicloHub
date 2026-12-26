@@ -13,6 +13,8 @@ import { PasoPorEstacionEntity } from './paso-por-estacion.entity';
 import { RepositorioBicicletasTypeorm } from './repositorio-bicicletas-typeorm';
 import { RepositorioHistorialBicicletasTypeorm } from './repositorio-historial-bicicletas-typeorm';
 import { RepositorioOutboxTypeorm } from './repositorio-outbox-typeorm';
+import { EventoProcesadoEntity } from './evento-procesado.entity';
+import { RepositorioEventosProcesadosTypeorm } from './repositorio-eventos-procesados-typeorm';
 
 /** Transacción de PostgreSQL. TypeORM la confirma o la deshace al terminar. */
 @Injectable()
@@ -46,6 +48,9 @@ export class TransaccionTypeorm extends Transaccion {
         ),
         outbox: new RepositorioOutboxTypeorm(
           manager.getRepository(MensajeOutboxEntity),
+        ),
+        eventosProcesados: new RepositorioEventosProcesadosTypeorm(
+          manager.getRepository(EventoProcesadoEntity),
         ),
       }),
     );

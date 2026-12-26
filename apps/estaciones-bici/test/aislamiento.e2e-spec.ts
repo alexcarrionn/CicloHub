@@ -9,6 +9,7 @@ import {
   ContenidoToken,
   EMISOR_TOKEN,
 } from '@app/contratos';
+import { EventBusPort } from '@app/shared';
 import { LimitesGestor } from '../src/bicicletas/aplicacion/limites-gestor';
 import { Transaccion } from '../src/bicicletas/aplicacion/transaccion';
 import { RepositorioBicicletasEnMemoria } from '../src/bicicletas/infraestructura/repositorio-bicicletas-en-memoria';
@@ -21,6 +22,7 @@ import {
 import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
 import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
+import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
@@ -77,6 +79,8 @@ describe('Aislamiento por gestor (E3-29, pruebas backend)', () => {
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
     })
+      .overrideProvider(EventBusPort)
+      .useValue(new BusEventosEnMemoria())
       .overrideModule(PERSISTENCIA_ESTACIONES_BICI)
       .useModule(SinBaseDeDatosModule)
       .overrideProvider(RepositorioEstaciones)

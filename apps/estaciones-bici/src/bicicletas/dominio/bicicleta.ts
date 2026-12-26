@@ -6,6 +6,7 @@ import {
   UniqueEntityID,
 } from '@app/shared';
 import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
+import { BicicletaNoAlquilableError } from './errores/bicicleta-no-alquilable.error';
 import { BicicletaNoEnTransitoError } from './errores/bicicleta-no-en-transito.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { LimiteBicicletasError } from './errores/limite-bicicletas.error';
@@ -140,6 +141,15 @@ export class Bicicleta extends AggregateRoot<BiciProps> {
   /** Si se puede alquilar o recoger (E3-132). */
   estaDisponible(): boolean {
     return this.props.estado === EstadoBici.DISPONIBLE;
+  }
+
+  /** Una bicicleta DISPONIBLE pasa a ALQUILADA y registra el cambio. */
+  alquilar(ocurridoEn: Date): Either<BicicletaNoAlquilableError, void> {
+    if (!this.estaDisponible()) {
+      return left(BicicletaNoAlquilableError.create());
+    }
+    this.cambiarEstado(EstadoBici.ALQUILADA, ocurridoEn);
+    return right(undefined);
   }
 
   /** Si está en camino entre dos estaciones (E3-132). */

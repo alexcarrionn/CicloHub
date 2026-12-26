@@ -1,5 +1,6 @@
 import { UniqueEntityID } from '@app/shared';
 import { Bicicleta, BiciProps } from './bicicleta';
+import { BicicletaNoAlquilableError } from './errores/bicicleta-no-alquilable.error';
 import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
 import { BicicletaNoEnTransitoError } from './errores/bicicleta-no-en-transito.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
@@ -257,6 +258,43 @@ describe('Bicicleta', () => {
       expect((resultado.value as BicicletaNoEnTransitoError).errorMessage).toBe(
         'La bicicleta no está en tránsito',
       );
+      expect(bicicleta.estado).toBe(estado);
+      expect(bicicleta.pullDomainEvents()).toEqual([]);
+    });
+  });
+
+  describe('alquilar (E3-17)', () => {
+    it('pasa de DISPONIBLE a ALQUILADA y registra el cambio de estado', () => {
+      const bicicleta = Bicicleta.create(propsBici()).value as Bicicleta;
+
+      const resultado = bicicleta.alquilar(AHORA);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(bicicleta.estado).toBe(EstadoBici.ALQUILADA);
+      expect(bicicleta.pullDomainEvents()).toEqual([
+        new EstadoBicicletaCambiadoEvent(
+          bicicleta.id.value,
+          GESTOR_ID,
+          EstadoBici.DISPONIBLE,
+          EstadoBici.ALQUILADA,
+          AHORA,
+        ),
+      ]);
+    });
+
+    it.each([
+      EstadoBici.ALQUILADA,
+      EstadoBici.EN_TRANSITO,
+      EstadoBici.NO_DISPONIBLE,
+      EstadoBici.BAJA,
+    ])('no alquila una bicicleta en estado %s', (estado) => {
+      const bicicleta = Bicicleta.create(propsBici({ estado }))
+        .value as Bicicleta;
+
+      const resultado = bicicleta.alquilar(AHORA);
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(BicicletaNoAlquilableError);
       expect(bicicleta.estado).toBe(estado);
       expect(bicicleta.pullDomainEvents()).toEqual([]);
     });
