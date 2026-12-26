@@ -1,4 +1,5 @@
 import { MensajeOutboxEntity } from '@app/persistencia';
+import { SeguridadModule } from '@app/contratos';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ServicioAlquileres } from './aplicacion/servicio-alquileres';
@@ -14,6 +15,7 @@ import { ConsumidorEventosAlquileres } from './infraestructura/consumidor-evento
 import { LimitesUsoEntity } from './infraestructura/limites-uso.entity';
 import { RelojSistema } from './infraestructura/reloj-sistema';
 import { TransaccionAlquileresTypeorm } from './infraestructura/transaccion-alquileres-typeorm';
+import { AlquileresController } from './api/alquileres.controller';
 
 /** Contexto de alquileres y sus proyecciones PostgreSQL. */
 @Module({
@@ -25,7 +27,9 @@ import { TransaccionAlquileresTypeorm } from './infraestructura/transaccion-alqu
       EventoProcesadoEntity,
       MensajeOutboxEntity,
     ]),
+    SeguridadModule,
   ],
+  controllers: [AlquileresController],
   providers: [
     { provide: ServicioAlquileres, useClass: ServicioAlquileresImpl },
     {

@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { configurarOpenApi, puertoServicio, SERVICIOS } from '@app/contratos';
+import { configurarApp } from './configurar-app';
 import { PrestamosModule } from './prestamos.module';
 
 /**
@@ -10,6 +11,7 @@ import { PrestamosModule } from './prestamos.module';
 async function bootstrap() {
   const app = await NestFactory.create(PrestamosModule);
   app.enableShutdownHooks();
+  configurarApp(app);
   configurarOpenApi(app, SERVICIOS.PRESTAMOS);
   await app.listen(puertoServicio(SERVICIOS.PRESTAMOS));
 }

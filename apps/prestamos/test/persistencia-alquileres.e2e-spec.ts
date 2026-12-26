@@ -36,6 +36,7 @@ const USUARIO_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 const OTRO_USUARIO_ID = '7f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
 const AHORA = new Date('2026-12-22T11:05:00.000Z');
+const SECRETO_JWT_PRUEBAS = 'secreto-pruebas-alquileres-largo-32-bytes';
 const TABLAS = [
   'outbox',
   'eventos_procesados',
@@ -57,6 +58,7 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
   const manejadores = new Map<string, ManejadorEventoIntegracion>();
   const gruposPorEvento = new Map<string, string>();
   const baseAnterior = process.env.DATABASE_URL;
+  const secretoAnterior = process.env.JWT_SECRET;
 
   const busFalso: Pick<EventBusPort, 'publish' | 'subscribe'> = {
     publish: () => Promise.resolve(),
@@ -124,6 +126,7 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = urlBaseDePruebas('DATABASE_URL_PRESTAMOS');
+    process.env.JWT_SECRET = SECRETO_JWT_PRUEBAS;
     const modulo = await Test.createTestingModule({
       imports: [PrestamosModule],
     })
@@ -152,6 +155,11 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
       delete process.env.DATABASE_URL;
     } else {
       process.env.DATABASE_URL = baseAnterior;
+    }
+    if (secretoAnterior === undefined) {
+      delete process.env.JWT_SECRET;
+    } else {
+      process.env.JWT_SECRET = secretoAnterior;
     }
   });
 
