@@ -1,0 +1,61 @@
+# Alquiler de bicicleta (E3-17). Requiere un usuario activado y una bici
+# proyectada en prestamos. El proxy de la pasarela para este endpoint se añade
+# en E3-17 fase 7; hasta entonces se puede probar con http://localhost:3003.
+@baseUrl = http://localhost:3000/api/v1
+@tokenUsuario = pega-aqui-el-token-del-usuario
+@bicicletaId = pega-aqui-el-id-de-una-bicicleta-disponible
+
+### Alquiler correcto: 201 con inicio, fin null y Location
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "bicicletaId": "{{bicicletaId}}" }
+
+### La misma bici tras alquilar: 409 BICICLETA_NO_DISPONIBLE
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "bicicletaId": "{{bicicletaId}}" }
+
+### Sin bicicletaId: 400 VALIDACION
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{}
+
+### El gestorId nunca se acepta en el cuerpo: 400 CAMPO_NO_PERMITIDO
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "bicicletaId": "{{bicicletaId}}", "gestorId": "9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10" }
+
+### Bicicleta inexistente o de otro gestor: 404 BICICLETA_NO_ENCONTRADA
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "bicicletaId": "0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c" }
+
+### Sin límite diario restante: 409 LIMITE_USO_DIARIO
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "bicicletaId": "{{bicicletaId}}" }
+
+### Sin límite semanal restante: 409 LIMITE_USO_SEMANAL
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "bicicletaId": "{{bicicletaId}}" }
+
+### Sin token: 401 NO_AUTENTICADO
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+
+{ "bicicletaId": "{{bicicletaId}}" }
