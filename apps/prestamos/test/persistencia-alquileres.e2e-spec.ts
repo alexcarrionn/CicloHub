@@ -10,7 +10,7 @@ import {
   EVENTOS_INTEGRACION,
   SERVICIOS,
 } from '@app/contratos';
-import { MensajeOutboxEntity } from '@app/persistencia';
+import { MensajeOutboxEntity, PublicadorOutbox } from '@app/persistencia';
 import {
   comprobarBaseDePruebas,
   urlBaseDePruebas,
@@ -204,6 +204,44 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
     expect(mensajes[0].payload).toMatchObject({
       datos: { bicicletaId: BICICLETA_ID },
     });
+  });
+
+  it('el publicador Outbox publica BicicletaAlquilada y marca tras el ACK', async () => {
+    await guardarBicicleta();
+    const resultado = await servicio.alquilar({
+      bicicletaId: BICICLETA_ID,
+      gestorId: GESTOR_ID,
+      usuarioId: USUARIO_ID,
+    });
+    expect(resultado.isRight()).toBe(true);
+    const alquilerId = (resultado.value as { id: { value: string } }).id.value;
+    const publicar = jest.fn().mockResolvedValue(undefined);
+    const publicador = new PublicadorOutbox(
+      dataSource.getRepository(MensajeOutboxEntity),
+      { publish: publicar } as unknown as EventBusPort,
+    );
+
+    await publicador.publicarPendientes();
+
+    expect(publicar).toHaveBeenCalledTimes(1);
+    const mensaje = await dataSource
+      .getRepository(MensajeOutboxEntity)
+      .findOneByOrFail({ tipo: EVENTOS_INTEGRACION.BICICLETA_ALQUILADA });
+    expect(publicar).toHaveBeenCalledWith(
+      EVENTOS_INTEGRACION.BICICLETA_ALQUILADA,
+      mensaje.payload,
+      BICICLETA_ID,
+    );
+    expect(mensaje.payload).toMatchObject({
+      tipo: EVENTOS_INTEGRACION.BICICLETA_ALQUILADA,
+      datos: {
+        alquilerId,
+        bicicletaId: BICICLETA_ID,
+        usuarioId: USUARIO_ID,
+        gestorId: GESTOR_ID,
+      },
+    });
+    expect(mensaje.publicadoEn).toBeInstanceOf(Date);
   });
 
   it('filtra el uso por gestor y usuario, y rechaza el límite diario exacto', async () => {

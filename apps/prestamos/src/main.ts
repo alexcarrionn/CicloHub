@@ -3,12 +3,19 @@ import { NestFactory } from '@nestjs/core';
 import { configurarOpenApi, puertoServicio, SERVICIOS } from '@app/contratos';
 import { configurarApp } from './configurar-app';
 import { PrestamosModule } from './prestamos.module';
+import { OutboxRelayModule } from './outbox/outbox-relay.module';
 
 /**
  * El servicio escucha HTTP solo dentro de la red interna: desde fuera se entra
  * siempre por la pasarela. Los eventos entre servicios irán por Kafka.
  */
 async function bootstrap() {
+  if (process.env.OUTBOX_RELAY === 'true') {
+    const app = await NestFactory.createApplicationContext(OutboxRelayModule);
+    app.enableShutdownHooks();
+    return;
+  }
+
   const app = await NestFactory.create(PrestamosModule);
   app.enableShutdownHooks();
   configurarApp(app);

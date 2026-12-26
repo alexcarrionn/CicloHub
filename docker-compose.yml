@@ -104,6 +104,22 @@ services:
       postgres: { condition: service_healthy }
       kafka-topics: { condition: service_completed_successfully }
 
+  # Relay independiente del Outbox de prestamos (BicicletaAlquilada, E3-17).
+  # Espera a que prestamos aplique las migraciones antes de abrir la misma DB.
+  prestamos-outbox:
+    <<: *microservicio
+    build: { context: ., args: { APP: prestamos } }
+    command: ['node', 'dist/main']
+    environment:
+      <<: *entorno-microservicio
+      OUTBOX_RELAY: 'true'
+      DATABASE_URL: postgres://prestamos:${POSTGRES_PRESTAMOS_PASSWORD}@postgres:5432/prestamos
+    depends_on:
+      prestamos: { condition: service_healthy }
+      kafka-topics: { condition: service_completed_successfully }
+    healthcheck:
+      disable: true
+
   incidencias:
     <<: *microservicio
     build: { context: ., args: { APP: incidencias } }
