@@ -42,6 +42,12 @@ export interface DatosBicicletaDadaDeAlta {
   gestorId: string;
 }
 
+/** Datos del evento que se emite cuando se da de baja una bicicleta */
+export interface DatosBicicletaDadaDeBaja {
+  bicicletaId: string;
+  gestorId: string;
+}
+
 /** Estados de bicicleta que forman parte del contrato de integración. */
 export type EstadoBicicletaIntegracion =
   'DISPONIBLE' | 'ALQUILADA' | 'EN_TRANSITO' | 'NO_DISPONIBLE' | 'BAJA';
