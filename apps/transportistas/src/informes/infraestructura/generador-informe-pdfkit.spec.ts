@@ -64,7 +64,7 @@ describe('GeneradorInformePdfKit', () => {
       expect.arrayContaining([
         'Informe del transportista',
         'Transportista: Lucía Pérez',
-        'Generado el: 21 de diciembre de 2026 a las 11:00',
+        'Generado el: 21 de diciembre de 2026, 11:00',
         'estacion-norte',
         'estacion-sur',
         'bici-9',

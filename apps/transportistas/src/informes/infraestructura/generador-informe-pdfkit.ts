@@ -109,8 +109,13 @@ export class GeneradorInformePdfKit extends GeneradorInformePdf {
     textos: TextosInforme,
     idioma: Idioma,
   ): void {
+    // Fecha y hora por separado: el texto que las une («a las», «at», «,»)
+    // cambia entre versiones de Node (ICU) y el informe saldría distinto.
     const fecha = new Intl.DateTimeFormat(LOCALE[idioma], {
       dateStyle: 'long',
+      timeZone: ZONA_HORARIA_INFORME,
+    }).format(informe.generadoEn);
+    const hora = new Intl.DateTimeFormat(LOCALE[idioma], {
       timeStyle: 'short',
       timeZone: ZONA_HORARIA_INFORME,
     }).format(informe.generadoEn);
@@ -120,7 +125,7 @@ export class GeneradorInformePdfKit extends GeneradorInformePdf {
     doc
       .fontSize(TAMANO_TEXTO)
       .text(`${textos.transportista}: ${informe.transportista.nombre}`)
-      .text(`${textos.generadoEl}: ${fecha}`);
+      .text(`${textos.generadoEl}: ${fecha}, ${hora}`);
   }
 
   private escribirResumen(

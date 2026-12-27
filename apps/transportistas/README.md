@@ -33,7 +33,7 @@ npm run api                            # json-server, en 127.0.0.1:3006
 npm run build && npm run start:prod    # la aplicación, en 127.0.0.1:3005
 ```
 
-La primera vez, `npm run api` crea `db.json` a partir de `db.example.json`. Ni `db.json` ni `.development.env` se suben al repositorio.
+La primera vez, `npm run api` crea `db.json` a partir de `db.example.json`, con las colecciones `transportistas`, `inscripciones`, `bicisEnTransito` y `traslados` vacías. Si ya tenías un `db.json` de antes, añádele las tres últimas (como listas vacías `[]`): sin ellas json-server responde 404 y `/informe` devuelve 503. Ni `db.json` ni `.development.env` se suben al repositorio.
 
 Se puede cambiar el puerto con `PORT`, la interfaz de escucha con `HOST` y la dirección de json-server con `JSON_SERVER_URL`. En el mismo PC, abre <http://127.0.0.1:3005/>.
 
