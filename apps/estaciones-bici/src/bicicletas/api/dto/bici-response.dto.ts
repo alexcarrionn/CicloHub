@@ -19,4 +19,12 @@ export class BicicletaResponseDto {
   /** La pone el sistema al dar de alta la bicicleta. */
   @ApiProperty({ example: '2026-12-17T10:00:00.000Z' })
   fechaAlta!: Date;
+
+  /** Cuándo la dio de baja el gestor, o `null` si no está de baja. */
+  @ApiProperty({ type: Date, nullable: true, example: null })
+  fechaBaja!: Date | null;
+
+  /** Por qué se dio de baja, o `null` si no está de baja. */
+  @ApiProperty({ type: String, nullable: true, example: null })
+  motivoBaja!: string | null;
 }

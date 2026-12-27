@@ -5,7 +5,15 @@ import { BicicletaResponseDto } from './dto/bici-response.dto';
 export class BiciMapper {
   static aDto(bicicleta: Bicicleta): BicicletaResponseDto {
     // Cogemos las propiedades de la bicicleta y las utilizamos para crear el dto
-    const { id, codigoBicicleta, modelo, estado, fechaAlta } = bicicleta;
+    const {
+      id,
+      codigoBicicleta,
+      modelo,
+      estado,
+      fechaAlta,
+      fechaBaja,
+      motivoBaja,
+    } = bicicleta;
 
     return {
       id: id.value,
@@ -13,6 +21,8 @@ export class BiciMapper {
       modelo,
       estado,
       fechaAlta,
+      fechaBaja,
+      motivoBaja,
     };
   }
 }
