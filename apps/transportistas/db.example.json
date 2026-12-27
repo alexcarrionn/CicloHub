@@ -1,3 +1,6 @@
 {
-  "transportistas": []
+  "transportistas": [],
+  "inscripciones": [],
+  "bicisEnTransito": [],
+  "traslados": []
 }

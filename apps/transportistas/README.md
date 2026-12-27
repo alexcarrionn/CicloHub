@@ -33,7 +33,7 @@ npm run api                            # json-server, en 127.0.0.1:3006
 npm run build && npm run start:prod    # la aplicación, en 127.0.0.1:3005
 ```
 
-La primera vez, `npm run api` crea `db.json` a partir de `db.example.json`. Ni `db.json` ni `.development.env` se suben al repositorio.
+La primera vez, `npm run api` crea `db.json` a partir de `db.example.json`, con las colecciones `transportistas`, `inscripciones`, `bicisEnTransito` y `traslados` vacías. Si ya tenías un `db.json` de antes, añádele las tres últimas (como listas vacías `[]`): sin ellas json-server responde 404 y `/informe` devuelve 503. Ni `db.json` ni `.development.env` se suben al repositorio.
 
 Se puede cambiar el puerto con `PORT`, la interfaz de escucha con `HOST` y la dirección de json-server con `JSON_SERVER_URL`. En el mismo PC, abre <http://127.0.0.1:3005/>.
 
@@ -47,10 +47,17 @@ Para desarrollo, `npm run start:dev` compila los estilos y arranca Nest en modo 
 | `GET /registro` y `POST /registro` | Formulario y creación de la cuenta |
 | `GET /login` y `POST /login`       | Formulario e inicio de sesión      |
 | `POST /logout`                     | Cierra la sesión                   |
+| `GET /informe` y `GET /informe/descarga` | Informe en PDF: lo abre en el navegador o lo descarga (privada) |
 
 Cada IP puede hacer 10 intentos de login por minuto y 10 de registro por hora, contando también los correctos. Al pasarse, la app responde 429. Los contadores están en memoria: al reiniciar la app empiezan de cero.
 
 Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador. Sin sesión, llevan a `/login`. El usuario de la sesión llega a todas las vistas como `usuario`.
+
+## Informe en PDF (E3-92)
+
+- `GET /informe` abre en el navegador el informe del transportista que ha iniciado sesión y `GET /informe/descarga` lo descarga. Usan el `SesionGuard`: sin sesión, llevan a `/login`.
+- El PDF se genera en el servidor con PDFKit y lleva las estaciones en las que está inscrito, las bicis que tiene en tránsito, el número de traslados y dos gráficas hechas con chartjs-node-canvas. Sale en el mismo idioma que el resto de la app (`?lang=`, la cookie o el navegador).
+- Los datos se leen de json-server (colecciones `inscripciones`, `bicisEnTransito` y `traslados`, filtradas por `transportistaId`) con el `HttpService` de Nest y la misma `JSON_SERVER_URL`. Si json-server no responde, la ruta devuelve 503 y no un PDF a medias.
 
 ## Estructura
 
