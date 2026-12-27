@@ -109,6 +109,7 @@ Tema 6 de AD: modelo de escritura en PostgreSQL, evento, **proyector**, modelo d
 ## Lo que pide la memoria de AD
 
 - Cada base de datos tiene en `docs/ad/` o en `db/<servicio>/`: **datos de ejemplo** que se cargan con Docker y un fichero de **consultas de ejemplo** comentadas (y su optimización con índices o `EXPLAIN`).
+  - **Implementado (E3-195):** `db/<servicio>/` tiene los datos y las consultas, se cargan con `docker compose --profile ejemplo up` y la explicación está en `docs/ad/indices.md`. Si una migración cambia una tabla, actualiza sus datos de ejemplo: lo comprueban las pruebas `datos-ejemplo.e2e-spec.ts`.
 - Justificación con criterios del tema 6: modelo de datos, escalabilidad, consistencia y CAP (MongoDB CP, Redis asíncrono), ACID frente a BASE, carga de trabajo y costes.
 - Consistencia, replicación y particionamiento de cada base de datos (tema 7), y de Kafka: particiones, clave, factor de replicación, `acks` y garantías de entrega (tema 8).
 
