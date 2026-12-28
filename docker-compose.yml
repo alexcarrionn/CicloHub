@@ -50,6 +50,10 @@ services:
       # Vacías por defecto: entonces no se crea el admin y el servicio arranca.
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_CONTRASENA: ${ADMIN_CONTRASENA:-}
+      # Igual: sin ellas no se crea la cuenta de la app de transportistas (E3-89).
+      TRANSPORTISTA_EMAIL: ${TRANSPORTISTA_EMAIL:-}
+      TRANSPORTISTA_CONTRASENA: ${TRANSPORTISTA_CONTRASENA:-}
+      TRANSPORTISTA_GESTOR_ID: ${TRANSPORTISTA_GESTOR_ID:-}
     depends_on:
       postgres: { condition: service_healthy }
       kafka-topics: { condition: service_completed_successfully }

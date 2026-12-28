@@ -52,6 +52,19 @@ describe('AutenticacionGuard', () => {
     });
   });
 
+  it('acepta un token de TRANSPORTISTA con su gestor', async () => {
+    const peticion = peticionCon(
+      await firmar({ sub: 't-1', rol: 'TRANSPORTISTA', gestorId: GESTOR_ID }),
+    );
+
+    await expect(guard.canActivate(contexto(peticion))).resolves.toBe(true);
+    expect(peticion.usuario).toEqual({
+      usuarioId: 't-1',
+      rol: 'TRANSPORTISTA',
+      gestorId: GESTOR_ID,
+    });
+  });
+
   it('un ADMIN no lleva gestor', async () => {
     const peticion = peticionCon(await firmar({ sub: 'a-1', rol: 'ADMIN' }));
 
@@ -115,6 +128,11 @@ describe('AutenticacionGuard', () => {
     [
       'de GESTOR sin gestorId',
       async () => peticionCon(await firmar({ sub: 'u-1', rol: 'GESTOR' })),
+    ],
+    [
+      'de TRANSPORTISTA sin gestorId',
+      async () =>
+        peticionCon(await firmar({ sub: 't-1', rol: 'TRANSPORTISTA' })),
     ],
   ])('responde 401 %s', async (_caso, crearPeticion) => {
     const peticion = await crearPeticion();

@@ -18,7 +18,7 @@ Fuentes: enunciado del frontend de transportistas de DFS, sesión 9 (NestJS con 
 - Un transportista se registra e inicia sesión.
 - Ve las estaciones y las bicis que hay que trasladar, recoge una bici (pasa a `EN_TRANSITO` en CicloHub) y la deja en otra estación (vuelve a `DISPONIBLE`).
 - Consulta sus traslados con **gráficas** (Chart.js) y descarga **informes PDF**.
-- Pendiente de decidir: a qué gestor (tenant) pertenece cada transportista. Pregunta antes de suponerlo.
+- En la Versión 1 la app trabaja para **un solo gestor**: entra en la API con una cuenta técnica de rol `TRANSPORTISTA` y usa las estaciones y bicis del gestor de esa cuenta. Las peticiones van por `ClienteCiclohub` (E3-89).
 
 ## Arquitectura MVC con NestJS (sesión 9)
 

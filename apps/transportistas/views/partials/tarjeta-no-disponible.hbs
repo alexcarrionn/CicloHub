@@ -1,0 +1,12 @@
+{{!-- Inscripción en una estación que ya no está en CicloHub: solo se puede quitar. Parámetros: id y textos. --}}
+<li class="card bg-base-100 shadow-md" data-estacion="{{id}}" data-nombre="{{textos.estacionNoDisponible}}" data-no-disponible data-cy="estacion-no-disponible">
+  <div class="card-body">
+    <h3 class="text-lg font-semibold">{{textos.estacionNoDisponible}}</h3>
+    <p class="text-sm text-base-content/80">{{textos.ayudaNoDisponible}}</p>
+    <div class="card-actions mt-2">
+      <button class="btn btn-outline min-h-11 w-full sm:w-auto" type="button" data-accion="desinscribir" data-cy="desinscribir">
+        {{textos.desinscribirme}}<span class="sr-only">{{textos.estacionNoDisponible}}</span>
+      </button>
+    </div>
+  </div>
+</li>

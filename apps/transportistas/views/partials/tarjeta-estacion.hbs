@@ -1,0 +1,16 @@
+{{!-- Estación con su botón. Parámetros: la estación como contexto, inscrita y textos. public/js/estaciones.js la cambia de lista. --}}
+<li class="card bg-base-100 shadow-md" data-estacion="{{id}}" data-nombre="{{nombre}}" data-cy="estacion">
+  <div class="card-body">
+    <h3 class="text-lg font-semibold">{{nombre}}</h3>
+    <p class="text-sm text-base-content/80">{{textos.codigoPostal}}: {{codigoPostal}}</p>
+    <p class="text-sm text-base-content/80">{{textos.anclajes}}: {{capacidad}}</p>
+    <div class="card-actions mt-2">
+      <button class="btn btn-secondary min-h-11 w-full sm:w-auto" type="button" data-accion="inscribir" data-cy="inscribir" {{#if inscrita}}hidden{{/if}}>
+        {{textos.inscribirme}}<span class="sr-only">{{nombre}}</span>
+      </button>
+      <button class="btn btn-outline min-h-11 w-full sm:w-auto" type="button" data-accion="desinscribir" data-cy="desinscribir" {{#unless inscrita}}hidden{{/unless}}>
+        {{textos.desinscribirme}}<span class="sr-only">{{nombre}}</span>
+      </button>
+    </div>
+  </div>
+</li>

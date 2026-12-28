@@ -1,3 +1,5 @@
+const JSON_SERVER = 'http://127.0.0.1:3006';
+
 interface CredencialesAcceso {
   email: string;
   contrasena: string;
@@ -10,6 +12,8 @@ declare global {
     interface Chainable {
       /** Inicia sesión sin pasar por el formulario. La cuenta debe existir. */
       iniciarSesion(credenciales: CredencialesAcceso): Chainable<void>;
+      /** Borra de json-server la cuenta de una prueba y sus inscripciones. */
+      borrarCuenta(email: string): Chainable<void>;
     }
   }
 }
@@ -18,6 +22,25 @@ declare global {
 // falla si las credenciales no son correctas. El formulario ya tiene sus pruebas.
 Cypress.Commands.add('iniciarSesion', ({ email, contrasena }) => {
   cy.request('POST', '/login', { email, contrasena });
+});
+
+// Deja los datos como si la cuenta no existiera, sin tocar los de otras.
+Cypress.Commands.add('borrarCuenta', (email) => {
+  const borrar = (coleccion: string, filtro: Record<string, string>) =>
+    cy
+      .request<{ id: string }[]>({
+        url: `${JSON_SERVER}/${coleccion}`,
+        qs: filtro,
+      })
+      .then(({ body }) => {
+        body.forEach(({ id }) => {
+          if (coleccion === 'transportistas') {
+            borrar('inscripciones', { transportistaId: id });
+          }
+          cy.request('DELETE', `${JSON_SERVER}/${coleccion}/${id}`);
+        });
+      });
+  borrar('transportistas', { email });
 });
 
 // Convierte el fichero en un módulo, que es lo que pide `declare global`.
