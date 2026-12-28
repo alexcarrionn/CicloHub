@@ -104,8 +104,11 @@ services:
     environment:
       <<: *entorno-microservicio
       DATABASE_URL: postgres://prestamos:${POSTGRES_PRESTAMOS_PASSWORD}@postgres:5432/prestamos
+      # Para ocupar un anclaje al devolver una bici (E3-72)
+      ESTACIONES_BICI_URL: http://estaciones-bici:3000
     depends_on:
       postgres: { condition: service_healthy }
+      estaciones-bici: { condition: service_healthy }
       kafka-topics: { condition: service_completed_successfully }
 
   # Relay independiente del Outbox de prestamos (BicicletaAlquilada, E3-17).
