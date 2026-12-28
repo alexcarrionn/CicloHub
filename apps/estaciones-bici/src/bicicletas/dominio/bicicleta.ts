@@ -7,6 +7,7 @@ import {
 } from '@app/shared';
 import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
 import { BicicletaNoAlquilableError } from './errores/bicicleta-no-alquilable.error';
+import { BicicletaNoAlquiladaError } from './errores/bicicleta-no-alquilada.error';
 import { BicicletaNoEnTransitoError } from './errores/bicicleta-no-en-transito.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { LimiteBicicletasError } from './errores/limite-bicicletas.error';
@@ -14,9 +15,15 @@ import { ModeloNoValidoError } from './errores/modelo-no-valido.error';
 import { EstadoBici } from './estado-bici';
 import { BicicletaDadaDeAltaEvent } from './eventos/bicicleta-dada-de-alta.event';
 import { EstadoBicicletaCambiadoEvent } from './eventos/estado-bicicleta-cambiado.event';
+import { MotivoBajaNoValidoError } from './errores/motivo-baja-no-valido.error';
+import { BicicletaEnUsoError } from './errores/bicicleta-en-uso.error';
+import { BicicletaDadaDeBajaError } from './errores/bicicleta-dada-de-baja.error';
+import { BicicletaDadaDeBajaEvent } from './eventos/bicicleta-dada-de-baja.event';
+import { BicicletaYaDisponibleError } from './errores/bicicleta-ya-disponible.error';
 
 const PREFIJO_CODIGO = 'BICI-';
 const LONGITUD_CODIGO = 12;
+const LONGITUD_MAXIMA_MOTIVO_BAJA = 500;
 
 export interface BiciProps {
   /** Codigo unico de la bicicleta */
@@ -176,6 +183,112 @@ export class Bicicleta extends AggregateRoot<BiciProps> {
     }
     this.cambiarEstado(EstadoBici.DISPONIBLE, ahora);
     return right(undefined);
+  }
+
+  /** Si esta retirada por averia, a la espera de reparacion o baja */
+  estaNoDisponible(): boolean {
+    return this.props.estado === EstadoBici.NO_DISPONIBLE;
+  }
+
+  /** Metodo privado que devuelve un error si la bicicleta esta alquilada o en transito, si esta en baja y correcto en el resto */
+  private comprobarModificable(): Either<
+    BicicletaEnUsoError | BicicletaDadaDeBajaError,
+    void
+  > {
+    if (
+      this.props.estado === EstadoBici.ALQUILADA ||
+      this.props.estado === EstadoBici.EN_TRANSITO
+    ) {
+      return left(BicicletaEnUsoError.create());
+    }
+    if (this.props.estado === EstadoBici.BAJA) {
+      return left(BicicletaDadaDeBajaError.create());
+    }
+
+    return right(undefined);
+  }
+
+  /** El gestor la vuelve a poner DISPONIBLE cuando está reparada (E3-111). */
+  marcarReparada(
+    ahora: Date,
+  ): Either<
+    BicicletaEnUsoError | BicicletaDadaDeBajaError | BicicletaYaDisponibleError,
+    void
+  > {
+    const comprobacion = this.comprobarModificable();
+    if (comprobacion.isLeft()) {
+      return left(comprobacion.value);
+    }
+    if (this.estaDisponible()) {
+      return left(BicicletaYaDisponibleError.create());
+    }
+    this.cambiarEstado(EstadoBici.DISPONIBLE, ahora);
+    return right(undefined);
+  }
+
+  /** La retira el gestor. No se puede si alguien la está usando. */
+  darDeBaja(
+    motivo: string,
+    ahora: Date,
+  ): Either<
+    MotivoBajaNoValidoError | BicicletaEnUsoError | BicicletaDadaDeBajaError,
+    void
+  > {
+    // Ponemos el motivo limpio para que se pueda comprobar de forma correcta
+    const motivoLimpio = motivo.trim();
+    if (
+      motivoLimpio === '' ||
+      // Comprobamos que sea de la longitud maxima
+      motivoLimpio.length > LONGITUD_MAXIMA_MOTIVO_BAJA
+    ) {
+      return left(MotivoBajaNoValidoError.create());
+    }
+    // Comprobamos que se pueda modificar
+    const comprobacion = this.comprobarModificable();
+    if (comprobacion.isLeft()) {
+      return left(comprobacion.value);
+    }
+    // Damos de baja a la bicicleta
+    this.props.fechaBaja = ahora;
+    this.props.motivoBaja = motivoLimpio;
+    this.cambiarEstado(EstadoBici.BAJA, ahora);
+    this.addDomainEvent(
+      new BicicletaDadaDeBajaEvent(this.id.value, this.props.gestorId, ahora),
+    );
+    return right(undefined);
+  }
+
+  /** Si la tiene un usuario en un alquiler en curso (E3-72). */
+  estaAlquilada(): boolean {
+    return this.props.estado === EstadoBici.ALQUILADA;
+  }
+
+  /**
+   * El usuario la devuelve en una estación (E3-72). Vuelve a DISPONIBLE, o a
+   * NO_DISPONIBLE si ha reportado una avería: así no se puede volver a alquilar.
+   */
+  devolver(
+    ahora: Date,
+    averiada: boolean,
+  ): Either<BicicletaNoAlquiladaError, void> {
+    if (!this.estaAlquilada()) {
+      return left(BicicletaNoAlquiladaError.create());
+    }
+    this.cambiarEstado(
+      averiada ? EstadoBici.NO_DISPONIBLE : EstadoBici.DISPONIBLE,
+      ahora,
+    );
+    return right(undefined);
+  }
+
+  /**
+   * Deshace una devolución que prestamos no pudo cerrar (`LiberarAnclaje`): la
+   * bici vuelve a ALQUILADA, porque el alquiler sigue abierto.
+   */
+  deshacerDevolucion(ahora: Date): void {
+    if (this.props.estado !== EstadoBici.ALQUILADA) {
+      this.cambiarEstado(EstadoBici.ALQUILADA, ahora);
+    }
   }
 
   private cambiarEstado(estado: EstadoBici, ahora: Date): void {

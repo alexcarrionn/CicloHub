@@ -1,4 +1,4 @@
-# Alta de bicicleta (E3-21), a través de la pasarela. Hay que tener en marcha
+# Alta (E3-21), baja y cambio de estado (E3-111) de bicicletas, a través de la pasarela. Hay que tener en marcha
 # gateway y estaciones-bici, con el mismo JWT_SECRET en .development.env.
 #
 # Los tokens se generan a mano con el comando de estaciones.rest, uno con el rol
@@ -75,3 +75,115 @@ POST {{baseUrl}}/bicicletas
 Content-Type: application/json
 
 { "estacionId": "{{estacionId}}", "modelo": "Urbana 3" }
+
+# Baja y cambio de estado (E3-111). Copia el id de la bici del alta correcta.
+@bicicletaId = pega-aqui-el-id-de-la-bicicleta
+
+### Marcar como reparada una bici que ya está DISPONIBLE: 409 BICICLETA_YA_DISPONIBLE
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/estado
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "DISPONIBLE" }
+
+# La bici se queda NO_DISPONIBLE cuando el usuario la devuelve averiada: ver al
+# final la ruta interna de devolución (E3-72), con "averiada": true.
+
+### Bici reparada: 200 con la bici DISPONIBLE
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/estado
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "DISPONIBLE" }
+
+### Un estado que no es DISPONIBLE: 400 VALIDACION
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/estado
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estado": "BAJA" }
+
+### Baja sin motivo: 400 VALIDACION
+DELETE {{baseUrl}}/bicicletas/{{bicicletaId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{}
+
+### Motivo con solo espacios: 400 MOTIVO_NO_VALIDO
+DELETE {{baseUrl}}/bicicletas/{{bicicletaId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "motivo": "   " }
+
+### Baja con rol USUARIO: 403 ROL_NO_PERMITIDO
+DELETE {{baseUrl}}/bicicletas/{{bicicletaId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "motivo": "Cuadro partido" }
+
+### Baja correcta: 200 con la bici en BAJA, su fecha y su motivo
+DELETE {{baseUrl}}/bicicletas/{{bicicletaId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "motivo": "Cuadro partido" }
+
+### El anclaje ha quedado libre: 200, con bicicletaId a null
+GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
+Authorization: Bearer {{tokenGestor}}
+
+### Darla de baja otra vez: 409 BICICLETA_DADA_DE_BAJA
+DELETE {{baseUrl}}/bicicletas/{{bicicletaId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "motivo": "Cuadro partido" }
+
+# Con una bici alquilada o en tránsito (ver traslados.rest), la baja y el cambio de
+# estado responden 409 BICICLETA_EN_USO: «La bicicleta está en uso».
+
+### Bici que no existe, o que es de otro gestor: 404 BICICLETA_NO_ENCONTRADA
+DELETE {{baseUrl}}/bicicletas/0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "motivo": "Cuadro partido" }
+
+### Baja sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
+DELETE {{baseUrl}}/bicicletas/{{bicicletaId}}
+Content-Type: application/json
+
+{ "motivo": "Cuadro partido" }
+
+### Cambio de estado sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/estado
+Content-Type: application/json
+
+{ "estado": "DISPONIBLE" }
+
+# --- Ruta interna de devolución (E3-72) ---
+# La llama prestamos al devolver una bici; la pasarela no la publica, así que se
+# prueba directamente contra estaciones-bici (puerto 3002) con el token de un
+# USUARIO del gestor y una bici ALQUILADA.
+@estacionesBiciUrl = http://localhost:3002
+@tokenUsuarioDevolucion = pega-aqui-el-token-del-usuario
+@biciAlquiladaId = pega-aqui-el-id-de-una-bici-alquilada
+@estacionDevolucionId = pega-aqui-el-id-de-una-estacion-con-anclajes-libres
+
+### Ocupar un anclaje: 200 con la bici DISPONIBLE (o 409 ESTACION_LLENA).
+# intentoId es nuevo en cada intento; repetirlo tras su LiberarAnclaje da 409
+# DEVOLUCION_ANULADA.
+POST {{estacionesBiciUrl}}/interno/devoluciones
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuarioDevolucion}}
+
+{
+  "intentoId": "{{$guid}}",
+  "alquilerId": "738d85c8-e1bc-4b6c-9d97-a1599858d04a",
+  "bicicletaId": "{{biciAlquiladaId}}",
+  "estacionId": "{{estacionDevolucionId}}",
+  "averiada": false
+}

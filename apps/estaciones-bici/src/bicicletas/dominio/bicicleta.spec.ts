@@ -1,13 +1,19 @@
 import { UniqueEntityID } from '@app/shared';
 import { Bicicleta, BiciProps } from './bicicleta';
+import { BicicletaDadaDeBajaError } from './errores/bicicleta-dada-de-baja.error';
+import { BicicletaEnUsoError } from './errores/bicicleta-en-uso.error';
 import { BicicletaNoAlquilableError } from './errores/bicicleta-no-alquilable.error';
+import { BicicletaNoAlquiladaError } from './errores/bicicleta-no-alquilada.error';
 import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
 import { BicicletaNoEnTransitoError } from './errores/bicicleta-no-en-transito.error';
+import { BicicletaYaDisponibleError } from './errores/bicicleta-ya-disponible.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { LimiteBicicletasError } from './errores/limite-bicicletas.error';
 import { ModeloNoValidoError } from './errores/modelo-no-valido.error';
+import { MotivoBajaNoValidoError } from './errores/motivo-baja-no-valido.error';
 import { EstadoBici } from './estado-bici';
 import { BicicletaDadaDeAltaEvent } from './eventos/bicicleta-dada-de-alta.event';
+import { BicicletaDadaDeBajaEvent } from './eventos/bicicleta-dada-de-baja.event';
 import { EstadoBicicletaCambiadoEvent } from './eventos/estado-bicicleta-cambiado.event';
 
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
@@ -297,6 +303,171 @@ describe('Bicicleta', () => {
       expect(resultado.value).toBeInstanceOf(BicicletaNoAlquilableError);
       expect(bicicleta.estado).toBe(estado);
       expect(bicicleta.pullDomainEvents()).toEqual([]);
+    });
+  });
+
+  describe('devolver (E3-72)', () => {
+    it.each([
+      [false, EstadoBici.DISPONIBLE],
+      [true, EstadoBici.NO_DISPONIBLE],
+    ])(
+      'con averiada=%s pasa de ALQUILADA a %s y registra el cambio',
+      (averiada, estadoNuevo) => {
+        const bicicleta = Bicicleta.create(
+          propsBici({ estado: EstadoBici.ALQUILADA }),
+        ).value as Bicicleta;
+
+        const resultado = bicicleta.devolver(AHORA, averiada);
+
+        expect(resultado.isRight()).toBe(true);
+        expect(bicicleta.estado).toBe(estadoNuevo);
+        expect(bicicleta.pullDomainEvents()).toEqual([
+          new EstadoBicicletaCambiadoEvent(
+            bicicleta.id.value,
+            GESTOR_ID,
+            EstadoBici.ALQUILADA,
+            estadoNuevo,
+            AHORA,
+          ),
+        ]);
+      },
+    );
+
+    it.each([
+      EstadoBici.DISPONIBLE,
+      EstadoBici.EN_TRANSITO,
+      EstadoBici.NO_DISPONIBLE,
+      EstadoBici.BAJA,
+    ])('no devuelve una bicicleta en estado %s', (estado) => {
+      const bicicleta = Bicicleta.create(propsBici({ estado }))
+        .value as Bicicleta;
+
+      const resultado = bicicleta.devolver(AHORA, false);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaNoAlquiladaError);
+      expect(bicicleta.estado).toBe(estado);
+      expect(bicicleta.pullDomainEvents()).toEqual([]);
+    });
+
+    it('deshacerDevolucion vuelve a ALQUILADA una bici devuelta', () => {
+      const bicicleta = Bicicleta.create(
+        propsBici({ estado: EstadoBici.NO_DISPONIBLE }),
+      ).value as Bicicleta;
+
+      bicicleta.deshacerDevolucion(AHORA);
+
+      expect(bicicleta.estado).toBe(EstadoBici.ALQUILADA);
+      expect(bicicleta.pullDomainEvents()).toHaveLength(1);
+    });
+
+    it('deshacerDevolucion no hace nada si ya está ALQUILADA', () => {
+      const bicicleta = Bicicleta.create(
+        propsBici({ estado: EstadoBici.ALQUILADA }),
+      ).value as Bicicleta;
+
+      bicicleta.deshacerDevolucion(AHORA);
+
+      expect(bicicleta.estado).toBe(EstadoBici.ALQUILADA);
+      expect(bicicleta.pullDomainEvents()).toEqual([]);
+    });
+  });
+
+  describe('baja y reparación (E3-111)', () => {
+    const MAS_TARDE = new Date('2026-12-28T09:30:00Z');
+    const MOTIVO = 'Cuadro partido';
+    /** Máximo de caracteres del motivo de la baja. */
+    const MAX_MOTIVO = 500;
+
+    function biciEn(estado: EstadoBici): Bicicleta {
+      return Bicicleta.create(propsBici({ estado })).value as Bicicleta;
+    }
+
+    // Tabla de decisión: el estado de partida decide el resultado de cada
+    // operación. `null` es que se puede hacer.
+    it.each([
+      [EstadoBici.DISPONIBLE, null],
+      [EstadoBici.NO_DISPONIBLE, null],
+      [EstadoBici.ALQUILADA, BicicletaEnUsoError],
+      [EstadoBici.EN_TRANSITO, BicicletaEnUsoError],
+      [EstadoBici.BAJA, BicicletaDadaDeBajaError],
+    ])('darDeBaja con una bici %s', (estado, error) => {
+      const bicicleta = biciEn(estado);
+
+      const resultado = bicicleta.darDeBaja(MOTIVO, MAS_TARDE);
+
+      if (error === null) {
+        expect(resultado.isRight()).toBe(true);
+        expect(bicicleta.estado).toBe(EstadoBici.BAJA);
+        expect(bicicleta.fechaBaja).toEqual(MAS_TARDE);
+        expect(bicicleta.motivoBaja).toBe(MOTIVO);
+        expect(bicicleta.pullDomainEvents()).toEqual([
+          new EstadoBicicletaCambiadoEvent(
+            bicicleta.id.value,
+            GESTOR_ID,
+            estado,
+            EstadoBici.BAJA,
+            MAS_TARDE,
+          ),
+          new BicicletaDadaDeBajaEvent(
+            bicicleta.id.value,
+            GESTOR_ID,
+            MAS_TARDE,
+          ),
+        ]);
+      } else {
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(error);
+        expect(bicicleta.estado).toBe(estado);
+        expect(bicicleta.pullDomainEvents()).toEqual([]);
+      }
+    });
+
+    it.each([
+      [EstadoBici.DISPONIBLE, BicicletaYaDisponibleError],
+      [EstadoBici.NO_DISPONIBLE, null],
+      [EstadoBici.ALQUILADA, BicicletaEnUsoError],
+      [EstadoBici.EN_TRANSITO, BicicletaEnUsoError],
+      [EstadoBici.BAJA, BicicletaDadaDeBajaError],
+    ])('marcarReparada con una bici %s', (estado, error) => {
+      const bicicleta = biciEn(estado);
+
+      const resultado = bicicleta.marcarReparada(MAS_TARDE);
+
+      if (error === null) {
+        expect(resultado.isRight()).toBe(true);
+        expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
+        expect(bicicleta.pullDomainEvents()).toEqual([
+          new EstadoBicicletaCambiadoEvent(
+            bicicleta.id.value,
+            GESTOR_ID,
+            estado,
+            EstadoBici.DISPONIBLE,
+            MAS_TARDE,
+          ),
+        ]);
+      } else {
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(error);
+        expect(bicicleta.estado).toBe(estado);
+        expect(bicicleta.pullDomainEvents()).toEqual([]);
+      }
+    });
+
+    // Valores límite de la longitud del motivo
+    it.each([
+      ['vacío', '', false],
+      ['de solo espacios', '   ', false],
+      ['de 1 carácter', 'a', true],
+      ['de 500 caracteres', 'a'.repeat(MAX_MOTIVO), true],
+      ['de 501 caracteres', 'a'.repeat(MAX_MOTIVO + 1), false],
+    ])('darDeBaja con un motivo %s', (_, motivo, valido) => {
+      const bicicleta = biciEn(EstadoBici.DISPONIBLE);
+
+      const resultado = bicicleta.darDeBaja(motivo, MAS_TARDE);
+
+      expect(resultado.isRight()).toBe(valido);
+      expect(resultado.value instanceof MotivoBajaNoValidoError).toBe(!valido);
+      expect(bicicleta.motivoBaja).toBe(valido ? motivo : null);
     });
   });
 });

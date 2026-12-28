@@ -63,6 +63,10 @@ comprobar "una ruta protegida sin token devuelve 401" 401 '{"codigo":"NO_AUTENTI
 peticion POST /api/v1/alquileres '{}'
 comprobar "iniciar un alquiler sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
+# Devolver una bici (E3-72): la pasarela exige el token antes de reenviar.
+peticion POST /api/v1/alquileres/738d85c8-e1bc-4b6c-9d97-a1599858d04a/devolucion '{}'
+comprobar "devolver una bici sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
 # Solo el 401 en estas dos: en la CI no está estaciones-bici, que es quien da
 # el alta.
 peticion POST /api/v1/estaciones '{}'
@@ -81,6 +85,13 @@ comprobar "dar de baja una estación sin token devuelve 401" 401 '{"codigo":"NO_
 
 peticion POST /api/v1/bicicletas '{}'
 comprobar "dar de alta una bicicleta sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
+# Dar de baja una bicicleta y cambiar su estado (E3-111): también piden token
+peticion DELETE /api/v1/bicicletas/0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c '{"motivo":"Cuadro partido"}'
+comprobar "dar de baja una bicicleta sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
+peticion PATCH /api/v1/bicicletas/0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c/estado '{"estado":"DISPONIBLE"}'
+comprobar "cambiar el estado de una bicicleta sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
 # Es pública: no puede pedir token. En la CI no está usuarios y la pasarela
 # responde 502; con usuarios en marcha, un cuerpo vacío da 400.

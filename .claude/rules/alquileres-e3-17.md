@@ -41,7 +41,7 @@ Esta nota complementa las reglas generales; Jira y las decisiones de dominio sig
 - `prestamos-outbox` se ejecuta como proceso independiente mediante `OUTBOX_RELAY=true`; Compose espera a que el HTTP de `prestamos` aplique migraciones y a que existan los topics.
 - `estaciones-bici` consume `BicicletaAlquilada` idempotentemente. En una transacción local marca `eventos_procesados`, bloquea la bici, la cambia a `ALQUILADA`, libera el anclaje y guarda `EstadoBicicletaCambiado` en su propio Outbox.
 - Si `EstadoBicicletaCambiado` llega antes de `BicicletaDadaDeAlta`, el consumidor no confirma el evento: debe reintentarse y, si persiste, quedar visible en la DLQ. No marques como procesado un evento que no se pudo aplicar.
-- `LimitesGestorCambiados` tiene consumidor en `prestamos`, pero su productor/API corresponde a E3-86. `BicicletaDadaDeBaja` no tiene todavía un contrato de datos productor completo; no inventes uno aquí.
+- `LimitesGestorCambiados` tiene consumidor en `prestamos`, pero su productor/API corresponde a E3-86. `BicicletaDadaDeBaja` lo publica `estaciones-bici` desde E3-111 (`DatosBicicletaDadaDeBaja`: `bicicletaId` y `gestorId`, sin el motivo). `prestamos` no lo consume: se entera de la baja con `EstadoBicicletaCambiado` a `BAJA`.
 
 ## Pruebas y ejecución
 

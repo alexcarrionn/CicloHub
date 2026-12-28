@@ -11,13 +11,13 @@ describe('BiciMapper', () => {
       modelo: 'Urbana 3',
       estado: EstadoBici.DISPONIBLE,
       fechaAlta: new Date('2026-12-17T10:00:00Z'),
+      fechaBaja: null,
+      motivoBaja: null,
     };
     const bicicleta = Bicicleta.create(
       {
         ...datosPublicos,
         gestorId: '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10',
-        fechaBaja: null,
-        motivoBaja: null,
       },
       id,
     ).value as Bicicleta;

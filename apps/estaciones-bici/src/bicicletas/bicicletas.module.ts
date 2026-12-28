@@ -20,6 +20,11 @@ import { EventoProcesadoEntity } from './infraestructura/evento-procesado.entity
 import { ConsumidorBicicletaAlquilada } from './infraestructura/consumidor-bicicleta-alquilada';
 import { ServicioBicicletaAlquilada } from './aplicacion/servicio-bicicleta-alquilada';
 import { ServicioBicicletaAlquiladaImpl } from './aplicacion/servicio-bicicleta-alquilada-impl';
+import { DevolucionEntity } from './infraestructura/devolucion.entity';
+import { DevolucionesController } from './api/devoluciones.controller';
+import { ServicioDevoluciones } from './aplicacion/servicio-devoluciones';
+import { ServicioDevolucionesImpl } from './aplicacion/servicio-devoluciones-impl';
+import { ConsumidorLiberarAnclaje } from './infraestructura/consumidor-liberar-anclaje';
 
 /** Contexto de bicicletas: su alta y llevarlas de una estación a otra. */
 @Module({
@@ -30,10 +35,15 @@ import { ServicioBicicletaAlquiladaImpl } from './aplicacion/servicio-bicicleta-
       PasoPorEstacionEntity,
       MensajeOutboxEntity,
       EventoProcesadoEntity,
+      DevolucionEntity,
     ]),
     EstacionesModule,
   ],
-  controllers: [BicicletasController, TrasladosController],
+  controllers: [
+    BicicletasController,
+    TrasladosController,
+    DevolucionesController,
+  ],
   providers: [
     { provide: ServicioBicicletas, useClass: ServicioBicicletasImpl },
     { provide: ServicioTraslados, useClass: ServicioTrasladosImpl },
@@ -45,6 +55,8 @@ import { ServicioBicicletaAlquiladaImpl } from './aplicacion/servicio-bicicleta-
     // Los repositorios los crea ella, para que compartan la transacción.
     { provide: Transaccion, useClass: TransaccionTypeorm },
     ConsumidorBicicletaAlquilada,
+    { provide: ServicioDevoluciones, useClass: ServicioDevolucionesImpl },
+    ConsumidorLiberarAnclaje,
     // PROVISIONAL: hasta decidir cómo llega el plan del gestor a este servicio.
     { provide: LimitesGestor, useClass: LimitesGestorProvisional },
   ],
