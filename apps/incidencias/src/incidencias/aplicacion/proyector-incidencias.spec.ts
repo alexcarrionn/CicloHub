@@ -1,11 +1,13 @@
 import { EstadoIncidencia } from '../dominio/estado-incidencia';
 import { IncidenciaCreadaEvent } from '../dominio/eventos/incidencia-creada.event';
+import { TipoIncidencia } from '../dominio/tipo-incidencia';
 import { VistaIncidenciasEnMemoria } from '../infraestructura/vista-incidencias-en-memoria';
 import { ProyectorIncidencias } from './proyector-incidencias';
 
 function creada(id: string, gestorId: string, hora: number) {
   return new IncidenciaCreadaEvent(
     id,
+    TipoIncidencia.AVERIA,
     gestorId,
     `bici-${id}`,
     'estacion-1',
@@ -41,6 +43,7 @@ describe('ProyectorIncidencias', () => {
     expect(await vista.listarDeGestor('gestor-1')).toEqual([
       {
         id: 'a',
+        tipo: TipoIncidencia.AVERIA,
         gestorId: 'gestor-1',
         bicicletaId: 'bici-a',
         estacionId: 'estacion-1',

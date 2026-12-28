@@ -15,6 +15,7 @@ export class ProyectorIncidencias {
   proyectar(evento: EventoIncidencia): Promise<void> {
     return this.vista.guardar({
       id: evento.incidenciaId,
+      tipo: evento.tipo,
       gestorId: evento.gestorId,
       bicicletaId: evento.bicicletaId,
       estacionId: evento.estacionId,
