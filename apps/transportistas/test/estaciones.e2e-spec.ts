@@ -1,0 +1,223 @@
+import { HttpService } from '@nestjs/axios';
+import {
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  ServiceUnavailableException,
+  UseFilters,
+  UseGuards,
+} from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import { JSDOM } from 'jsdom';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { AppModule } from '../src/app.module';
+import { SesionGuard } from '../src/autenticacion/api/sesion.guard';
+import { configurarAplicacion } from '../src/configurar-aplicacion';
+import { ErroresEstacionesFilter } from '../src/estaciones/api/errores-estaciones.filter';
+import { EstacionInscritaGuard } from '../src/estaciones/api/estacion-inscrita.guard';
+import { CatalogoEstaciones } from '../src/estaciones/dominio/catalogo-estaciones';
+import { EstacionesModule } from '../src/estaciones/estaciones.module';
+import { CAMION, CAMPUS, CatalogoEnMemoria, MAYOR } from './datos/estaciones';
+import { crearJsonServerSimulado } from './json-server-simulado';
+import { registrarYEntrar } from './utilidades/entrar';
+
+// Ruta que solo existe en esta prueba: las de recoger y dejar bicis llegan con
+// los traslados.
+@Controller('estaciones/:estacionId/operacion')
+@UseGuards(SesionGuard, EstacionInscritaGuard)
+@UseFilters(ErroresEstacionesFilter)
+class ControladorOperacion {
+  @Post()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  operar(): void {
+    /* basta con que el guard deje llegar aquí */
+  }
+}
+
+describe('Estaciones del transportista (E3-89)', () => {
+  let aplicacion: NestExpressApplication;
+  let catalogo: CatalogoEnMemoria;
+  let jsonServer: ReturnType<typeof crearJsonServerSimulado>;
+  let cookie: string;
+
+  const servidor = (): App => aplicacion.getHttpServer();
+
+  const ver = (ruta: string, sesion = cookie) =>
+    request(servidor()).get(ruta).set('Cookie', sesion);
+
+  const inscripcion = (
+    metodo: 'post' | 'delete',
+    estacionId: string,
+    sesion = cookie,
+  ) =>
+    request(servidor())
+      [metodo](`/estaciones/${estacionId}/inscripcion?lang=es`)
+      .set('Cookie', sesion);
+
+  /** Nombres de una de las dos listas de la vista. */
+  function nombresDe(html: string, lista: string): string[] {
+    const { document } = new JSDOM(html).window;
+    return [...document.querySelectorAll(`#${lista} h3`)].map(
+      ({ textContent }) => textContent ?? '',
+    );
+  }
+
+  async function misEstaciones(sesion = cookie): Promise<string[]> {
+    const { text } = await ver('/estaciones', sesion).expect(HttpStatus.OK);
+    return nombresDe(text, 'mis-estaciones');
+  }
+
+  beforeEach(async () => {
+    catalogo = new CatalogoEnMemoria();
+    jsonServer = crearJsonServerSimulado();
+    const modulo = await Test.createTestingModule({
+      imports: [AppModule, EstacionesModule],
+      controllers: [ControladorOperacion],
+    })
+      .overrideProvider(HttpService)
+      .useValue(jsonServer)
+      .overrideProvider(CatalogoEstaciones)
+      .useValue(catalogo)
+      .compile();
+    aplicacion = modulo.createNestApplication<NestExpressApplication>();
+    configurarAplicacion(aplicacion);
+    await aplicacion.init();
+    cookie = await registrarYEntrar(servidor(), 'lucia@ejemplo.es');
+  });
+
+  afterEach(async () => {
+    await aplicacion.close();
+  });
+
+  it('lista las estaciones de CicloHub y separa las mías', async () => {
+    await inscripcion('post', MAYOR.id).expect(HttpStatus.NO_CONTENT);
+
+    const { text } = await ver('/estaciones').expect(HttpStatus.OK);
+
+    expect(nombresDe(text, 'mis-estaciones')).toEqual([MAYOR.nombre]);
+    expect(nombresDe(text, 'otras-estaciones')).toEqual([
+      CAMPUS.nombre,
+      CAMION.nombre,
+    ]);
+  });
+
+  it.each([
+    ['nombre', 'camion', CAMION.nombre],
+    ['código postal', '30100', CAMPUS.nombre],
+  ])('busca por %s y conserva lo escrito', async (_caso, texto, nombre) => {
+    const { text } = await ver(`/estaciones?buscar=${texto}`).expect(
+      HttpStatus.OK,
+    );
+
+    expect(nombresDe(text, 'otras-estaciones')).toEqual([nombre]);
+    expect(
+      new JSDOM(text).window.document.getElementById('buscar'),
+    ).toHaveValue(texto);
+  });
+
+  it('avisa si nada coincide, sin interpretar como HTML lo que se busca', async () => {
+    const { text } = await ver(
+      `/estaciones?lang=es&buscar=${encodeURIComponent('"><img src=x>')}`,
+    ).expect(HttpStatus.OK);
+
+    expect(text).toContain('Ninguna estación coincide con la búsqueda.');
+    expect(text).not.toContain('<img');
+  });
+
+  it('una búsqueda repetida en la URL cuenta como vacía', async () => {
+    const { text } = await ver('/estaciones?buscar=a&buscar=b').expect(
+      HttpStatus.OK,
+    );
+
+    expect(nombresDe(text, 'otras-estaciones')).toHaveLength(3);
+  });
+
+  it('me inscribo y me desinscribo, y se guarda', async () => {
+    await inscripcion('post', CAMPUS.id).expect(HttpStatus.NO_CONTENT);
+    await expect(misEstaciones()).resolves.toEqual([CAMPUS.nombre]);
+
+    await inscripcion('delete', CAMPUS.id).expect(HttpStatus.NO_CONTENT);
+    await expect(misEstaciones()).resolves.toEqual([]);
+    expect(jsonServer.inscripciones).toEqual([]);
+  });
+
+  it('las inscripciones de cada transportista son suyas', async () => {
+    const otra = await registrarYEntrar(servidor(), 'marcos@ejemplo.es');
+    await inscripcion('post', MAYOR.id).expect(HttpStatus.NO_CONTENT);
+
+    await inscripcion('delete', MAYOR.id, otra).expect(HttpStatus.NO_CONTENT);
+
+    await expect(misEstaciones(otra)).resolves.toEqual([]);
+    await expect(misEstaciones()).resolves.toEqual([MAYOR.nombre]);
+  });
+
+  it('404 al inscribirse en una estación que no existe', async () => {
+    const respuesta = await inscripcion('post', 'no-existe').expect(
+      HttpStatus.NOT_FOUND,
+    );
+
+    expect(respuesta.body).toHaveProperty(
+      'message',
+      'Esta estación ya no está disponible. Recarga la página.',
+    );
+    expect(jsonServer.inscripciones).toEqual([]);
+  });
+
+  it('solo deja operar en las estaciones en las que estoy inscrito', async () => {
+    await inscripcion('post', MAYOR.id).expect(HttpStatus.NO_CONTENT);
+    const operar = (estacionId: string) =>
+      request(servidor())
+        .post(`/estaciones/${estacionId}/operacion?lang=es`)
+        .set('Cookie', cookie);
+
+    await operar(MAYOR.id).expect(HttpStatus.NO_CONTENT);
+    const rechazada = await operar(CAMPUS.id).expect(HttpStatus.FORBIDDEN);
+
+    expect(rechazada.body).toHaveProperty(
+      'message',
+      'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
+    );
+  });
+
+  it('sin sesión, la vista lleva al login y las acciones dan 401', async () => {
+    await ver('/estaciones', '')
+      .expect(HttpStatus.SEE_OTHER)
+      .expect('Location', '/login');
+    await inscripcion('post', MAYOR.id, '').expect(HttpStatus.UNAUTHORIZED);
+    await inscripcion('delete', MAYOR.id, '').expect(HttpStatus.UNAUTHORIZED);
+  });
+
+  it('si CicloHub no responde, da 503 con un aviso', async () => {
+    catalogo.fallo = new ServiceUnavailableException();
+
+    const vista = await ver('/estaciones?lang=es').expect(
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+    const accion = await inscripcion('post', MAYOR.id).expect(
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+
+    const aviso =
+      'No hemos podido conectar. Espera un momento y vuelve a intentarlo.';
+    expect(
+      new JSDOM(vista.text).window.document.querySelector('[role="alert"]'),
+    ).toHaveTextContent(aviso);
+    expect(accion.body).toHaveProperty('message', aviso);
+  });
+
+  it('un fallo inesperado da 500 y no se disfraza de 503', async () => {
+    catalogo.fallo = new Error('inesperado');
+
+    await ver('/estaciones').expect(HttpStatus.INTERNAL_SERVER_ERROR);
+  });
+
+  it('sale en inglés', async () => {
+    const { text } = await ver('/estaciones?lang=en').expect(HttpStatus.OK);
+
+    expect(text).toContain('My stations');
+    expect(text).not.toContain('Mis estaciones');
+  });
+});
