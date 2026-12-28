@@ -28,7 +28,15 @@ export class RepositorioInscripcionesJsonServer extends RepositorioInscripciones
       transportistaId,
       estacionId,
     };
-    await pedir(this.http.post<InscripcionJson>(RUTA, inscripcion));
+    try {
+      await pedir(this.http.post<InscripcionJson>(RUTA, inscripcion));
+    } catch (error) {
+      // Si otra petición igual se ha adelantado, ya está inscrito: no es un fallo.
+      const inscritas = await this.estacionesDe(transportistaId);
+      if (!inscritas.includes(estacionId)) {
+        throw error;
+      }
+    }
   }
 
   async desinscribir(

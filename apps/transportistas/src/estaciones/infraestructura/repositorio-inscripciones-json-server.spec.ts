@@ -1,6 +1,6 @@
 import type { HttpService } from '@nestjs/axios';
 import { ServiceUnavailableException } from '@nestjs/common';
-import { throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { crearJsonServerSimulado } from '../../../test/json-server-simulado';
 import { RepositorioInscripcionesJsonServer } from './repositorio-inscripciones-json-server';
 
@@ -21,6 +21,25 @@ describe('RepositorioInscripcionesJsonServer', () => {
     expect(jsonServer.inscripciones).toEqual([
       { id: 't1_e1', transportistaId: 't1', estacionId: 'e1' },
     ]);
+  });
+
+  it('con varias inscripciones iguales a la vez, guarda una y ninguna falla', async () => {
+    await Promise.all(
+      Array.from({ length: 5 }, () => repositorio.inscribir('t1', 'e1')),
+    );
+
+    expect(jsonServer.inscripciones).toHaveLength(1);
+  });
+
+  it('si no se puede guardar y no estaba inscrito, da 503', async () => {
+    const soloLectura = new RepositorioInscripcionesJsonServer({
+      get: () => of({ data: [] }),
+      post: () => throwError(() => new Error('no se puede escribir')),
+    } as unknown as HttpService);
+
+    await expect(soloLectura.inscribir('t1', 'e1')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 
   it('devuelve solo las estaciones del transportista', async () => {

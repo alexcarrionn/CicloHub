@@ -1,4 +1,4 @@
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import type { InscripcionJson } from '../src/informes/infraestructura/repositorio-actividad-json-server';
 import type { TransportistaPersistencia } from '../src/transportistas/infraestructura/transportista-persistencia.mapper';
 
@@ -23,8 +23,12 @@ export function crearJsonServerSimulado() {
         ),
       }),
     post: (ruta: string, datos: Fila) => {
+      const filas = colecciones[partes(ruta)[0]];
+      if (datos.id !== undefined && filas.some(({ id }) => id === datos.id)) {
+        return throwError(() => new Error('Insert failed, duplicate id'));
+      }
       const creado = { ...datos };
-      colecciones[partes(ruta)[0]].push(creado);
+      filas.push(creado);
       return of({ data: creado });
     },
     delete: (ruta: string) => {
