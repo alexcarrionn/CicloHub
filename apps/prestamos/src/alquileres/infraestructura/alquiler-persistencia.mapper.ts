@@ -12,6 +12,8 @@ export class AlquilerPersistenciaMapper {
     fila.gestorId = alquiler.gestorId;
     fila.inicio = alquiler.inicio;
     fila.fin = alquiler.fin;
+    fila.estacionFinId = alquiler.estacionFinId;
+    fila.minutosExtra = alquiler.minutosExtra;
     return fila;
   }
 
@@ -23,6 +25,8 @@ export class AlquilerPersistenciaMapper {
         gestorId: fila.gestorId,
         inicio: fila.inicio,
         fin: fila.fin,
+        estacionFinId: fila.estacionFinId,
+        minutosExtra: fila.minutosExtra,
       },
       UniqueEntityID.create(fila.id),
     );

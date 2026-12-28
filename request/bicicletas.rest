@@ -75,3 +75,27 @@ POST {{baseUrl}}/bicicletas
 Content-Type: application/json
 
 { "estacionId": "{{estacionId}}", "modelo": "Urbana 3" }
+
+# --- Ruta interna de devolución (E3-72) ---
+# La llama prestamos al devolver una bici; la pasarela no la publica, así que se
+# prueba directamente contra estaciones-bici (puerto 3002) con el token de un
+# USUARIO del gestor y una bici ALQUILADA.
+@estacionesBiciUrl = http://localhost:3002
+@tokenUsuarioDevolucion = pega-aqui-el-token-del-usuario
+@biciAlquiladaId = pega-aqui-el-id-de-una-bici-alquilada
+@estacionDevolucionId = pega-aqui-el-id-de-una-estacion-con-anclajes-libres
+
+### Ocupar un anclaje: 200 con la bici DISPONIBLE (o 409 ESTACION_LLENA).
+# intentoId es nuevo en cada intento; repetirlo tras su LiberarAnclaje da 409
+# DEVOLUCION_ANULADA.
+POST {{estacionesBiciUrl}}/interno/devoluciones
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuarioDevolucion}}
+
+{
+  "intentoId": "{{$guid}}",
+  "alquilerId": "738d85c8-e1bc-4b6c-9d97-a1599858d04a",
+  "bicicletaId": "{{biciAlquiladaId}}",
+  "estacionId": "{{estacionDevolucionId}}",
+  "averiada": false
+}

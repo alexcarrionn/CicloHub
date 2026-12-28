@@ -9,6 +9,13 @@ export interface AlquileresDeUsuarioEnPeriodo {
   hasta: Date;
 }
 
+/** Un alquiler concreto de un usuario de un gestor. */
+export interface AlquilerDeUsuario {
+  alquilerId: string;
+  usuarioId: string;
+  gestorId: string;
+}
+
 /** Puerto de persistencia del agregado Alquiler. */
 export abstract class RepositorioAlquileres {
   /**
@@ -26,4 +33,16 @@ export abstract class RepositorioAlquileres {
   abstract findFinalizadosDeUsuarioEnPeriodo(
     consulta: AlquileresDeUsuarioEnPeriodo,
   ): Promise<Alquiler[]>;
+
+  /**
+   * El alquiler abierto con ese id del usuario y gestor indicados, bloqueado
+   * hasta el final de la transacción para que dos devoluciones no se pisen.
+   * `null` si no existe, ya está cerrado o es de otra persona (E3-72).
+   */
+  abstract findActivoDeUsuarioParaModificar(
+    consulta: AlquilerDeUsuario,
+  ): Promise<Alquiler | null>;
+
+  /** Guarda los cambios de un alquiler que ya existe (E3-72). */
+  abstract actualizar(alquiler: Alquiler): Promise<void>;
 }

@@ -108,6 +108,46 @@ export interface DatosAveriaReportada {
  * adaptador del bus lo usa para saber dónde publicar y a qué topic
  * suscribirse.
  */
+/**
+ * Datos del evento que emite prestamos al cerrar un alquiler con la devolución
+ * de la bici (E3-72). `averiada` indica si el usuario ha reportado una avería.
+ */
+export interface DatosBicicletaDevuelta {
+  alquilerId: string;
+  bicicletaId: string;
+  usuarioId: string;
+  gestorId: string;
+  /** Estación en la que ha quedado anclada la bici. */
+  estacionId: string;
+  averiada: boolean;
+}
+
+/**
+ * Datos del evento que emite estaciones-bici cuando un usuario intenta devolver
+ * una bici en una estación sin anclajes libres (E3-72). incidencias lo escucha
+ * para avisar al gestor (E3-112).
+ */
+export interface DatosEstacionLlena {
+  estacionId: string;
+  gestorId: string;
+  bicicletaId: string;
+  usuarioId: string;
+}
+
+/**
+ * Compensación de la devolución (E3-72): prestamos ocupó un anclaje en
+ * estaciones-bici, pero no pudo cerrar el alquiler. estaciones-bici libera el
+ * anclaje y la bici vuelve a `ALQUILADA`, pero solo si la ancló ese intento.
+ */
+export interface DatosLiberarAnclaje {
+  /** El `intentoId` de la `SolicitudOcuparAnclaje` que hay que deshacer. */
+  intentoId: string;
+  alquilerId: string;
+  bicicletaId: string;
+  estacionId: string;
+  gestorId: string;
+}
+
 export const TOPIC_DE_EVENTO: Record<NombreEventoIntegracion, NombreTopic> = {
   GestorAutorizado: TOPICS.USUARIOS,
   LimitesGestorCambiados: TOPICS.USUARIOS,

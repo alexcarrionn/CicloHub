@@ -68,6 +68,8 @@ describe('Alquiler (caminos básicos y valores de creación)', () => {
         gestorId: GESTOR_ID,
         inicio: INICIO,
         fin,
+        estacionFinId: null,
+        minutosExtra: 0,
       },
       id,
     );
