@@ -3,6 +3,7 @@ import { Repository } from 'typeorm';
 import { Alquiler } from '../dominio/alquiler';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import {
+  AlquilerDeUsuario,
   AlquileresDeUsuarioEnPeriodo,
   RepositorioAlquileres,
 } from '../dominio/repositorio-alquileres';
@@ -57,5 +58,33 @@ export class RepositorioAlquileresTypeorm extends RepositorioAlquileres {
       .andWhere('alquiler.fin IS NOT NULL')
       .getMany();
     return filas.map((fila) => AlquilerPersistenciaMapper.aDominio(fila));
+  }
+
+  async findActivoDeUsuarioParaModificar({
+    alquilerId,
+    usuarioId,
+    gestorId,
+  }: AlquilerDeUsuario): Promise<Alquiler | null> {
+    const fila = await this.tabla
+      .createQueryBuilder('alquiler')
+      .setLock('pessimistic_write')
+      .where('alquiler.id = :alquilerId', { alquilerId })
+      .andWhere('alquiler.usuarioId = :usuarioId', { usuarioId })
+      .andWhere('alquiler.gestorId = :gestorId', { gestorId })
+      .andWhere('alquiler.fin IS NULL')
+      .getOne();
+    return fila === null ? null : AlquilerPersistenciaMapper.aDominio(fila);
+  }
+
+  async actualizar(alquiler: Alquiler): Promise<void> {
+    const fila = AlquilerPersistenciaMapper.aPersistencia(alquiler);
+    await this.tabla.update(
+      { id: fila.id },
+      {
+        fin: fila.fin,
+        estacionFinId: fila.estacionFinId,
+        minutosExtra: fila.minutosExtra,
+      },
+    );
   }
 }

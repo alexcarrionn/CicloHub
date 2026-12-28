@@ -63,6 +63,10 @@ comprobar "una ruta protegida sin token devuelve 401" 401 '{"codigo":"NO_AUTENTI
 peticion POST /api/v1/alquileres '{}'
 comprobar "iniciar un alquiler sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
+# Devolver una bici (E3-72): la pasarela exige el token antes de reenviar.
+peticion POST /api/v1/alquileres/738d85c8-e1bc-4b6c-9d97-a1599858d04a/devolucion '{}'
+comprobar "devolver una bici sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
 # Solo el 401 en estas dos: en la CI no está estaciones-bici, que es quien da
 # el alta.
 peticion POST /api/v1/estaciones '{}'

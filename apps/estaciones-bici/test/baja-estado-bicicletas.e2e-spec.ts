@@ -102,7 +102,7 @@ describe('Baja y cambio de estado de bicis (E3-111, pruebas backend)', () => {
       .expect(HttpStatus.OK);
   }
 
-  /** Se cambia en la tabla: todavía no hay ningún endpoint que la averíe. */
+  /** Se cambia en la tabla, para no depender de una devolución averiada (E3-72). */
   async function averiar(bicicletaId: string): Promise<void> {
     await dataSource
       .getRepository(BicicletaEntity)

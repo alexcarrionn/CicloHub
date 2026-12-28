@@ -6,6 +6,9 @@
 @baseUrl = http://localhost:3000/api/v1
 @tokenUsuario = pega-aqui-el-token-del-usuario
 @bicicletaId = pega-aqui-el-id-de-una-bicicleta-disponible
+@alquilerId = pega-aqui-el-id-del-alquiler-creado
+@estacionId = pega-aqui-el-id-de-una-estacion-del-gestor
+@estacionLlenaId = pega-aqui-el-id-de-una-estacion-sin-anclajes-libres
 
 ### Alquiler correcto: 201 con inicio, fin null y Location
 POST {{baseUrl}}/alquileres
@@ -61,3 +64,53 @@ POST {{baseUrl}}/alquileres
 Content-Type: application/json
 
 { "bicicletaId": "{{bicicletaId}}" }
+
+# --- Devolver la bici (E3-72) ---
+
+### Estación llena: 409 ESTACION_LLENA «La estación está llena»; el alquiler sigue con 2 horas extra
+POST {{baseUrl}}/alquileres/{{alquilerId}}/devolucion
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "estacionId": "{{estacionLlenaId}}" }
+
+### Avería sin descripción: 400 VALIDACION
+POST {{baseUrl}}/alquileres/{{alquilerId}}/devolucion
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "estacionId": "{{estacionId}}", "averiada": true }
+
+### Estación inexistente o de otro gestor: 404 ESTACION_NO_ENCONTRADA
+POST {{baseUrl}}/alquileres/{{alquilerId}}/devolucion
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "estacionId": "0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c" }
+
+### Devolución correcta: 200 con fin y duracionSegundos; la bici queda DISPONIBLE en la estación
+POST {{baseUrl}}/alquileres/{{alquilerId}}/devolucion
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "estacionId": "{{estacionId}}" }
+
+### Devolución con avería (con otro alquiler): 200, la bici queda NO_DISPONIBLE y se crea la incidencia
+POST {{baseUrl}}/alquileres/{{alquilerId}}/devolucion
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "estacionId": "{{estacionId}}", "averiada": true, "descripcion": "El freno trasero no funciona" }
+
+### Ya devuelto o de otra persona: 404 ALQUILER_ACTIVO_NO_ENCONTRADO «No tienes ningún alquiler activo»
+POST {{baseUrl}}/alquileres/{{alquilerId}}/devolucion
+Content-Type: application/json
+Authorization: Bearer {{tokenUsuario}}
+
+{ "estacionId": "{{estacionId}}" }
+
+### Sin token: 401 NO_AUTENTICADO
+POST {{baseUrl}}/alquileres/{{alquilerId}}/devolucion
+Content-Type: application/json
+
+{ "estacionId": "{{estacionId}}" }

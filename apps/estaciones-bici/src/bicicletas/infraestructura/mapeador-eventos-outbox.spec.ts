@@ -1,4 +1,5 @@
 import { EVENTOS_INTEGRACION, TOPICS } from '@app/contratos';
+import { EstacionLlenaEvent } from '../../estaciones/dominio/eventos/estacion-llena.event';
 import { BicicletaDadaDeAltaEvent } from '../dominio/eventos/bicicleta-dada-de-alta.event';
 import { BicicletaDadaDeBajaEvent } from '../dominio/eventos/bicicleta-dada-de-baja.event';
 import { EstadoBicicletaCambiadoEvent } from '../dominio/eventos/estado-bicicleta-cambiado.event';
@@ -81,6 +82,32 @@ describe('MapeadorEventosOutbox', () => {
       ocurridoEn: OCURRIDO_EN.toISOString(),
       version: 1,
       datos: { bicicletaId: BICICLETA_ID, gestorId: GESTOR_ID },
+    });
+  });
+
+  it('convierte EstacionLlena (E3-72) con la estación como clave', () => {
+    const estacionId = '2a7c1e44-9b0d-4f3e-8c21-5d6e7f8a9b0c';
+    const usuarioId = '3d5f7a91-2b4c-4d6e-8f01-23456789abcd';
+    const evento = new EstacionLlenaEvent(
+      estacionId,
+      GESTOR_ID,
+      BICICLETA_ID,
+      usuarioId,
+      OCURRIDO_EN,
+    );
+
+    const mensaje = MapeadorEventosOutbox.aPersistencia(evento);
+
+    expect(mensaje.tipo).toBe(EVENTOS_INTEGRACION.ESTACION_LLENA);
+    expect(mensaje.topic).toBe(TOPICS.ESTACIONES_BICI);
+    expect(mensaje.clave).toBe(estacionId);
+    expect(mensaje.payload).toMatchObject({
+      datos: {
+        estacionId,
+        gestorId: GESTOR_ID,
+        bicicletaId: BICICLETA_ID,
+        usuarioId,
+      },
     });
   });
 

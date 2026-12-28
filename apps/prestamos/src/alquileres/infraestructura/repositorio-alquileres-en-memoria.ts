@@ -2,6 +2,7 @@ import { Either, left, right } from '@app/shared';
 import { Alquiler } from '../dominio/alquiler';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import {
+  AlquilerDeUsuario,
   AlquileresDeUsuarioEnPeriodo,
   RepositorioAlquileres,
 } from '../dominio/repositorio-alquileres';
@@ -45,6 +46,25 @@ export class RepositorioAlquileresEnMemoria extends RepositorioAlquileres {
         );
       }),
     );
+  }
+
+  findActivoDeUsuarioParaModificar({
+    alquilerId,
+    usuarioId,
+    gestorId,
+  }: AlquilerDeUsuario): Promise<Alquiler | null> {
+    const alquiler = this.alquileres.get(alquilerId);
+    const encontrado =
+      alquiler !== undefined &&
+      alquiler.usuarioId === usuarioId &&
+      alquiler.gestorId === gestorId &&
+      alquiler.estaActivo();
+    return Promise.resolve(encontrado ? alquiler : null);
+  }
+
+  actualizar(alquiler: Alquiler): Promise<void> {
+    this.alquileres.set(alquiler.id.value, alquiler);
+    return Promise.resolve();
   }
 
   todas(): Alquiler[] {

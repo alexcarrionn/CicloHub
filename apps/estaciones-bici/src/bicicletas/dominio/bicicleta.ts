@@ -7,6 +7,7 @@ import {
 } from '@app/shared';
 import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
 import { BicicletaNoAlquilableError } from './errores/bicicleta-no-alquilable.error';
+import { BicicletaNoAlquiladaError } from './errores/bicicleta-no-alquilada.error';
 import { BicicletaNoEnTransitoError } from './errores/bicicleta-no-en-transito.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { LimiteBicicletasError } from './errores/limite-bicicletas.error';
@@ -255,6 +256,39 @@ export class Bicicleta extends AggregateRoot<BiciProps> {
       new BicicletaDadaDeBajaEvent(this.id.value, this.props.gestorId, ahora),
     );
     return right(undefined);
+  }
+
+  /** Si la tiene un usuario en un alquiler en curso (E3-72). */
+  estaAlquilada(): boolean {
+    return this.props.estado === EstadoBici.ALQUILADA;
+  }
+
+  /**
+   * El usuario la devuelve en una estación (E3-72). Vuelve a DISPONIBLE, o a
+   * NO_DISPONIBLE si ha reportado una avería: así no se puede volver a alquilar.
+   */
+  devolver(
+    ahora: Date,
+    averiada: boolean,
+  ): Either<BicicletaNoAlquiladaError, void> {
+    if (!this.estaAlquilada()) {
+      return left(BicicletaNoAlquiladaError.create());
+    }
+    this.cambiarEstado(
+      averiada ? EstadoBici.NO_DISPONIBLE : EstadoBici.DISPONIBLE,
+      ahora,
+    );
+    return right(undefined);
+  }
+
+  /**
+   * Deshace una devolución que prestamos no pudo cerrar (`LiberarAnclaje`): la
+   * bici vuelve a ALQUILADA, porque el alquiler sigue abierto.
+   */
+  deshacerDevolucion(ahora: Date): void {
+    if (this.props.estado !== EstadoBici.ALQUILADA) {
+      this.cambiarEstado(EstadoBici.ALQUILADA, ahora);
+    }
   }
 
   private cambiarEstado(estado: EstadoBici, ahora: Date): void {

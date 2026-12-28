@@ -20,6 +20,8 @@ function alquilerFinalizado(inicio: string, minutos: number): Alquiler {
       gestorId: GESTOR_ID,
       inicio: fechaInicio,
       fin: new Date(fechaInicio.getTime() + minutos * 60_000),
+      estacionFinId: null,
+      minutosExtra: 0,
     },
     UniqueEntityID.create(),
   );

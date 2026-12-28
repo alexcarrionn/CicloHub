@@ -3,6 +3,7 @@ import { Bicicleta, BiciProps } from './bicicleta';
 import { BicicletaDadaDeBajaError } from './errores/bicicleta-dada-de-baja.error';
 import { BicicletaEnUsoError } from './errores/bicicleta-en-uso.error';
 import { BicicletaNoAlquilableError } from './errores/bicicleta-no-alquilable.error';
+import { BicicletaNoAlquiladaError } from './errores/bicicleta-no-alquilada.error';
 import { BicicletaNoDisponibleError } from './errores/bicicleta-no-disponible.error';
 import { BicicletaNoEnTransitoError } from './errores/bicicleta-no-en-transito.error';
 import { BicicletaYaDisponibleError } from './errores/bicicleta-ya-disponible.error';
@@ -301,6 +302,72 @@ describe('Bicicleta', () => {
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(BicicletaNoAlquilableError);
       expect(bicicleta.estado).toBe(estado);
+      expect(bicicleta.pullDomainEvents()).toEqual([]);
+    });
+  });
+
+  describe('devolver (E3-72)', () => {
+    it.each([
+      [false, EstadoBici.DISPONIBLE],
+      [true, EstadoBici.NO_DISPONIBLE],
+    ])(
+      'con averiada=%s pasa de ALQUILADA a %s y registra el cambio',
+      (averiada, estadoNuevo) => {
+        const bicicleta = Bicicleta.create(
+          propsBici({ estado: EstadoBici.ALQUILADA }),
+        ).value as Bicicleta;
+
+        const resultado = bicicleta.devolver(AHORA, averiada);
+
+        expect(resultado.isRight()).toBe(true);
+        expect(bicicleta.estado).toBe(estadoNuevo);
+        expect(bicicleta.pullDomainEvents()).toEqual([
+          new EstadoBicicletaCambiadoEvent(
+            bicicleta.id.value,
+            GESTOR_ID,
+            EstadoBici.ALQUILADA,
+            estadoNuevo,
+            AHORA,
+          ),
+        ]);
+      },
+    );
+
+    it.each([
+      EstadoBici.DISPONIBLE,
+      EstadoBici.EN_TRANSITO,
+      EstadoBici.NO_DISPONIBLE,
+      EstadoBici.BAJA,
+    ])('no devuelve una bicicleta en estado %s', (estado) => {
+      const bicicleta = Bicicleta.create(propsBici({ estado }))
+        .value as Bicicleta;
+
+      const resultado = bicicleta.devolver(AHORA, false);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaNoAlquiladaError);
+      expect(bicicleta.estado).toBe(estado);
+      expect(bicicleta.pullDomainEvents()).toEqual([]);
+    });
+
+    it('deshacerDevolucion vuelve a ALQUILADA una bici devuelta', () => {
+      const bicicleta = Bicicleta.create(
+        propsBici({ estado: EstadoBici.NO_DISPONIBLE }),
+      ).value as Bicicleta;
+
+      bicicleta.deshacerDevolucion(AHORA);
+
+      expect(bicicleta.estado).toBe(EstadoBici.ALQUILADA);
+      expect(bicicleta.pullDomainEvents()).toHaveLength(1);
+    });
+
+    it('deshacerDevolucion no hace nada si ya está ALQUILADA', () => {
+      const bicicleta = Bicicleta.create(
+        propsBici({ estado: EstadoBici.ALQUILADA }),
+      ).value as Bicicleta;
+
+      bicicleta.deshacerDevolucion(AHORA);
+
+      expect(bicicleta.estado).toBe(EstadoBici.ALQUILADA);
       expect(bicicleta.pullDomainEvents()).toEqual([]);
     });
   });
