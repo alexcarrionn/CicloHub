@@ -25,6 +25,7 @@ import { crearModeloIdioma } from '../../idioma';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
 import { ServicioDetalleEstacion } from '../aplicacion/servicio-detalle-estacion';
 import type { ListadoEstaciones } from '../dominio/listado-estaciones';
+import { EstacionVistaMapper } from './estacion-vista.mapper';
 import { EstacionInscritaGuard } from './estacion-inscrita.guard';
 import { ErroresEstacionesFilter } from './errores-estaciones.filter';
 import { ActividadNoDisponibleError } from '../../actividad/dominio/actividad-no-disponible.error';
@@ -54,10 +55,14 @@ export class EstacionesController {
   ) {
     const modelo = crearModeloIdioma(peticion);
     const busqueda = comoTexto(buscar).trim();
-    const listado = await this.pedirListado(idDe(peticion), busqueda);
-    if (listado === null) {
+    const listadoReal = await this.pedirListado(idDe(peticion), busqueda);
+    if (listadoReal === null) {
       respuesta.status(HttpStatus.SERVICE_UNAVAILABLE);
     }
+    const listado =
+      listadoReal === null
+        ? null
+        : EstacionVistaMapper.listado(listadoReal, modelo.textos);
     return {
       ...modelo,
       titulo: modelo.textos.estaciones,
@@ -82,17 +87,20 @@ export class EstacionesController {
   ) {
     const modelo = crearModeloIdioma(peticion);
     try {
-      const detalle = await this.servicioDetalle.consultar(
+      const detalleReal = await this.servicioDetalle.consultar(
         idDe(peticion),
         estacionId,
       );
-      if (detalle === null) {
+      if (detalleReal === null) {
         respuesta.status(HttpStatus.NOT_FOUND);
       }
       return {
         ...modelo,
         titulo: modelo.textos.detalleEstacion,
-        detalle,
+        detalle:
+          detalleReal === null
+            ? null
+            : EstacionVistaMapper.detalle(detalleReal, modelo.textos),
         actividadDisponible: true,
       };
     } catch (error) {

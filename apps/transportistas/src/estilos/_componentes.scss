@@ -40,3 +40,45 @@
   outline: 3px solid variables.$color-primario;
   outline-offset: 2px;
 }
+
+.indicadores-estacion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+}
+
+.indicadores-estacion > div,
+.tarjeta-actividad,
+.anclaje-estacion {
+  border: 1px solid variables.$color-borde;
+  border-radius: variables.$radio;
+  background: white;
+  padding: 1rem;
+}
+
+.indicadores-estacion dt,
+.tarjeta-actividad .font-semibold {
+  color: variables.$color-primario;
+}
+
+.indicadores-estacion dd {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+}
+
+.lista-anclajes,
+.lista-bicis-en-transito,
+.lista-traslados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-actividad p {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}

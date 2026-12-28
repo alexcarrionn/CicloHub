@@ -45,6 +45,22 @@ describe('Inscribirse en estaciones', () => {
       .should('be.visible')
       .and('have.focus');
 
+    cy.contains('[data-cy="mis-estaciones"] [data-cy="estacion"]', ESTACION)
+      .find('[data-cy="ver-detalle-estacion"]')
+      .click();
+    cy.get('[data-cy="titulo-detalle-estacion"]').should(
+      'contain.text',
+      ESTACION,
+    );
+    cy.get('[data-cy="estado-estacion"]').should('be.visible');
+    cy.get('[data-cy="anclajes-estacion"]').should('be.visible');
+
+    cy.get('[data-cy="ir-a-bicis-en-transito"]').click();
+    cy.get('[data-cy="sin-bicis-en-transito"]').should('be.visible');
+    cy.get('[data-cy="ir-a-traslados"]').click();
+    cy.get('[data-cy="sin-traslados"]').should('be.visible');
+    cy.get('[data-cy="ir-a-estaciones"]').click();
+
     // Está guardado: sigue ahí al volver a pedir el listado completo.
     cy.get('[data-cy="ver-todas"]').click();
     cy.get('[data-cy="mis-estaciones"] [data-cy="estacion"]')
@@ -56,5 +72,12 @@ describe('Inscribirse en estaciones', () => {
     cy.reload();
     cy.get('[data-cy="sin-mis-estaciones"]').should('be.visible');
     cy.get('[data-cy="otras-estaciones"]').should('contain.text', ESTACION);
+
+    cy.visit('/bicis-en-transito?lang=en');
+    cy.get('[data-cy="titulo-bicis-en-transito"]').should(
+      'contain.text',
+      'My bikes in transit',
+    );
+    cy.get('[data-cy="sin-bicis-en-transito"]').should('be.visible');
   });
 });

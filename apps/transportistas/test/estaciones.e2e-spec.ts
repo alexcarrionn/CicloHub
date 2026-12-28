@@ -131,7 +131,7 @@ describe('Estaciones del transportista (E3-89)', () => {
     );
 
     expect(respuesta.text).toContain(MAYOR.nombre);
-    expect(respuesta.text).toContain('ACTIVA');
+    expect(respuesta.text).toContain('Activa');
     expect(respuesta.text).toContain('bici-anclada-1');
     expect(respuesta.text).toContain('bici-9');
     expect(consultarActividad).toHaveBeenCalledWith(

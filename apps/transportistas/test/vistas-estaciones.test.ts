@@ -112,6 +112,28 @@ describe('Vista de estaciones', () => {
     );
   });
 
+  it('muestra en la tarjeta de mis estaciones sus indicadores y el detalle', () => {
+    const tarjeta = elemento(`[data-estacion="${MAYOR.id}"]`);
+
+    expect(
+      tarjeta.querySelector('[data-cy="estado-estacion"]'),
+    ).toHaveTextContent('Activa');
+    expect(
+      tarjeta.querySelector('[data-cy="tiene-huecos-libres"]'),
+    ).toHaveTextContent('No');
+    expect(
+      tarjeta.querySelector('[data-cy="tiene-bicis-disponibles"]'),
+    ).toHaveTextContent('Sí');
+    expect(
+      tarjeta.querySelector('[data-cy="ver-detalle-estacion"]'),
+    ).toHaveAttribute('href', `/estaciones/${MAYOR.id}`);
+    expect(
+      elemento(`[data-estacion="${CAMPUS.id}"]`).querySelector(
+        '[data-cy="ver-detalle-estacion"]',
+      ),
+    ).toBeNull();
+  });
+
   it('al inscribirse pasa solo esa estación a la lista de las mías, en orden', async () => {
     await pulsar(boton(CAMION.id, 'inscribir'));
 

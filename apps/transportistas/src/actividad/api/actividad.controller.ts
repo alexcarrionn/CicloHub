@@ -52,11 +52,20 @@ export class ActividadController {
   ) {
     const actividad = await this.obtenerActividad(peticion, respuesta);
     const modelo = crearModeloIdioma(peticion);
+    const locale = modelo.idioma === 'es' ? 'es-ES' : 'en-GB';
     return {
       ...modelo,
       titulo: modelo.textos.traslados,
       actividadDisponible: actividad !== null,
-      traslados: actividad?.traslados ?? [],
+      traslados:
+        actividad?.traslados.map((traslado) => ({
+          ...traslado,
+          fechaISO: traslado.fecha.toISOString(),
+          fechaTexto: new Intl.DateTimeFormat(locale, {
+            dateStyle: 'medium',
+            timeZone: 'UTC',
+          }).format(traslado.fecha),
+        })) ?? [],
     };
   }
 

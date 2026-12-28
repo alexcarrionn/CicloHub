@@ -90,6 +90,17 @@ describe('Consultas de actividad del transportista (E3-90)', () => {
     expect(consultar).toHaveBeenCalledWith(transportistaId);
   });
 
+  it('traduce la página del historial y formatea la fecha al idioma elegido', async () => {
+    const respuesta = await request(servidor())
+      .get('/traslados?lang=en')
+      .set('Cookie', cookie)
+      .expect(HttpStatus.OK);
+
+    expect(respuesta.text).toContain('My transfers');
+    expect(respuesta.text).toContain('Origin station');
+    expect(respuesta.text).toContain('1 Dec 2026');
+  });
+
   it('si json-server no responde, no presenta el error como actividad vacía', async () => {
     consultar.mockRejectedValue(new ActividadNoDisponibleError());
 

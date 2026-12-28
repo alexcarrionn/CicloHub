@@ -54,6 +54,10 @@ export interface TextosAplicacion {
   sinTraslados: string;
   detalleEstacion: string;
   estadoEstacion: string;
+  estacionActiva: string;
+  estacionBaja: string;
+  anclajeOperativo: string;
+  anclajeAveriado: string;
   huecosLibres: string;
   bicisDisponibles: string;
   si: string;
@@ -67,6 +71,9 @@ export interface TextosAplicacion {
   estacionDestino: string;
   fechaTraslado: string;
   sinAnclajes: string;
+  volverEstaciones: string;
+  capacidad: string;
+  capacidadUtil: string;
   errores: Readonly<Record<CodigoErrorCampo, string>>;
 }
 
@@ -130,6 +137,10 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sinTraslados: 'Todavía no has hecho ningún traslado.',
     detalleEstacion: 'Detalle de estación',
     estadoEstacion: 'Estado',
+    estacionActiva: 'Activa',
+    estacionBaja: 'Fuera de servicio',
+    anclajeOperativo: 'Operativo',
+    anclajeAveriado: 'Averiado',
     huecosLibres: 'Tiene huecos libres',
     bicisDisponibles: 'Tiene bicis disponibles',
     si: 'Sí',
@@ -141,8 +152,11 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     estacionNoEncontradaDetalle: 'No se ha encontrado esta estación.',
     estacionOrigen: 'Estación de origen',
     estacionDestino: 'Estación de destino',
-    fechaTraslado: 'Fecha',
+    fechaTraslado: 'Fecha (UTC)',
     sinAnclajes: 'Esta estación no tiene anclajes.',
+    volverEstaciones: 'Volver a mis estaciones',
+    capacidad: 'Capacidad total',
+    capacidadUtil: 'Anclajes operativos',
     errores: {
       nombreObligatorio: 'Escribe tu nombre completo.',
       emailObligatorio: 'Escribe tu email.',
@@ -208,6 +222,10 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sinTraslados: 'You have not made any transfers yet.',
     detalleEstacion: 'Station details',
     estadoEstacion: 'Status',
+    estacionActiva: 'Active',
+    estacionBaja: 'Out of service',
+    anclajeOperativo: 'Operational',
+    anclajeAveriado: 'Faulty',
     huecosLibres: 'Has free docks',
     bicisDisponibles: 'Has bikes available',
     si: 'Yes',
@@ -219,8 +237,11 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     estacionNoEncontradaDetalle: 'This station could not be found.',
     estacionOrigen: 'Origin station',
     estacionDestino: 'Destination station',
-    fechaTraslado: 'Date',
+    fechaTraslado: 'Date (UTC)',
     sinAnclajes: 'This station has no docks.',
+    volverEstaciones: 'Back to my stations',
+    capacidad: 'Total capacity',
+    capacidadUtil: 'Operational docks',
     errores: {
       nombreObligatorio: 'Enter your full name.',
       emailObligatorio: 'Enter your email.',

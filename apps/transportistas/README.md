@@ -66,7 +66,7 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 
 ## Estaciones (E3-89)
 
-- `GET /estaciones` enseña las estaciones de CicloHub en dos listas: las del transportista y las demás. `buscar` filtra por calle y código postal, sin distinguir mayúsculas ni tildes.
+- `GET /estaciones` enseña las estaciones de CicloHub en dos listas: las del transportista y las demás. Cada tarjeta muestra el estado, si hay huecos libres y si hay bicis disponibles. `buscar` filtra por calle y código postal, sin distinguir mayúsculas ni tildes.
 - Las inscripciones se guardan en json-server (colección `inscripciones`). Los datos de las estaciones no se copian: se piden a CicloHub cada vez.
 - Si una de sus estaciones se da de baja, sale en «Mis estaciones» como no disponible, solo con el botón para desinscribirse.
 - El detalle (`GET /estaciones/:estacionId`) requiere una inscripción activa y consulta los anclajes a través de `ClienteCiclohub`; también incluye las bicis en tránsito propias.
