@@ -21,6 +21,8 @@ export type SolicitudRecogida = SolicitudBicicleta;
 /** Entregar una bici en la estación de destino. */
 export interface SolicitudEntrega extends SolicitudBicicleta {
   estacionId: string;
+  /** Quien entrega la bici. Va en el aviso si la estación queda llena. */
+  usuarioId: string;
 }
 
 export type ErrorRecogida =
@@ -49,7 +51,8 @@ export abstract class ServicioTraslados {
 
   /**
    * La bici EN_TRANSITO ocupa un anclaje libre de la estación de destino,
-   * vuelve a DISPONIBLE y queda apuntado el paso en su histórico.
+   * vuelve a DISPONIBLE y queda apuntado el paso en su histórico. Si ocupa el
+   * último hueco, se avisa con EstacionLlena (E3-112).
    */
   abstract entregar(
     solicitud: SolicitudEntrega,

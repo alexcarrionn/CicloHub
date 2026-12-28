@@ -18,11 +18,11 @@ export interface IncidenciaProps {
   /** Gestor dueño de la bici y de la estación: la incidencia solo la ve él. */
   gestorId: string;
   tipo: TipoIncidencia;
-  /** Bici averiada, o la que no se pudo devolver por estar llena la estación. */
+  /** Bici averiada, la que llenó la estación o la que no cupo en ella. */
   bicicletaId: string;
   /** Estación en la que se devolvió la bici averiada, o la que está llena. */
   estacionId: string;
-  /** Usuario que reportó la avería o que intentó devolver la bici. */
+  /** Quien reportó la avería, o quien dejó o intentó dejar la bici en la estación. */
   usuarioId: string;
   descripcion: string;
   estado: EstadoIncidencia;
@@ -95,9 +95,9 @@ export class Incidencia extends AggregateRoot<IncidenciaProps> {
   }
 
   /**
-   * Abre una incidencia nueva, en estado ABIERTA, porque un usuario ha
-   * intentado devolver una bici y la estación no tenía anclajes libres
-   * (E3-112). La descripción es fija: la pone el dominio, no el usuario.
+   * Abre una incidencia nueva, en estado ABIERTA, porque la estación se ha
+   * quedado sin anclajes libres o porque un usuario no ha podido devolver su
+   * bici en ella (E3-112). La descripción es fija: la pone el dominio.
    */
   static abrirPorEstacionLlena(
     id: UniqueEntityID,

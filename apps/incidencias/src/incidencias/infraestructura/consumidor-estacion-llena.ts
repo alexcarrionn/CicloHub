@@ -5,7 +5,7 @@ import { ServicioIncidencias } from '../aplicacion/servicio-incidencias';
 import { aEstacionLlenaRecibida } from './estacion-llena.mapper';
 
 /**
- * Escucha `EstacionLlena`y abre la incidencia para el gestor .
+ * Escucha `EstacionLlena` y abre la incidencia para el gestor.
  *
  * Se suscribe en `onModuleInit` por lo mismo que `ConsumidorAveriaReportada`:
  * después del arranque el bus ya no admite suscripciones nuevas.

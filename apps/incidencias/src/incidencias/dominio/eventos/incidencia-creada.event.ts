@@ -2,8 +2,8 @@ import { DomainEvent } from '@app/shared';
 import { TipoIncidencia } from '../tipo-incidencia';
 
 /**
- * Se ha abierto una incidencia: un usuario devolvió una bici averiada o
- * encontró la estación llena.
+ * Se ha abierto una incidencia: un usuario devolvió una bici averiada o una
+ * estación se quedó sin anclajes libres.
  *
  * Con Event Sourcing este evento no es solo un aviso: es lo que se guarda en
  * KurrentDB y de él sale el estado de la incidencia al rehidratarla.
