@@ -61,8 +61,7 @@ describe('Inscribirse en estaciones', () => {
     cy.get('[data-cy="sin-traslados"]').should('be.visible');
     cy.get('[data-cy="ir-a-estaciones"]').click();
 
-    // Está guardado: sigue ahí al volver a pedir el listado completo.
-    cy.get('[data-cy="ver-todas"]').click();
+    // La navegación devuelve el listado completo y la inscripción persiste.
     cy.get('[data-cy="mis-estaciones"] [data-cy="estacion"]')
       .should('have.length', 1)
       .and('contain.text', ESTACION);

@@ -41,6 +41,26 @@ function mostrarError(mensaje) {
   error.hidden = mensaje === '';
 }
 
+function actualizarEnlaceDetalle(tarjeta, mostrar) {
+  const enlace = tarjeta.querySelector('[data-cy="ver-detalle-estacion"]');
+  if (!mostrar) {
+    enlace?.remove();
+    return;
+  }
+  if (enlace) return;
+
+  const nuevoEnlace = document.createElement('a');
+  nuevoEnlace.className = 'btn btn-outline min-h-11 w-full sm:w-auto';
+  nuevoEnlace.href = `/estaciones/${encodeURIComponent(tarjeta.dataset.estacion)}`;
+  nuevoEnlace.dataset.cy = 'ver-detalle-estacion';
+  nuevoEnlace.textContent = contenedor.dataset.detalle;
+  const nombreAccesible = document.createElement('span');
+  nombreAccesible.className = 'sr-only';
+  nombreAccesible.textContent = `: ${tarjeta.dataset.nombre}`;
+  nuevoEnlace.append(nombreAccesible);
+  tarjeta.querySelector('.card-actions').before(nuevoEnlace);
+}
+
 // Delegación de eventos: un solo listener para los botones de las dos listas.
 // Sigue valiendo cuando una tarjeta cambia de lista.
 contenedor.addEventListener('click', async (evento) => {
@@ -68,6 +88,7 @@ contenedor.addEventListener('click', async (evento) => {
       foco = tarjeta.querySelector(`[data-accion="${accion.contraria}"]`);
       boton.hidden = true;
       foco.hidden = false;
+      actualizarEnlaceDetalle(tarjeta, boton.dataset.accion === 'inscribir');
       colocarEnLista(tarjeta, document.getElementById(accion.destino));
     }
     actualizarListasVacias();
