@@ -68,6 +68,10 @@ comprobar "iniciar un alquiler sin token devuelve 401" 401 '{"codigo":"NO_AUTENT
 peticion POST /api/v1/estaciones '{}'
 comprobar "dar de alta una estación sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
+# Listar las estaciones del gestor (E3-89)
+peticion GET /api/v1/estaciones
+comprobar "listar las estaciones sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
 # Editar y dar de baja una estación (E3-109): también piden token
 peticion PATCH /api/v1/estaciones/0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c '{"nombre":"Calle Mayor, 2"}'
 comprobar "editar una estación sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
