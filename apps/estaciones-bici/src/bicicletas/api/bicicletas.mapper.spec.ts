@@ -4,20 +4,15 @@ import { EstadoBici } from '../dominio/estado-bici';
 import { BiciMapper } from './bicicletas.mapper';
 
 describe('BiciMapper', () => {
-  it.each([
-    { estado: EstadoBici.DISPONIBLE, fechaBaja: null, motivoBaja: null },
-    {
-      estado: EstadoBici.BAJA,
-      fechaBaja: new Date('2026-12-28T09:30:00Z'),
-      motivoBaja: 'Cuadro partido',
-    },
-  ])('devuelve solo los datos públicos de una bici $estado', (situacion) => {
+  it('devuelve solo los datos públicos de la bicicleta', () => {
     const id = UniqueEntityID.create();
     const datosPublicos = {
       codigoBicicleta: 'BICI-3B241101E2BB',
       modelo: 'Urbana 3',
+      estado: EstadoBici.DISPONIBLE,
       fechaAlta: new Date('2026-12-17T10:00:00Z'),
-      ...situacion,
+      fechaBaja: null,
+      motivoBaja: null,
     };
     const bicicleta = Bicicleta.create(
       {

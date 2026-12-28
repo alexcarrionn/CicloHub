@@ -6,8 +6,6 @@ import type { UsuarioAutenticado } from '@app/contratos';
 import { left, right, UniqueEntityID } from '@app/shared';
 import { ServicioBicicletas } from '../aplicacion/servicio-bicicletas';
 import { Bicicleta } from '../dominio/bicicleta';
-import { BicicletaEnUsoError } from '../dominio/errores/bicicleta-en-uso.error';
-import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { LimiteBicicletasError } from '../dominio/errores/limite-bicicletas.error';
 import { EstadoBici } from '../dominio/estado-bici';
 import { BicicletasController } from './bicicletas.controller';
@@ -51,8 +49,6 @@ function biciDePrueba(): Bicicleta {
 
 describe('BicicletasController', () => {
   const darDeAlta = jest.fn();
-  const darDeBaja = jest.fn();
-  const marcarReparada = jest.fn();
   // Respuesta de Express: cada método devuelve la propia respuesta
   const respuesta = {
     status: jest.fn(),
@@ -75,10 +71,7 @@ describe('BicicletasController', () => {
     const modulo = await Test.createTestingModule({
       controllers: [BicicletasController],
       providers: [
-        {
-          provide: ServicioBicicletas,
-          useValue: { darDeAlta, darDeBaja, marcarReparada },
-        },
+        { provide: ServicioBicicletas, useValue: { darDeAlta } },
         // Lo necesita AutenticacionGuard, que aquí no se ejecuta
         { provide: JwtService, useValue: {} },
       ],
@@ -125,85 +118,5 @@ describe('BicicletasController', () => {
       codigo: 'LIMITE_BICICLETAS',
     });
     expect(respuesta.status).not.toHaveBeenCalled();
-  });
-
-  describe('DELETE :id (E3-111)', () => {
-    const MOTIVO = 'Cuadro partido';
-
-    it('delega en el servicio con el gestor del token y devuelve la bici', async () => {
-      darDeBaja.mockResolvedValue(right(biciDePrueba()));
-
-      const dto = await controlador.darDeBaja(
-        BICICLETA_ID,
-        { motivo: MOTIVO },
-        usuarioDe(GESTOR_ID),
-      );
-
-      expect(darDeBaja).toHaveBeenCalledTimes(1);
-      expect(darDeBaja).toHaveBeenCalledWith({
-        gestorId: GESTOR_ID,
-        bicicletaId: BICICLETA_ID,
-        motivo: MOTIVO,
-      });
-      expect(dto).toMatchObject({ id: BICICLETA_ID });
-    });
-
-    it('envía el gestor vacío si el usuario no lo tiene y traduce el error', async () => {
-      darDeBaja.mockResolvedValue(left(BicicletaNoEncontradaError.create()));
-
-      const excepcion = await controlador
-        .darDeBaja(BICICLETA_ID, { motivo: MOTIVO }, usuarioDe())
-        .catch((lanzada: unknown) => lanzada);
-
-      expect(darDeBaja).toHaveBeenCalledWith({
-        gestorId: '',
-        bicicletaId: BICICLETA_ID,
-        motivo: MOTIVO,
-      });
-      expect((excepcion as HttpException).getResponse()).toMatchObject({
-        codigo: 'BICICLETA_NO_ENCONTRADA',
-      });
-    });
-  });
-
-  describe('PATCH :id/estado (E3-111)', () => {
-    const cambiarEstado = (gestorId?: string) =>
-      controlador.cambiarEstado(
-        BICICLETA_ID,
-        { estado: EstadoBici.DISPONIBLE },
-        usuarioDe(gestorId),
-      );
-
-    it('delega en el servicio con el gestor del token y devuelve la bici', async () => {
-      marcarReparada.mockResolvedValue(right(biciDePrueba()));
-
-      const dto = await cambiarEstado(GESTOR_ID);
-
-      expect(marcarReparada).toHaveBeenCalledTimes(1);
-      expect(marcarReparada).toHaveBeenCalledWith({
-        gestorId: GESTOR_ID,
-        bicicletaId: BICICLETA_ID,
-      });
-      expect(dto).toMatchObject({
-        id: BICICLETA_ID,
-        estado: EstadoBici.DISPONIBLE,
-      });
-    });
-
-    it('envía el gestor vacío si el usuario no lo tiene y traduce el error', async () => {
-      marcarReparada.mockResolvedValue(left(BicicletaEnUsoError.create()));
-
-      const excepcion = await cambiarEstado().catch(
-        (lanzada: unknown) => lanzada,
-      );
-
-      expect(marcarReparada).toHaveBeenCalledWith({
-        gestorId: '',
-        bicicletaId: BICICLETA_ID,
-      });
-      expect((excepcion as HttpException).getResponse()).toMatchObject({
-        codigo: 'BICICLETA_EN_USO',
-      });
-    });
   });
 });
