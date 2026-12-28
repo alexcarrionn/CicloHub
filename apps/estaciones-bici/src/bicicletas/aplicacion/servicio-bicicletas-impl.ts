@@ -1,13 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
+import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { Bicicleta } from '../dominio/bicicleta';
+import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { PasoPorEstacion } from '../dominio/paso-por-estacion';
 import { LimitesGestor } from './limites-gestor';
+import { Reloj } from './reloj';
 import {
   ErrorAltaBicicleta,
+  ErrorBajaBicicleta,
+  ErrorReparacionBicicleta,
   ServicioBicicletas,
   SolicitudAltaBicicleta,
+  SolicitudBajaBicicleta,
+  SolicitudReparacionBicicleta,
 } from './servicio-bicicletas';
 import { RepositoriosTransaccion, Transaccion } from './transaccion';
 
@@ -16,6 +23,7 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
   constructor(
     private readonly transaccion: Transaccion,
     private readonly limitesGestor: LimitesGestor,
+    private readonly reloj: Reloj,
   ) {
     super();
   }
@@ -33,6 +41,86 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
         maxBicicletas,
         repositorios,
       ),
+    );
+  }
+
+  darDeBaja({
+    gestorId,
+    bicicletaId,
+    motivo,
+  }: SolicitudBajaBicicleta): Promise<Either<ErrorBajaBicicleta, Bicicleta>> {
+    // La bici, su anclaje y los eventos se guardan juntos, o no se guarda nada
+    return this.transaccion.ejecutar(
+      async ({ bicicletas, estaciones, outbox }) => {
+        const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
+          bicicletaId,
+          gestorId,
+        );
+        if (bicicleta === null) {
+          return left(BicicletaNoEncontradaError.create());
+        }
+
+        const baja = bicicleta.darDeBaja(motivo, this.reloj.ahora());
+        if (baja.isLeft()) {
+          return left(baja.value);
+        }
+
+        // Si no está en ninguna estación, no hay anclaje que liberar
+        const estacion = await estaciones.findByBicicletaParaModificar(
+          bicicletaId,
+          gestorId,
+        );
+        if (estacion !== null) {
+          const liberacion = estacion.liberarBicicleta(bicicletaId);
+          if (liberacion.isLeft()) {
+            return left(liberacion.value);
+          }
+          await estaciones.save(estacion);
+        }
+
+        await bicicletas.save(bicicleta);
+        await outbox.guardarEventos(bicicleta.pullDomainEvents());
+        return right(bicicleta);
+      },
+    );
+  }
+
+  marcarReparada({
+    gestorId,
+    bicicletaId,
+  }: SolicitudReparacionBicicleta): Promise<
+    Either<ErrorReparacionBicicleta, Bicicleta>
+  > {
+    return this.transaccion.ejecutar(
+      async ({ bicicletas, estaciones, outbox }) => {
+        const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
+          bicicletaId,
+          gestorId,
+        );
+        if (bicicleta === null) {
+          return left(BicicletaNoEncontradaError.create());
+        }
+
+        // Una bici alquilada tampoco está anclada, pero su error es otro: por
+        // eso solo se mira el anclaje de las NO_DISPONIBLE
+        const estacion = await estaciones.findByBicicletaParaModificar(
+          bicicletaId,
+          gestorId,
+        );
+        if (bicicleta.estaNoDisponible() && estacion === null) {
+          return left(BicicletaNoAncladaError.create());
+        }
+
+        const reparacion = bicicleta.marcarReparada(this.reloj.ahora());
+        if (reparacion.isLeft()) {
+          return left(reparacion.value);
+        }
+
+        // La estación no se guarda: la bici sigue en el mismo anclaje
+        await bicicletas.save(bicicleta);
+        await outbox.guardarEventos(bicicleta.pullDomainEvents());
+        return right(bicicleta);
+      },
     );
   }
 

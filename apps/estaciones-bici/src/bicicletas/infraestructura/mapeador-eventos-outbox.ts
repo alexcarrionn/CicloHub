@@ -1,6 +1,7 @@
 import {
   crearEventoIntegracion,
   DatosBicicletaDadaDeAlta,
+  DatosBicicletaDadaDeBaja,
   DatosEstacionLlena,
   DatosEstadoBicicletaCambiado,
   EVENTOS_INTEGRACION,
@@ -10,6 +11,7 @@ import { crearMensajeOutbox, MensajeOutboxEntity } from '@app/persistencia';
 import { EstacionLlenaEvent } from '../../estaciones/dominio/eventos/estacion-llena.event';
 import { BicicletaDadaDeAltaEvent } from '../dominio/eventos/bicicleta-dada-de-alta.event';
 import { EstadoBicicletaCambiadoEvent } from '../dominio/eventos/estado-bicicleta-cambiado.event';
+import { BicicletaDadaDeBajaEvent } from '../dominio/eventos/bicicleta-dada-de-baja.event';
 
 /** Convierte eventos de bicicleta en mensajes durables para su publicación. */
 export class MapeadorEventosOutbox {
@@ -39,6 +41,19 @@ export class MapeadorEventosOutbox {
           gestorId: evento.gestorId,
           estadoAnterior: evento.estadoAnterior,
           estadoNuevo: evento.estadoNuevo,
+        },
+      });
+
+      return crearMensajeOutbox(sobre, evento.bicicletaId, secuencia);
+    }
+
+    if (evento instanceof BicicletaDadaDeBajaEvent) {
+      const sobre = crearEventoIntegracion<DatosBicicletaDadaDeBaja>({
+        tipo: EVENTOS_INTEGRACION.BICICLETA_DADA_DE_BAJA,
+        ocurridoEn: evento.occurredOn,
+        datos: {
+          bicicletaId: evento.bicicletaId,
+          gestorId: evento.gestorId,
         },
       });
 
