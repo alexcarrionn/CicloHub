@@ -1,17 +1,14 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
+import {
+  COLECCIONES,
+  type InscripcionJson,
+} from '../../compartido/infraestructura/colecciones-json-server';
 import type { ActividadTransportista } from '../dominio/actividad-transportista';
 import { ActividadNoDisponibleError } from '../dominio/actividad-no-disponible.error';
 import { RepositorioActividad } from '../dominio/repositorio-actividad';
 import type { Traslado } from '../dominio/traslado';
-
-/** Formato de cada colección en `db.json`. Es el modelo de persistencia. */
-export interface InscripcionJson {
-  id: string;
-  transportistaId: string;
-  estacionId: string;
-}
 
 export interface BiciEnTransitoJson {
   id: string;
@@ -30,12 +27,6 @@ export interface TrasladoJson {
   fecha: string;
 }
 
-export const COLECCIONES = {
-  INSCRIPCIONES: 'inscripciones',
-  BICIS_EN_TRANSITO: 'bicisEnTransito',
-  TRASLADOS: 'traslados',
-} as const;
-
 /** Mapper del modelo de persistencia (fecha en texto ISO) al de dominio. */
 export function aTraslado(json: TrasladoJson): Traslado {
   return {
@@ -46,7 +37,7 @@ export function aTraslado(json: TrasladoJson): Traslado {
   };
 }
 
-/** Adaptador del puerto contra json-server, con el HttpService (Axios) de Nest. */
+/** Adaptador del puerto contra json-server, con el HttpService de Nest. */
 @Injectable()
 export class RepositorioActividadJsonServer extends RepositorioActividad {
   constructor(private readonly http: HttpService) {
@@ -68,8 +59,10 @@ export class RepositorioActividadJsonServer extends RepositorioActividad {
         this.listar<TrasladoJson>(COLECCIONES.TRASLADOS, transportistaId),
       ]);
       return {
-        estacionesInscritas: inscripciones.map((i) => i.estacionId),
-        bicisEnTransito: bicisEnTransito.map((b) => b.bicicletaId),
+        estacionesInscritas: inscripciones.map(
+          (inscripcion) => inscripcion.estacionId,
+        ),
+        bicisEnTransito: bicisEnTransito.map((bici) => bici.bicicletaId),
         traslados: traslados.map(aTraslado),
       };
     } catch (error) {

@@ -79,7 +79,7 @@ Para llamar a la API, importa `CiclohubModule` y usa `ClienteCiclohub.pedir()`. 
 
 ## Estructura
 
-`src/transportistas/` (cuentas) y `src/autenticacion/` (sesión) siguen las capas del backend: `dominio`, `aplicacion`, `infraestructura` y `api`, con errores mediante `Either`. `src/compartido/` tiene una copia de `Either`, porque la app no importa `libs/`.
+`src/transportistas/` (cuentas) y `src/autenticacion/` (sesión) siguen las capas del backend: `dominio`, `aplicacion`, `infraestructura` y `api`, con errores mediante `Either`. `src/actividad/` contiene el modelo y el puerto compartidos para leer inscripciones, bicis en tránsito y traslados desde json-server; `src/informes/` consume ese puerto para generar el PDF. `src/compartido/` reúne tipos de json-server y una copia de `Either`, porque la app no importa `libs/`.
 
 ## Comprobaciones
 

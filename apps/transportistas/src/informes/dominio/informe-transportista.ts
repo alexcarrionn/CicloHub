@@ -1,5 +1,5 @@
-import type { ActividadTransportista } from './actividad-transportista';
-import type { Traslado } from './traslado';
+import type { ActividadTransportista } from '../../actividad/dominio/actividad-transportista';
+import type { Traslado } from '../../actividad/dominio/traslado';
 
 /** Los meses se cuentan en hora de Madrid, como el resto de CicloHub. */
 export const ZONA_HORARIA_INFORME = 'Europe/Madrid';

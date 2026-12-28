@@ -1,6 +1,6 @@
 import type { Traslado } from './traslado';
 
-/** Lo que ha hecho un transportista, tal como lo guarda la app de transportistas. */
+/** Actividad local propia de un transportista, filtrada por su identificador. */
 export interface ActividadTransportista {
   /** Identificadores de las estaciones de CicloHub en las que está inscrito. */
   readonly estacionesInscritas: readonly string[];

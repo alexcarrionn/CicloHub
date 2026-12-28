@@ -1,5 +1,5 @@
-import type { ActividadTransportista } from '../../src/informes/dominio/actividad-transportista';
-import type { Traslado } from '../../src/informes/dominio/traslado';
+import type { ActividadTransportista } from '../../src/actividad/dominio/actividad-transportista';
+import type { Traslado } from '../../src/actividad/dominio/traslado';
 import type { UsuarioSesion } from '../../src/autenticacion/api/sesion';
 
 /** Datos ficticios compartidos por las pruebas del informe. */

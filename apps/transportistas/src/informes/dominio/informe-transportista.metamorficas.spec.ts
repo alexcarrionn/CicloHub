@@ -5,9 +5,9 @@ import {
   TRANSPORTISTA,
   traslado,
 } from '../../../test/datos/actividad';
-import type { ActividadTransportista } from './actividad-transportista';
+import type { ActividadTransportista } from '../../actividad/dominio/actividad-transportista';
 import { InformeTransportista } from './informe-transportista';
-import type { Traslado } from './traslado';
+import type { Traslado } from '../../actividad/dominio/traslado';
 
 function informeCon(actividad: ActividadTransportista): InformeTransportista {
   return InformeTransportista.crear({
