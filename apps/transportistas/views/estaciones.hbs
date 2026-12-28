@@ -21,11 +21,14 @@
       <div class="alert alert-error mb-4" id="error-estaciones" role="alert" data-cy="error-estaciones" hidden></div>
 
       <section class="mb-8" aria-labelledby="titulo-mis-estaciones">
-        <h2 class="mb-4 text-lg font-semibold" id="titulo-mis-estaciones">{{textos.misEstaciones}}</h2>
-        <p data-vacia="mis-estaciones" data-cy="sin-mis-estaciones" {{#if listado.inscritas.length}}hidden{{/if}}>{{#if busqueda}}{{textos.ningunaMiaCoincide}}{{else}}{{textos.sinMisEstaciones}}{{/if}}</p>
+        <h2 class="mb-4 text-lg font-semibold" id="titulo-mis-estaciones" tabindex="-1">{{textos.misEstaciones}}</h2>
+        <p data-vacia="mis-estaciones" data-cy="sin-mis-estaciones" {{#if listado.inscritas.length}}hidden{{else if listado.noDisponibles.length}}hidden{{/if}}>{{#if busqueda}}{{textos.ningunaMiaCoincide}}{{else}}{{textos.sinMisEstaciones}}{{/if}}</p>
         <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" id="mis-estaciones" data-cy="mis-estaciones">
           {{#each listado.inscritas}}
             {{> tarjeta-estacion inscrita=true textos=@root.textos}}
+          {{/each}}
+          {{#each listado.noDisponibles}}
+            {{> tarjeta-no-disponible id=this textos=@root.textos}}
           {{/each}}
         </ul>
       </section>

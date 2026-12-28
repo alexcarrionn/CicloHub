@@ -45,6 +45,8 @@ export interface TextosAplicacion {
   avisoInscrito: string;
   avisoDesinscrito: string;
   estacionNoEncontrada: string;
+  estacionNoDisponible: string;
+  ayudaNoDisponible: string;
   estacionNoInscrita: string;
   errores: Readonly<Record<CodigoErrorCampo, string>>;
 }
@@ -96,6 +98,9 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     desinscribirme: 'Desinscribirme',
     avisoInscrito: 'Inscripción hecha',
     avisoDesinscrito: 'Ya no estás en la estación',
+    estacionNoDisponible: 'Estación no disponible',
+    ayudaNoDisponible:
+      'CicloHub ya no ofrece esta estación. Puedes desinscribirte.',
     estacionNoEncontrada:
       'Esta estación ya no está disponible. Recarga la página.',
     estacionNoInscrita:
@@ -152,6 +157,9 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     desinscribirme: 'Unregister',
     avisoInscrito: 'Registered at',
     avisoDesinscrito: 'No longer registered at',
+    estacionNoDisponible: 'Station unavailable',
+    ayudaNoDisponible:
+      'CicloHub no longer offers this station. You can unregister.',
     estacionNoEncontrada:
       'This station is no longer available. Reload the page.',
     estacionNoInscrita:

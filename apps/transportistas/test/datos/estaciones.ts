@@ -27,7 +27,7 @@ export const ESTACIONES: readonly Estacion[] = [CAMPUS, CAMION, MAYOR];
 export class CatalogoEnMemoria extends CatalogoEstaciones {
   fallo: Error | null = null;
 
-  constructor(private readonly estaciones: readonly Estacion[] = ESTACIONES) {
+  constructor(public estaciones: readonly Estacion[] = ESTACIONES) {
     super();
   }
 

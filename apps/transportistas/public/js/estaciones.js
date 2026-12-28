@@ -17,10 +17,12 @@ const ACCIONES = {
   },
 };
 
-// Pone la tarjeta en su sitio: las listas van por orden de nombre.
+// Pone la tarjeta en su sitio: las listas van por orden de nombre,
+// con las no disponibles al final.
 function colocarEnLista(tarjeta, lista) {
   const siguiente = [...lista.children].find(
     (otra) =>
+      'noDisponible' in otra.dataset ||
       otra.dataset.nombre.localeCompare(tarjeta.dataset.nombre, 'es') > 0,
   );
   lista.insertBefore(tarjeta, siguiente ?? null);
@@ -57,16 +59,20 @@ contenedor.addEventListener('click', async (evento) => {
     await axios[accion.metodo](
       `/estaciones/${encodeURIComponent(estacion)}/inscripcion`,
     );
-    const contrario = tarjeta.querySelector(
-      `[data-accion="${accion.contraria}"]`,
-    );
-    boton.hidden = true;
-    contrario.hidden = false;
-    colocarEnLista(tarjeta, document.getElementById(accion.destino));
+    // Al mover o quitar la tarjeta se pierde el foco: se deja en su nuevo botón
+    // o, si ya no hay tarjeta, en el título de la lista.
+    let foco = document.getElementById('titulo-mis-estaciones');
+    if ('noDisponible' in tarjeta.dataset) {
+      tarjeta.remove(); // no pasa a «otras»: ya no se puede volver a inscribir
+    } else {
+      foco = tarjeta.querySelector(`[data-accion="${accion.contraria}"]`);
+      boton.hidden = true;
+      foco.hidden = false;
+      colocarEnLista(tarjeta, document.getElementById(accion.destino));
+    }
     actualizarListasVacias();
     aviso.textContent = `${accion.aviso}: ${nombre}`;
-    // Al mover la tarjeta se pierde el foco: se deja en su nuevo botón.
-    contrario.focus();
+    foco.focus();
   } catch (error) {
     if (error.response?.status === 401) {
       window.location.href = '/login'; // la sesión ha caducado

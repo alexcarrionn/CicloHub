@@ -16,6 +16,11 @@ export class ListadoEstaciones {
   private constructor(
     readonly inscritas: readonly Estacion[],
     readonly otras: readonly Estacion[],
+    /**
+     * Ids de las inscripciones cuya estación ya no está en el catálogo, por
+     * ejemplo porque se ha dado de baja. Se enseñan para poder desinscribirse.
+     */
+    readonly noDisponibles: readonly string[],
   ) {}
 
   static crear(
@@ -23,15 +28,18 @@ export class ListadoEstaciones {
     idsInscritas: readonly string[],
   ): ListadoEstaciones {
     const ids = new Set(idsInscritas);
+    const catalogo = new Set(estaciones.map(({ id }) => id));
     return new ListadoEstaciones(
       estaciones.filter(({ id }) => ids.has(id)),
       estaciones.filter(({ id }) => !ids.has(id)),
+      [...ids].filter((id) => !catalogo.has(id)),
     );
   }
 
   /**
    * Las estaciones que tienen todas las palabras en el nombre (calle y número)
    * o en el código postal, en cualquier orden. Sin palabras, todas.
+   * De las no disponibles no se sabe la dirección: no salen al buscar.
    */
   buscar(texto: string): ListadoEstaciones {
     const palabras = normalizar(texto).split(/\s+/).filter(Boolean);
@@ -42,6 +50,7 @@ export class ListadoEstaciones {
     return new ListadoEstaciones(
       this.inscritas.filter(coincide),
       this.otras.filter(coincide),
+      palabras.length === 0 ? this.noDisponibles : [],
     );
   }
 }

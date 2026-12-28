@@ -12,6 +12,8 @@ import { CAMION, CAMPUS, CatalogoEnMemoria, MAYOR } from './datos/estaciones';
 import { crearJsonServerSimulado } from './json-server-simulado';
 import { registrarYEntrar } from './utilidades/entrar';
 
+const DE_BAJA = 'e-dada-de-baja';
+
 describe('Vista de estaciones', () => {
   let aplicacion: NestExpressApplication;
   let guion: string;
@@ -48,9 +50,10 @@ describe('Vista de estaciones', () => {
       join(__dirname, '..', 'public', 'js', 'estaciones.js'),
       'utf8',
     );
+    const jsonServer = crearJsonServerSimulado();
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(HttpService)
-      .useValue(crearJsonServerSimulado())
+      .useValue(jsonServer)
       .overrideProvider(CatalogoEstaciones)
       .useValue(new CatalogoEnMemoria())
       .compile();
@@ -58,13 +61,19 @@ describe('Vista de estaciones', () => {
     configurarAplicacion(aplicacion);
     await aplicacion.init();
 
-    // La vista de alguien que ya está inscrito en la Plaza Mayor.
+    // La vista de alguien que ya está inscrito en la Plaza Mayor y
+    // en otra estación que después se ha dado de baja.
     const servidor = aplicacion.getHttpServer();
     const cookie = await registrarYEntrar(servidor, 'lucia@ejemplo.es');
     await request(servidor)
       .post(`/estaciones/${MAYOR.id}/inscripcion`)
       .set('Cookie', cookie)
       .expect(204);
+    jsonServer.inscripciones.push({
+      ...jsonServer.inscripciones[0],
+      id: 'baja',
+      estacionId: DE_BAJA,
+    });
     const respuesta = await request(servidor)
       .get('/estaciones?lang=es')
       .set('Cookie', cookie)
@@ -109,7 +118,7 @@ describe('Vista de estaciones', () => {
     expect(axios.post).toHaveBeenCalledWith(
       `/estaciones/${CAMION.id}/inscripcion`,
     );
-    expect(idsDe('mis-estaciones')).toEqual([CAMION.id, MAYOR.id]);
+    expect(idsDe('mis-estaciones')).toEqual([CAMION.id, MAYOR.id, DE_BAJA]);
     expect(idsDe('otras-estaciones')).toEqual([CAMPUS.id]);
     expect(boton(CAMPUS.id, 'inscribir')).toBeVisible();
     expect(elemento('#aviso-estaciones')).toHaveTextContent(
@@ -124,8 +133,19 @@ describe('Vista de estaciones', () => {
     await pulsar(boton(CAMION.id, 'desinscribir'));
 
     expect(axios.delete).toHaveBeenCalledTimes(1);
+    expect(idsDe('mis-estaciones')).toEqual([MAYOR.id, DE_BAJA]);
+    expect(idsDe('otras-estaciones')).toEqual([CAMPUS.id, CAMION.id]);
+  });
+
+  it('al desinscribirse de una no disponible, la quita sin pasarla a las demás', async () => {
+    await pulsar(boton(DE_BAJA, 'desinscribir'));
+
+    expect(axios.delete).toHaveBeenCalledWith(
+      `/estaciones/${DE_BAJA}/inscripcion`,
+    );
     expect(idsDe('mis-estaciones')).toEqual([MAYOR.id]);
     expect(idsDe('otras-estaciones')).toEqual([CAMPUS.id, CAMION.id]);
+    expect(elemento('#titulo-mis-estaciones')).toHaveFocus();
   });
 
   it('funciona al pulsar dentro del botón y no al pulsar la tarjeta', async () => {
@@ -140,6 +160,8 @@ describe('Vista de estaciones', () => {
   it('enseña el aviso de lista vacía al salir de la última estación', async () => {
     expect(elemento('[data-vacia="mis-estaciones"]')).not.toBeVisible();
 
+    await pulsar(boton(DE_BAJA, 'desinscribir'));
+    expect(elemento('[data-vacia="mis-estaciones"]')).not.toBeVisible();
     await pulsar(boton(MAYOR.id, 'desinscribir'));
 
     expect(elemento('[data-vacia="mis-estaciones"]')).toBeVisible();

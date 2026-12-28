@@ -144,6 +144,32 @@ describe('Estaciones del transportista (E3-89)', () => {
     expect(jsonServer.inscripciones).toEqual([]);
   });
 
+  it('si dan de baja una de mis estaciones, sale como no disponible y puedo desinscribirme', async () => {
+    await inscripcion('post', MAYOR.id).expect(HttpStatus.NO_CONTENT);
+    catalogo.estaciones = [CAMPUS, CAMION];
+
+    const { text } = await ver('/estaciones?lang=es').expect(HttpStatus.OK);
+    expect(nombresDe(text, 'mis-estaciones')).toEqual([
+      'Estación no disponible',
+    ]);
+    expect(text).toContain(`data-estacion="${MAYOR.id}"`);
+
+    await inscripcion('delete', MAYOR.id).expect(HttpStatus.NO_CONTENT);
+    await expect(misEstaciones()).resolves.toEqual([]);
+    expect(jsonServer.inscripciones).toEqual([]);
+  });
+
+  it('varias inscripciones iguales a la vez dan todas 204 y se guarda una', async () => {
+    const respuestas = await Promise.all(
+      Array.from({ length: 5 }, () => inscripcion('post', CAMPUS.id)),
+    );
+
+    expect(respuestas.map(({ status }) => status)).toEqual(
+      Array.from({ length: 5 }, () => HttpStatus.NO_CONTENT),
+    );
+    expect(jsonServer.inscripciones).toHaveLength(1);
+  });
+
   it('las inscripciones de cada transportista son suyas', async () => {
     const otra = await registrarYEntrar(servidor(), 'marcos@ejemplo.es');
     await inscripcion('post', MAYOR.id).expect(HttpStatus.NO_CONTENT);

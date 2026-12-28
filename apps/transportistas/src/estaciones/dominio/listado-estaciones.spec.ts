@@ -14,11 +14,24 @@ describe('ListadoEstaciones', () => {
     expect(listado.otras).toEqual([CAMPUS, CAMION]);
   });
 
-  it('no enseña una inscripción cuya estación ya no está en el catálogo', () => {
-    const conBaja = ListadoEstaciones.crear(ESTACIONES, ['e-dada-de-baja']);
+  describe('con una inscripción cuya estación ya no está en el catálogo', () => {
+    const conBaja = ListadoEstaciones.crear(ESTACIONES, [
+      MAYOR.id,
+      'e-dada-de-baja',
+    ]);
 
-    expect(conBaja.inscritas).toEqual([]);
-    expect(conBaja.otras).toEqual(ESTACIONES);
+    it('la separa como no disponible', () => {
+      expect(conBaja.inscritas).toEqual([MAYOR]);
+      expect(conBaja.otras).toEqual([CAMPUS, CAMION]);
+      expect(conBaja.noDisponibles).toEqual(['e-dada-de-baja']);
+    });
+
+    it.each([
+      ['sale si no se busca nada', ' ', ['e-dada-de-baja']],
+      ['no sale al buscar, porque no se sabe su dirección', 'mayor', []],
+    ])('%s', (_caso, texto, esperadas) => {
+      expect(conBaja.buscar(texto).noDisponibles).toEqual(esperadas);
+    });
   });
 
   it('busca a la vez en las inscritas y en las demás', () => {

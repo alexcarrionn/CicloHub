@@ -41,15 +41,15 @@ Para desarrollo, `npm run start:dev` compila los estilos y arranca Nest en modo 
 
 ## Rutas
 
-| Ruta                               | Qué hace                           |
-| ---------------------------------- | ---------------------------------- |
-| `GET /`                            | Portada, pública                   |
-| `GET /registro` y `POST /registro` | Formulario y creación de la cuenta |
-| `GET /login` y `POST /login`       | Formulario e inicio de sesión      |
-| `POST /logout`                     | Cierra la sesión                   |
-| `GET /estaciones?buscar=` | Listado y búsqueda de estaciones (privada) |
-| `POST` y `DELETE /estaciones/:estacionId/inscripcion` | Inscribirse y desinscribirse (privada) |
-| `GET /informe` y `GET /informe/descarga` | Informe en PDF: lo abre en el navegador o lo descarga (privada) |
+| Ruta                                                  | Qué hace                                                        |
+| ----------------------------------------------------- | --------------------------------------------------------------- |
+| `GET /`                                               | Portada, pública                                                |
+| `GET /registro` y `POST /registro`                    | Formulario y creación de la cuenta                              |
+| `GET /login` y `POST /login`                          | Formulario e inicio de sesión                                   |
+| `POST /logout`                                        | Cierra la sesión                                                |
+| `GET /estaciones?buscar=`                             | Listado y búsqueda de estaciones (privada)                      |
+| `POST` y `DELETE /estaciones/:estacionId/inscripcion` | Inscribirse y desinscribirse (privada)                          |
+| `GET /informe` y `GET /informe/descarga`              | Informe en PDF: lo abre en el navegador o lo descarga (privada) |
 
 Cada IP puede hacer 10 intentos de login por minuto y 10 de registro por hora, contando también los correctos. Al pasarse, la app responde 429. Los contadores están en memoria: al reiniciar la app empiezan de cero.
 
@@ -65,6 +65,7 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 
 - `GET /estaciones` enseña las estaciones de CicloHub en dos listas: las del transportista y las demás. `buscar` filtra por calle y código postal, sin distinguir mayúsculas ni tildes.
 - Las inscripciones se guardan en json-server (colección `inscripciones`). Los datos de las estaciones no se copian: se piden a CicloHub cada vez.
+- Si una de sus estaciones se da de baja, sale en «Mis estaciones» como no disponible, solo con el botón para desinscribirse.
 - `public/js/estaciones.js` usa delegación de eventos: un solo listener para los botones de las dos listas.
 - Solo se puede recoger o dejar una bici en una estación en la que se está inscrito. Lo comprueba `EstacionInscritaGuard`, en rutas con `:estacionId` y detrás de `SesionGuard`: `@UseGuards(SesionGuard, EstacionInscritaGuard)`.
 
