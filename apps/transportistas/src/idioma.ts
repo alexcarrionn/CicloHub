@@ -26,6 +26,28 @@ export interface TextosAplicacion {
   revisaCampos: string;
   servidorNoDisponible: string;
   demasiadosIntentos: string;
+  menu: string;
+  estaciones: string;
+  buscarEstacion: string;
+  ayudaBuscar: string;
+  buscar: string;
+  verTodas: string;
+  sinResultados: string;
+  misEstaciones: string;
+  sinMisEstaciones: string;
+  ningunaMiaCoincide: string;
+  otrasEstaciones: string;
+  sinOtrasEstaciones: string;
+  codigoPostal: string;
+  anclajes: string;
+  inscribirme: string;
+  desinscribirme: string;
+  avisoInscrito: string;
+  avisoDesinscrito: string;
+  estacionNoEncontrada: string;
+  estacionNoDisponible: string;
+  ayudaNoDisponible: string;
+  estacionNoInscrita: string;
   errores: Readonly<Record<CodigoErrorCampo, string>>;
 }
 
@@ -56,6 +78,33 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
       'No hemos podido conectar. Espera un momento y vuelve a intentarlo.',
     demasiadosIntentos:
       'Demasiados intentos. Espera un poco y vuelve a probar.',
+    menu: 'Menú',
+    estaciones: 'Estaciones',
+    buscarEstacion: 'Buscar una estación',
+    ayudaBuscar: 'Por calle o código postal.',
+    buscar: 'Buscar',
+    verTodas: 'Ver todas las estaciones',
+    sinResultados:
+      'Ninguna estación coincide con la búsqueda. Prueba con otra calle o código postal.',
+    misEstaciones: 'Mis estaciones',
+    sinMisEstaciones:
+      'Todavía no estás en ninguna estación. Inscríbete en las que te toquen.',
+    ningunaMiaCoincide: 'Ninguna de tus estaciones coincide con la búsqueda.',
+    otrasEstaciones: 'Otras estaciones',
+    sinOtrasEstaciones: 'No hay más estaciones.',
+    codigoPostal: 'Código postal',
+    anclajes: 'Anclajes',
+    inscribirme: 'Inscribirme',
+    desinscribirme: 'Desinscribirme',
+    avisoInscrito: 'Inscripción hecha',
+    avisoDesinscrito: 'Ya no estás en la estación',
+    estacionNoDisponible: 'Estación no disponible',
+    ayudaNoDisponible:
+      'CicloHub ya no ofrece esta estación. Puedes desinscribirte.',
+    estacionNoEncontrada:
+      'Esta estación ya no está disponible. Recarga la página.',
+    estacionNoInscrita:
+      'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
     errores: {
       nombreObligatorio: 'Escribe tu nombre completo.',
       emailObligatorio: 'Escribe tu email.',
@@ -88,6 +137,33 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     revisaCampos: 'Check the highlighted fields.',
     servidorNoDisponible: "We couldn't connect. Wait a moment and try again.",
     demasiadosIntentos: 'Too many attempts. Wait a while and try again.',
+    menu: 'Menu',
+    estaciones: 'Stations',
+    buscarEstacion: 'Find a station',
+    ayudaBuscar: 'By street or postcode.',
+    buscar: 'Search',
+    verTodas: 'See all stations',
+    sinResultados:
+      'No station matches your search. Try another street or postcode.',
+    misEstaciones: 'My stations',
+    sinMisEstaciones:
+      'You are not registered at any station yet. Register at the ones you need.',
+    ningunaMiaCoincide: 'None of your stations match the search.',
+    otrasEstaciones: 'Other stations',
+    sinOtrasEstaciones: 'There are no more stations.',
+    codigoPostal: 'Postcode',
+    anclajes: 'Docks',
+    inscribirme: 'Register',
+    desinscribirme: 'Unregister',
+    avisoInscrito: 'Registered at',
+    avisoDesinscrito: 'No longer registered at',
+    estacionNoDisponible: 'Station unavailable',
+    ayudaNoDisponible:
+      'CicloHub no longer offers this station. You can unregister.',
+    estacionNoEncontrada:
+      'This station is no longer available. Reload the page.',
+    estacionNoInscrita:
+      'You are not registered at this station. Register to pick up or drop off bikes.',
     errores: {
       nombreObligatorio: 'Enter your full name.',
       emailObligatorio: 'Enter your email.',

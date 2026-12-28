@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AutenticacionModule } from './autenticacion/autenticacion.module';
+import { EstacionesModule } from './estaciones/estaciones.module';
 import { InformesModule } from './informes/informes.module';
 import { TransportistasModule } from './transportistas/transportistas.module';
 
@@ -14,6 +15,7 @@ import { TransportistasModule } from './transportistas/transportistas.module';
     AutenticacionModule,
     TransportistasModule,
     InformesModule,
+    EstacionesModule,
   ],
   controllers: [AppController],
 })

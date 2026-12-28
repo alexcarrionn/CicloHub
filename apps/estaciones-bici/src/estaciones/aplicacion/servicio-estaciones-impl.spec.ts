@@ -60,6 +60,47 @@ describe('ServicioEstacionesImpl', () => {
     servicio = modulo.get(ServicioEstaciones);
   });
 
+  describe('listar (E3-89)', () => {
+    const ALTAS = [
+      solicitud({ nombre: 'Plaza Nueva' }),
+      solicitud({ nombre: 'Ávila, 2', latitud: 38 }),
+      solicitud({ nombre: 'Calle Mayor', latitud: 38.1 }),
+      solicitud({ nombre: 'De otro gestor', gestorId: OTRO_GESTOR_ID }),
+    ];
+
+    beforeEach(async () => {
+      await ALTAS.reduce<Promise<unknown>>(
+        (anterior, alta) => anterior.then(() => servicio.darDeAlta(alta)),
+        Promise.resolve(),
+      );
+    });
+
+    const nombres = async (gestorId: string) =>
+      (await servicio.listar(gestorId)).map((e) => e.ubicacion.nombre);
+
+    it('devuelve solo las del gestor, ordenadas por nombre', async () => {
+      await expect(nombres(GESTOR_ID)).resolves.toEqual([
+        'Ávila, 2',
+        'Calle Mayor',
+        'Plaza Nueva',
+      ]);
+    });
+
+    it('no incluye las dadas de baja', async () => {
+      const [primera] = await servicio.listar(GESTOR_ID);
+      await servicio.darDeBaja(primera.id.value, GESTOR_ID);
+
+      await expect(nombres(GESTOR_ID)).resolves.toEqual([
+        'Calle Mayor',
+        'Plaza Nueva',
+      ]);
+    });
+
+    it('devuelve una lista vacía si el gestor no tiene estaciones', async () => {
+      await expect(nombres('')).resolves.toEqual([]);
+    });
+  });
+
   it('da de alta la estación con los datos de la solicitud y la guarda', async () => {
     const resultado = await servicio.darDeAlta(solicitud());
 

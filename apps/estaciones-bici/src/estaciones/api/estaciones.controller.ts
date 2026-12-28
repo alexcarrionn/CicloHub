@@ -117,6 +117,28 @@ export class EstacionesController {
     respuesta.status(HttpStatus.CREATED).location(url).json(estacion);
   }
 
+  @Get()
+  @Roles('GESTOR', 'TRANSPORTISTA')
+  @ApiOperation({
+    summary: 'Lista las estaciones activas del gestor, por nombre (E3-89)',
+  })
+  @ApiOkResponse({ type: EstacionResponseDto, isArray: true })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'NO_AUTENTICADO',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'ROL_NO_PERMITIDO',
+  })
+  async listar(
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<EstacionResponseDto[]> {
+    // Sale siempre del token. Si falta, no encuentra ninguna estación.
+    const estaciones = await this.servicio.listar(usuario.gestorId ?? '');
+    return estaciones.map((estacion) => EstacionMapper.aDto(estacion));
+  }
+
   @Get('cercanas')
   @Roles('USUARIO')
   @ApiOperation({

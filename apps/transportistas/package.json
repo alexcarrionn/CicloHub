@@ -12,6 +12,7 @@
     "start:dev": "npm run build:css && nest start --watch",
     "start:prod": "node dist/main.js",
     "api": "node -e \"const fs=require('node:fs');fs.existsSync('db.json')||fs.copyFileSync('db.example.json','db.json')\" && json-server db.json --host 127.0.0.1 --port 3006",
+    "api:pruebas": "node -e \"require('node:fs').copyFileSync('db.example.json','db.pruebas.json')\" && json-server db.pruebas.json --host 127.0.0.1 --port 3006",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p cypress/tsconfig.json",
     "test": "npm run build:css && jest --config jest.config.cjs",
     "test:watch": "jest --config jest.config.cjs --watch",

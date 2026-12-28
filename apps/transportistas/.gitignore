@@ -14,3 +14,4 @@ cypress/downloads/
 
 # Datos locales de json-server: tienen emails y hashes de contraseñas.
 db.json
+db.pruebas.json

@@ -20,7 +20,12 @@ import type {
 /** Código de error de la API cuando falta el token o no es válido. */
 export const CODIGO_NO_AUTENTICADO = 'NO_AUTENTICADO';
 
-const ROLES: readonly RolToken[] = ['ADMIN', 'GESTOR', 'USUARIO'];
+const ROLES: readonly RolToken[] = [
+  'ADMIN',
+  'GESTOR',
+  'USUARIO',
+  'TRANSPORTISTA',
+];
 
 /**
  * Comprueba el JWT de la cabecera `Authorization: Bearer <token>`: firma,
@@ -68,8 +73,8 @@ export class AutenticacionGuard implements CanActivate {
 
   /**
    * Comprueba que el contenido tiene la forma que emite `usuarios`. Un token
-   * bien firmado pero sin rol conocido, o sin gestor siendo GESTOR o USUARIO,
-   * no se acepta.
+   * bien firmado pero sin rol conocido, o sin gestor sin ser ADMIN, no se
+   * acepta.
    */
   private static usuarioDe(
     contenido: ContenidoToken,
