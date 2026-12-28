@@ -182,6 +182,33 @@ Guarda los datos en memoria, así que se puede parar y arrancar cuando quieras. 
 
 Si añades un endpoint, añade también su comprobación en `scripts/comprobar-api.sh`: es la prueba de humo que la CI lanza contra la imagen Docker.
 
+### 5.3. Análisis de calidad con SonarQube
+
+SonarQube se ejecuta **solo en local**: la CI no lo lanza y no bloquea ningún PR. Analiza `apps/` y `libs/`, incluida la aplicación de transportistas, con la configuración de `sonar-project.properties`.
+
+La primera vez, levántalo y entra en <http://localhost:9000> con `admin` / `admin`. Te pedirá cambiar la contraseña. Después crea un token en _My Account > Security_.
+
+```bash
+docker compose --profile calidad up -d sonarqube
+```
+
+SonarQube no ejecuta las pruebas, solo importa su cobertura. Por eso, antes de cada análisis hay que generar los dos informes:
+
+```bash
+npm run test:coverage
+npm --prefix apps/transportistas ci   # solo si no tienes sus dependencias
+npm --prefix apps/transportistas run test:coverage
+
+export SONAR_TOKEN=tu-token           # en PowerShell: $env:SONAR_TOKEN = 'tu-token'
+npx @sonar/scan
+```
+
+Tarda unos minutos. El resultado queda en <http://localhost:9000/dashboard?id=ciclohub>.
+
+- **El token no se sube al repositorio** ni se escribe en `sonar-project.properties`.
+- Un aviso no se corrige solo para bajar el contador. Si es un falso positivo o se decide aceptarlo, márcalo en SonarQube con un comentario que explique el motivo. Esas decisiones se guardan en tu SonarQube, no en el repositorio.
+- Para pararlo sin perder los datos: `docker compose --profile calidad stop sonarqube`.
+
 ---
 
 ## 6. Envío y revisión de Pull Requests
