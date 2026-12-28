@@ -123,4 +123,15 @@ describe('ServicioIncidenciasImpl', () => {
     expect(otra.value).toBe('CREADA');
     expect(repositorio.todosLosEventos()).toHaveLength(2);
   });
+
+  it('no guarda nada si falta un dato del aviso de estación llena', async () => {
+    const resultado = await servicio.registrarEstacionLlena({
+      ...ESTACION_LLENA,
+      datos: { ...ESTACION_LLENA.datos, usuarioId: '' },
+    });
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(DatoObligatorioError);
+    expect(repositorio.todosLosEventos()).toEqual([]);
+  });
 });
