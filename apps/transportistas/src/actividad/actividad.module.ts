@@ -1,6 +1,9 @@
 import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ActividadController } from './api/actividad.controller';
+import { ServicioActividadTransportista } from './aplicacion/servicio-actividad-transportista';
+import { ServicioActividadTransportistaImpl } from './aplicacion/servicio-actividad-transportista-impl';
 import { RepositorioActividad } from './dominio/repositorio-actividad';
 import { RepositorioActividadJsonServer } from './infraestructura/repositorio-actividad-json-server';
 
@@ -21,9 +24,14 @@ const TIEMPO_MAXIMO_MS = 5000;
       }),
     }),
   ],
+  controllers: [ActividadController],
   providers: [
     { provide: RepositorioActividad, useClass: RepositorioActividadJsonServer },
+    {
+      provide: ServicioActividadTransportista,
+      useClass: ServicioActividadTransportistaImpl,
+    },
   ],
-  exports: [RepositorioActividad],
+  exports: [RepositorioActividad, ServicioActividadTransportista],
 })
 export class ActividadModule {}

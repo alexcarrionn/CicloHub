@@ -15,12 +15,15 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { SesionGuard } from '../src/autenticacion/api/sesion.guard';
+import { ServicioActividadTransportista } from '../src/actividad/aplicacion/servicio-actividad-transportista';
+import { ActividadNoDisponibleError } from '../src/actividad/dominio/actividad-no-disponible.error';
 import { configurarAplicacion } from '../src/configurar-aplicacion';
 import { ErroresEstacionesFilter } from '../src/estaciones/api/errores-estaciones.filter';
 import { EstacionInscritaGuard } from '../src/estaciones/api/estacion-inscrita.guard';
 import { CatalogoEstaciones } from '../src/estaciones/dominio/catalogo-estaciones';
 import { EstacionesModule } from '../src/estaciones/estaciones.module';
 import { CAMION, CAMPUS, CatalogoEnMemoria, MAYOR } from './datos/estaciones';
+import { ACTIVIDAD_CON_DATOS } from './datos/actividad';
 import { crearJsonServerSimulado } from './json-server-simulado';
 import { registrarYEntrar } from './utilidades/entrar';
 
@@ -41,6 +44,7 @@ describe('Estaciones del transportista (E3-89)', () => {
   let aplicacion: NestExpressApplication;
   let catalogo: CatalogoEnMemoria;
   let jsonServer: ReturnType<typeof crearJsonServerSimulado>;
+  const consultarActividad = jest.fn();
   let cookie: string;
 
   const servidor = (): App => aplicacion.getHttpServer();
@@ -73,6 +77,7 @@ describe('Estaciones del transportista (E3-89)', () => {
   beforeEach(async () => {
     catalogo = new CatalogoEnMemoria();
     jsonServer = crearJsonServerSimulado();
+    consultarActividad.mockReset().mockResolvedValue(ACTIVIDAD_CON_DATOS);
     const modulo = await Test.createTestingModule({
       imports: [AppModule, EstacionesModule],
       controllers: [ControladorOperacion],
@@ -81,6 +86,8 @@ describe('Estaciones del transportista (E3-89)', () => {
       .useValue(jsonServer)
       .overrideProvider(CatalogoEstaciones)
       .useValue(catalogo)
+      .overrideProvider(ServicioActividadTransportista)
+      .useValue({ consultar: consultarActividad })
       .compile();
     aplicacion = modulo.createNestApplication<NestExpressApplication>();
     configurarAplicacion(aplicacion);
@@ -102,6 +109,85 @@ describe('Estaciones del transportista (E3-89)', () => {
       CAMPUS.nombre,
       CAMION.nombre,
     ]);
+  });
+
+  it('muestra el estado, los anclajes y mis bicis en tránsito en el detalle', async () => {
+    await inscripcion('post', MAYOR.id);
+    catalogo.anclajes.set(MAYOR.id, {
+      estacionId: MAYOR.id,
+      capacidad: MAYOR.capacidad,
+      capacidadUtil: MAYOR.capacidad,
+      anclajes: [
+        {
+          numero: 1,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-anclada-1',
+        },
+      ],
+    });
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.OK,
+    );
+
+    expect(respuesta.text).toContain(MAYOR.nombre);
+    expect(respuesta.text).toContain('ACTIVA');
+    expect(respuesta.text).toContain('bici-anclada-1');
+    expect(respuesta.text).toContain('bici-9');
+    expect(consultarActividad).toHaveBeenCalledWith(
+      jsonServer.transportistas[0].id,
+    );
+  });
+
+  it('no muestra el detalle de una estación en la que no estoy inscrito', async () => {
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.FORBIDDEN,
+    );
+
+    expect(respuesta.body).toMatchObject({
+      message:
+        'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
+    });
+    expect(consultarActividad).not.toHaveBeenCalled();
+  });
+
+  it('responde 404 cuando CicloHub ya no encuentra la estación', async () => {
+    await inscripcion('post', MAYOR.id);
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.NOT_FOUND,
+    );
+
+    expect(respuesta.text).toContain('No se ha encontrado esta estación.');
+  });
+
+  it('responde 503 si la actividad del transportista no está disponible', async () => {
+    await inscripcion('post', MAYOR.id);
+    consultarActividad.mockRejectedValue(new ActividadNoDisponibleError());
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+
+    expect(respuesta.text).toContain('No hemos podido conectar');
+  });
+
+  it('responde 503 si CicloHub no puede devolver el catálogo de estaciones', async () => {
+    await inscripcion('post', MAYOR.id);
+    catalogo.fallo = new ServiceUnavailableException();
+
+    await ver(`/estaciones/${MAYOR.id}`).expect(HttpStatus.SERVICE_UNAVAILABLE);
+  });
+
+  it('no expone errores inesperados al consultar el detalle', async () => {
+    await inscripcion('post', MAYOR.id);
+    catalogo.fallo = new Error('secreto interno');
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    );
+
+    expect(respuesta.text).not.toContain('secreto interno');
   });
 
   it.each([

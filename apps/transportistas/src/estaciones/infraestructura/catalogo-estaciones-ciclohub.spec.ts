@@ -19,13 +19,45 @@ describe('CatalogoEstacionesCiclohub', () => {
       nombre: 'Calle Mayor, 1',
       codigoPostal: '30001',
       capacidad: 10,
+      estado: 'ACTIVA',
+      tieneHuecosLibres: true,
+      tieneBicisDisponibles: true,
     };
-    pedir.mockResolvedValue([
-      { ...estacion, latitud: 37.98, longitud: -1.13, estado: 'ACTIVA' },
-    ]);
+    pedir.mockResolvedValue([{ ...estacion, latitud: 37.98, longitud: -1.13 }]);
 
     await expect(catalogo.listar()).resolves.toEqual([estacion]);
     expect(pedir).toHaveBeenCalledWith({ url: '/estaciones' });
+  });
+
+  it('consulta anclajes por id codificando el segmento de ruta', async () => {
+    const anclajes = {
+      estacionId: 'e1',
+      capacidad: 10,
+      capacidadUtil: 9,
+      anclajes: [],
+    };
+    pedir.mockResolvedValue(anclajes);
+
+    await expect(catalogo.consultarAnclajes('id con espacio')).resolves.toEqual(
+      anclajes,
+    );
+    expect(pedir).toHaveBeenCalledWith({
+      url: '/estaciones/id%20con%20espacio/anclajes',
+    });
+  });
+
+  it('devuelve null si la estación no existe en el gestor de la cuenta', async () => {
+    pedir.mockRejectedValue(new ErrorCiclohub(404, 'ESTACION_NO_ENCONTRADA'));
+
+    await expect(catalogo.consultarAnclajes('e1')).resolves.toBeNull();
+  });
+
+  it('si CicloHub rechaza la consulta de anclajes, da 503', async () => {
+    pedir.mockRejectedValue(new ErrorCiclohub(403, 'ROL_NO_PERMITIDO'));
+
+    await expect(catalogo.consultarAnclajes('e1')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 
   it('si CicloHub rechaza la cuenta de la app, da 503', async () => {

@@ -49,6 +49,9 @@ Para desarrollo, `npm run start:dev` compila los estilos y arranca Nest en modo 
 | `POST /logout`                                        | Cierra la sesión                                                |
 | `GET /estaciones?buscar=`                             | Listado y búsqueda de estaciones (privada)                      |
 | `POST` y `DELETE /estaciones/:estacionId/inscripcion` | Inscribirse y desinscribirse (privada)                          |
+| `GET /estaciones/:estacionId`                         | Detalle de una estación inscrita (privada)                      |
+| `GET /bicis-en-transito`                               | Bicis pendientes de dejar en una estación (privada)             |
+| `GET /traslados`                                       | Historial de traslados del transportista (privada)              |
 | `GET /informe` y `GET /informe/descarga`              | Informe en PDF: lo abre en el navegador o lo descarga (privada) |
 
 Cada IP puede hacer 10 intentos de login por minuto y 10 de registro por hora, contando también los correctos. Al pasarse, la app responde 429. Los contadores están en memoria: al reiniciar la app empiezan de cero.
@@ -66,8 +69,14 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 - `GET /estaciones` enseña las estaciones de CicloHub en dos listas: las del transportista y las demás. `buscar` filtra por calle y código postal, sin distinguir mayúsculas ni tildes.
 - Las inscripciones se guardan en json-server (colección `inscripciones`). Los datos de las estaciones no se copian: se piden a CicloHub cada vez.
 - Si una de sus estaciones se da de baja, sale en «Mis estaciones» como no disponible, solo con el botón para desinscribirse.
+- El detalle (`GET /estaciones/:estacionId`) requiere una inscripción activa y consulta los anclajes a través de `ClienteCiclohub`; también incluye las bicis en tránsito propias.
 - `public/js/estaciones.js` usa delegación de eventos: un solo listener para los botones de las dos listas.
 - Solo se puede recoger o dejar una bici en una estación en la que se está inscrito. Lo comprueba `EstacionInscritaGuard`, en rutas con `:estacionId` y detrás de `SesionGuard`: `@UseGuards(SesionGuard, EstacionInscritaGuard)`.
+
+## Actividad (E3-90)
+
+- `GET /bicis-en-transito` y `GET /traslados` muestran la actividad asociada al identificador de transportista de la sesión.
+- La lectura se comparte desde `src/actividad/` y json-server filtra las colecciones por `transportistaId`; los datos de las estaciones y bicicletas no se duplican en la app.
 
 ## Conexión con CicloHub (E3-89)
 

@@ -1,11 +1,14 @@
 import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ActividadModule } from '../actividad/actividad.module';
 import { CiclohubModule } from '../ciclohub/ciclohub.module';
 import { EstacionInscritaGuard } from './api/estacion-inscrita.guard';
 import { EstacionesController } from './api/estaciones.controller';
 import { ServicioEstaciones } from './aplicacion/servicio-estaciones';
 import { ServicioEstacionesImpl } from './aplicacion/servicio-estaciones-impl';
+import { ServicioDetalleEstacion } from './aplicacion/servicio-detalle-estacion';
+import { ServicioDetalleEstacionImpl } from './aplicacion/servicio-detalle-estacion-impl';
 import { CatalogoEstaciones } from './dominio/catalogo-estaciones';
 import { RepositorioInscripciones } from './dominio/repositorio-inscripciones';
 import { CatalogoEstacionesCiclohub } from './infraestructura/catalogo-estaciones-ciclohub';
@@ -18,6 +21,7 @@ const TIEMPO_MAXIMO_MS = 5000;
 @Module({
   imports: [
     CiclohubModule,
+    ActividadModule,
     HttpModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configuracion: ConfigService) => ({
@@ -33,6 +37,10 @@ const TIEMPO_MAXIMO_MS = 5000;
   providers: [
     EstacionInscritaGuard,
     { provide: ServicioEstaciones, useClass: ServicioEstacionesImpl },
+    {
+      provide: ServicioDetalleEstacion,
+      useClass: ServicioDetalleEstacionImpl,
+    },
     { provide: CatalogoEstaciones, useClass: CatalogoEstacionesCiclohub },
     {
       provide: RepositorioInscripciones,

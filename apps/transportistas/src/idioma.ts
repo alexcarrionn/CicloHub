@@ -48,6 +48,25 @@ export interface TextosAplicacion {
   estacionNoDisponible: string;
   ayudaNoDisponible: string;
   estacionNoInscrita: string;
+  bicisEnTransito: string;
+  sinBicisEnTransito: string;
+  traslados: string;
+  sinTraslados: string;
+  detalleEstacion: string;
+  estadoEstacion: string;
+  huecosLibres: string;
+  bicisDisponibles: string;
+  si: string;
+  no: string;
+  anclaje: string;
+  bicicleta: string;
+  sinBicicleta: string;
+  misBicisEnTransito: string;
+  estacionNoEncontradaDetalle: string;
+  estacionOrigen: string;
+  estacionDestino: string;
+  fechaTraslado: string;
+  sinAnclajes: string;
   errores: Readonly<Record<CodigoErrorCampo, string>>;
 }
 
@@ -105,6 +124,25 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
       'Esta estación ya no está disponible. Recarga la página.',
     estacionNoInscrita:
       'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
+    bicisEnTransito: 'Mis bicis en tránsito',
+    sinBicisEnTransito: 'No tienes bicis en tránsito.',
+    traslados: 'Mis traslados',
+    sinTraslados: 'Todavía no has hecho ningún traslado.',
+    detalleEstacion: 'Detalle de estación',
+    estadoEstacion: 'Estado',
+    huecosLibres: 'Tiene huecos libres',
+    bicisDisponibles: 'Tiene bicis disponibles',
+    si: 'Sí',
+    no: 'No',
+    anclaje: 'Anclaje',
+    bicicleta: 'Bicicleta',
+    sinBicicleta: 'Sin bicicleta',
+    misBicisEnTransito: 'Mis bicis en tránsito',
+    estacionNoEncontradaDetalle: 'No se ha encontrado esta estación.',
+    estacionOrigen: 'Estación de origen',
+    estacionDestino: 'Estación de destino',
+    fechaTraslado: 'Fecha',
+    sinAnclajes: 'Esta estación no tiene anclajes.',
     errores: {
       nombreObligatorio: 'Escribe tu nombre completo.',
       emailObligatorio: 'Escribe tu email.',
@@ -164,6 +202,25 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
       'This station is no longer available. Reload the page.',
     estacionNoInscrita:
       'You are not registered at this station. Register to pick up or drop off bikes.',
+    bicisEnTransito: 'My bikes in transit',
+    sinBicisEnTransito: 'You have no bikes in transit.',
+    traslados: 'My transfers',
+    sinTraslados: 'You have not made any transfers yet.',
+    detalleEstacion: 'Station details',
+    estadoEstacion: 'Status',
+    huecosLibres: 'Has free docks',
+    bicisDisponibles: 'Has bikes available',
+    si: 'Yes',
+    no: 'No',
+    anclaje: 'Dock',
+    bicicleta: 'Bike',
+    sinBicicleta: 'No bike',
+    misBicisEnTransito: 'My bikes in transit',
+    estacionNoEncontradaDetalle: 'This station could not be found.',
+    estacionOrigen: 'Origin station',
+    estacionDestino: 'Destination station',
+    fechaTraslado: 'Date',
+    sinAnclajes: 'This station has no docks.',
     errores: {
       nombreObligatorio: 'Enter your full name.',
       emailObligatorio: 'Enter your email.',

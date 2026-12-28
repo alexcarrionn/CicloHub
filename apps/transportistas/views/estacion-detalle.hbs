@@ -1,0 +1,38 @@
+{{#if detalle}}
+  <a class="link inline-flex min-h-11 items-center" href="/estaciones">{{textos.estaciones}}</a>
+  <h1 class="mt-2 text-2xl font-bold sm:text-3xl">{{detalle.estacion.nombre}}</h1>
+  <dl class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div><dt class="font-semibold">{{textos.estadoEstacion}}</dt><dd>{{detalle.estacion.estado}}</dd></div>
+    <div><dt class="font-semibold">{{textos.huecosLibres}}</dt><dd>{{#if detalle.estacion.tieneHuecosLibres}}{{textos.si}}{{else}}{{textos.no}}{{/if}}</dd></div>
+    <div><dt class="font-semibold">{{textos.bicisDisponibles}}</dt><dd>{{#if detalle.estacion.tieneBicisDisponibles}}{{textos.si}}{{else}}{{textos.no}}{{/if}}</dd></div>
+  </dl>
+
+  <section class="mt-8" aria-labelledby="titulo-anclajes">
+    <h2 class="text-xl font-semibold" id="titulo-anclajes">{{textos.anclajes}}</h2>
+    <ul class="mt-3 space-y-2">
+      {{#each detalle.anclajes.anclajes}}
+        <li class="rounded-box border border-base-300 p-3">
+          {{../textos.anclaje}} {{numero}} · {{estado}}
+          {{#if bicicletaId}} — {{../textos.bicicleta}} {{bicicletaId}}{{else}} — {{../textos.sinBicicleta}}{{/if}}
+        </li>
+      {{else}}
+        <li>{{textos.sinAnclajes}}</li>
+      {{/each}}
+    </ul>
+  </section>
+
+  <section class="mt-8" aria-labelledby="titulo-bicis-transito">
+    <h2 class="text-xl font-semibold" id="titulo-bicis-transito">{{textos.misBicisEnTransito}}</h2>
+    {{#if detalle.bicisEnTransito.length}}
+      <ul class="mt-3 list-disc pl-6">
+        {{#each detalle.bicisEnTransito}}<li>{{this}}</li>{{/each}}
+      </ul>
+    {{else}}
+      <p class="mt-3" role="status">{{textos.sinBicisEnTransito}}</p>
+    {{/if}}
+  </section>
+{{else if actividadDisponible}}
+  <p role="alert">{{textos.estacionNoEncontradaDetalle}}</p>
+{{else}}
+  <p class="alert alert-error" role="alert">{{textos.servidorNoDisponible}}</p>
+{{/if}}
