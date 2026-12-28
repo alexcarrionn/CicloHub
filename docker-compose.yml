@@ -404,6 +404,23 @@ services:
     depends_on:
       incidencias: { condition: service_healthy }
 
+  # SonarQube para analizar la calidad del código en local. Solo se levanta a
+  # mano, con el perfil calidad, y queda en http://localhost:9000:
+  #   docker compose --profile calidad up -d sonarqube
+  # El análisis se configura en sonar-project.properties. Si el scanner se
+  # ejecuta en un contenedor, localhost es él mismo: hay que conectarlo a la red
+  # de Compose y pasarle -Dsonar.host.url=http://sonarqube:9000.
+  # La versión va fija para que todo el equipo analice con las mismas reglas.
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    profiles: [calidad]
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: 'true'
+    ports:
+      - '127.0.0.1:9000:9000'
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+
 volumes:
   kafka-data:
   postgres-data:
@@ -411,3 +428,4 @@ volumes:
   mongo-2-data:
   mongo-3-data:
   kurrentdb-data:
+  sonarqube-data:
