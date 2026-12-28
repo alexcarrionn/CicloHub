@@ -1,4 +1,5 @@
 import {
+  FiltrosIncidencias,
   ResumenIncidencia,
   VistaIncidencias,
 } from '../aplicacion/vista-incidencias';
@@ -12,10 +13,17 @@ export class VistaIncidenciasEnMemoria extends VistaIncidencias {
     return Promise.resolve();
   }
 
-  listarDeGestor(gestorId: string): Promise<ResumenIncidencia[]> {
+  listarDeGestor(
+    gestorId: string,
+    { estado }: FiltrosIncidencias = {},
+  ): Promise<ResumenIncidencia[]> {
     return Promise.resolve(
       [...this.resumenes.values()]
-        .filter((resumen) => resumen.gestorId === gestorId)
+        .filter(
+          (resumen) =>
+            resumen.gestorId === gestorId &&
+            (estado === undefined || resumen.estado === estado),
+        )
         .sort((a, b) => b.creadaEn.getTime() - a.creadaEn.getTime()),
     );
   }

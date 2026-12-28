@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { SeguridadModule } from '@app/contratos';
+import { IncidenciasController } from './api/incidencias.controller';
 import { ProyectorIncidencias } from './aplicacion/proyector-incidencias';
 import { ServicioIncidencias } from './aplicacion/servicio-incidencias';
 import { ServicioIncidenciasImpl } from './aplicacion/servicio-incidencias-impl';
@@ -17,14 +19,17 @@ import { VistaIncidenciasMongo } from './infraestructura/vista-incidencias-mongo
 /**
  * Contexto de incidencias (E3-18) con Event Sourcing y CQRS:
  * - escritura: `AveriaReportada` (Kafka) → servicio → eventos en KurrentDB;
- * - lectura: suscripción a KurrentDB → proyector → colección de MongoDB.
+ * - lectura: suscripción a KurrentDB → proyector → colección de MongoDB,
+ *   que consulta el gestor en `GET /incidencias` (E3-113).
  */
 @Module({
   imports: [
+    SeguridadModule,
     MongooseModule.forFeature([
       { name: IncidenciaEntity.name, schema: IncidenciaSchema },
     ]),
   ],
+  controllers: [IncidenciasController],
   providers: [
     { provide: ServicioIncidencias, useClass: ServicioIncidenciasImpl },
     {

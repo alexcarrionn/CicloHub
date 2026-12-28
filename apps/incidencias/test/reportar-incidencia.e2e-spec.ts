@@ -99,6 +99,7 @@ describe('Reportar incidencia (E3-18)', () => {
   }
 
   beforeAll(async () => {
+    process.env.JWT_SECRET = 'secreto-solo-para-las-pruebas-de-api';
     process.env.KURRENTDB_URL = urlDePruebas('KURRENTDB_URL_INCIDENCIAS');
     process.env.MONGODB_URI = urlDePruebas('MONGODB_URI_INCIDENCIAS');
     const busFalso = {
@@ -128,6 +129,7 @@ describe('Reportar incidencia (E3-18)', () => {
 
   afterAll(async () => {
     await app.close();
+    delete process.env.JWT_SECRET;
   });
 
   it('al consumir AveriaReportada guarda IncidenciaCreada en KurrentDB y la proyecta ABIERTA en MongoDB', async () => {

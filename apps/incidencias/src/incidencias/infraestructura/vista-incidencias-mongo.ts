@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
+  FiltrosIncidencias,
   ResumenIncidencia,
   VistaIncidencias,
 } from '../aplicacion/vista-incidencias';
@@ -33,9 +34,12 @@ export class VistaIncidenciasMongo extends VistaIncidencias {
       .exec();
   }
 
-  async listarDeGestor(gestorId: string): Promise<ResumenIncidencia[]> {
+  async listarDeGestor(
+    gestorId: string,
+    { estado }: FiltrosIncidencias = {},
+  ): Promise<ResumenIncidencia[]> {
     const documentos = await this.modelo
-      .find({ gestorId })
+      .find({ gestorId, ...(estado && { estado }) })
       .sort({ creadaEn: -1 })
       .lean<IncidenciaEntity[]>()
       .exec();
