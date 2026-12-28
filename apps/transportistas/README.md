@@ -59,6 +59,14 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 - El PDF se genera en el servidor con PDFKit y lleva las estaciones en las que está inscrito, las bicis que tiene en tránsito, el número de traslados y dos gráficas hechas con chartjs-node-canvas. Sale en el mismo idioma que el resto de la app (`?lang=`, la cookie o el navegador).
 - Los datos se leen de json-server (colecciones `inscripciones`, `bicisEnTransito` y `traslados`, filtradas por `transportistaId`) con el `HttpService` de Nest y la misma `JSON_SERVER_URL`. Si json-server no responde, la ruta devuelve 503 y no un PDF a medias.
 
+## Conexión con CicloHub (E3-89)
+
+La app consulta las estaciones y las bicis a la API de CicloHub, por la pasarela. Entra con una cuenta propia de rol `TRANSPORTISTA`, la misma para todos los transportistas, que `usuarios` crea al arrancar con estas variables de su entorno: `TRANSPORTISTA_EMAIL`, `TRANSPORTISTA_CONTRASENA` y `TRANSPORTISTA_GESTOR_ID`. En esta app, el email y la contraseña van en `CICLOHUB_EMAIL` y `CICLOHUB_CONTRASENA`, y la dirección en `CICLOHUB_API_URL`.
+
+El gestor de esa cuenta decide qué estaciones se ven: en esta versión, la app trabaja para un solo gestor. CicloHub no sabe qué transportista hace cada petición; eso solo queda en json-server.
+
+Para llamar a la API, importa `CiclohubModule` y usa `ClienteCiclohub.pedir()`. Pone el token y lo renueva si caduca. Si la API rechaza la petición lanza `ErrorCiclohub`, con el estado y el código, y si no está disponible, un 503.
+
 ## Estructura
 
 `src/transportistas/` (cuentas) y `src/autenticacion/` (sesión) siguen las capas del backend: `dominio`, `aplicacion`, `infraestructura` y `api`, con errores mediante `Either`. `src/compartido/` tiene una copia de `Either`, porque la app no importa `libs/`.
