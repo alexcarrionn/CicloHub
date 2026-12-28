@@ -2,6 +2,7 @@ import {
   RepositoriosTransaccion,
   Transaccion,
 } from '../aplicacion/transaccion';
+import { RepositorioDevolucionesEnMemoria } from './repositorio-devoluciones-en-memoria';
 import { RepositorioHistorialBicicletasEnMemoria } from './repositorio-historial-bicicletas-en-memoria';
 import { RepositorioEventosProcesadosEnMemoria } from './repositorio-eventos-procesados-en-memoria';
 import { RepositorioOutboxEnMemoria } from './repositorio-outbox-en-memoria';
@@ -12,10 +13,13 @@ import { RepositorioOutboxEnMemoria } from './repositorio-outbox-en-memoria';
  */
 export type RepositoriosEnMemoria = Omit<
   RepositoriosTransaccion,
-  'historial' | 'outbox' | 'eventosProcesados'
+  'historial' | 'outbox' | 'eventosProcesados' | 'devoluciones'
 > &
   Partial<
-    Pick<RepositoriosTransaccion, 'historial' | 'outbox' | 'eventosProcesados'>
+    Pick<
+      RepositoriosTransaccion,
+      'historial' | 'outbox' | 'eventosProcesados' | 'devoluciones'
+    >
   >;
 
 /** Para las pruebas, con repositorios en memoria. No deshace los cambios. */
@@ -26,6 +30,7 @@ export class TransaccionEnMemoria extends Transaccion {
     historial,
     outbox,
     eventosProcesados,
+    devoluciones,
     ...resto
   }: RepositoriosEnMemoria) {
     super();
@@ -35,6 +40,7 @@ export class TransaccionEnMemoria extends Transaccion {
       outbox: outbox ?? new RepositorioOutboxEnMemoria(),
       eventosProcesados:
         eventosProcesados ?? new RepositorioEventosProcesadosEnMemoria(),
+      devoluciones: devoluciones ?? new RepositorioDevolucionesEnMemoria(),
     };
   }
 

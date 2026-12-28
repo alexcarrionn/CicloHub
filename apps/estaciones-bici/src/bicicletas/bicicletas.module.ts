@@ -20,6 +20,7 @@ import { EventoProcesadoEntity } from './infraestructura/evento-procesado.entity
 import { ConsumidorBicicletaAlquilada } from './infraestructura/consumidor-bicicleta-alquilada';
 import { ServicioBicicletaAlquilada } from './aplicacion/servicio-bicicleta-alquilada';
 import { ServicioBicicletaAlquiladaImpl } from './aplicacion/servicio-bicicleta-alquilada-impl';
+import { DevolucionEntity } from './infraestructura/devolucion.entity';
 import { DevolucionesController } from './api/devoluciones.controller';
 import { ServicioDevoluciones } from './aplicacion/servicio-devoluciones';
 import { ServicioDevolucionesImpl } from './aplicacion/servicio-devoluciones-impl';
@@ -34,6 +35,7 @@ import { ConsumidorLiberarAnclaje } from './infraestructura/consumidor-liberar-a
       PasoPorEstacionEntity,
       MensajeOutboxEntity,
       EventoProcesadoEntity,
+      DevolucionEntity,
     ]),
     EstacionesModule,
   ],

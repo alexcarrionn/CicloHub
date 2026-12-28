@@ -8,6 +8,7 @@ import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estaci
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { ErrorOcupacion } from '../aplicacion/servicio-devoluciones';
 import { BicicletaNoAlquiladaError } from '../dominio/errores/bicicleta-no-alquilada.error';
+import { DevolucionAnuladaError } from '../dominio/errores/devolucion-anulada.error';
 
 /** Traduce los errores de ocupar un anclaje a HTTP. prestamos lee el código. */
 export class ErrorDevolucionesHttpMapper {
@@ -24,6 +25,12 @@ export class ErrorDevolucionesHttpMapper {
     if (error instanceof BicicletaNoAlquiladaError) {
       return new ConflictException({
         codigo: 'BICICLETA_NO_ALQUILADA',
+        mensaje,
+      });
+    }
+    if (error instanceof DevolucionAnuladaError) {
+      return new ConflictException({
+        codigo: 'DEVOLUCION_ANULADA',
         mensaje,
       });
     }

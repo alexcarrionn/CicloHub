@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Either, left, right } from '@app/shared';
+import { Either, left, right, UniqueEntityID } from '@app/shared';
 import { Alquiler } from '../dominio/alquiler';
 import { AlquilerActivoNoEncontradoError } from '../dominio/errores/alquiler-activo-no-encontrado.error';
 import { EstacionLlenaError } from '../dominio/errores/estacion-llena.error';
@@ -23,6 +23,12 @@ import { TransaccionAlquileres } from './transaccion-alquileres';
  * Si el paso 3 falla, o no se sabe cómo acabó el 2, se guarda `LiberarAnclaje`
  * para que estaciones-bici deshaga el paso 2 (compensación).
  */
+/** Lo que hace falta para compensar un intento concreto. */
+interface IntentoDevolucion {
+  intentoId: string;
+  bicicletaId: string;
+}
+
 @Injectable()
 export class ServicioDevolucionesImpl extends ServicioDevoluciones {
   private readonly logger = new Logger(ServicioDevolucionesImpl.name);
@@ -51,8 +57,15 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
       return left(prueba.value);
     }
 
+    // Un id nuevo por intento: la compensación de este intento no debe tocar
+    // un reintento posterior del usuario, que tiene el mismo alquilerId.
+    const intento: IntentoDevolucion = {
+      intentoId: UniqueEntityID.create().value,
+      bicicletaId: leido.bicicletaId,
+    };
     const ocupado = await this.ocupacion.ocupar(
       {
+        intentoId: intento.intentoId,
         alquilerId: solicitud.alquilerId,
         bicicletaId: leido.bicicletaId,
         estacionId: solicitud.estacionId,
@@ -61,26 +74,26 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
       solicitud.credencial,
     );
     if (ocupado.isLeft()) {
-      return this.trasNoOcupar(solicitud, leido, ocupado.value);
+      return this.trasNoOcupar(solicitud, intento, ocupado.value);
     }
 
     let cerrado: Either<ErrorDevolver, Alquiler>;
     try {
       cerrado = await this.cerrar(solicitud);
     } catch (error) {
-      await this.compensar(solicitud, leido.bicicletaId);
+      await this.compensar(solicitud, intento);
       throw error;
     }
     if (cerrado.isLeft()) {
       // Otra petición lo ha cerrado mientras tanto: esta bici no es suya.
-      await this.compensar(solicitud, leido.bicicletaId);
+      await this.compensar(solicitud, intento);
     }
     return cerrado;
   }
 
   private async trasNoOcupar(
     solicitud: SolicitudDevolucion,
-    leido: Alquiler,
+    intento: IntentoDevolucion,
     error: ErrorDevolver,
   ): Promise<Either<ErrorDevolver, Alquiler>> {
     if (error instanceof EstacionLlenaError) {
@@ -88,7 +101,7 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
     }
     if (error instanceof EstacionesNoDisponiblesError) {
       // No se sabe si estaciones-bici llegó a anclar la bici.
-      await this.compensar(solicitud, leido.bicicletaId);
+      await this.compensar(solicitud, intento);
     }
     return left(error);
   }
@@ -128,7 +141,7 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
 
   private compensar(
     solicitud: SolicitudDevolucion,
-    bicicletaId: string,
+    { intentoId, bicicletaId }: IntentoDevolucion,
   ): Promise<void> {
     this.logger.warn(
       `Se pide liberar el anclaje del alquiler ${solicitud.alquilerId}`,
@@ -139,6 +152,7 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
       await alquileres.findActivoDeUsuarioParaModificar(solicitud);
       await outbox.guardarEventos([
         new LiberarAnclajeEvent(
+          intentoId,
           solicitud.alquilerId,
           bicicletaId,
           solicitud.estacionId,

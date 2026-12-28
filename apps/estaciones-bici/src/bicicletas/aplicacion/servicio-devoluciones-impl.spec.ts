@@ -9,10 +9,13 @@ import { Ubicacion } from '../../estaciones/dominio/ubicacion';
 import { RepositorioEstacionesEnMemoria } from '../../estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { Bicicleta } from '../dominio/bicicleta';
 import { BicicletaNoAlquiladaError } from '../dominio/errores/bicicleta-no-alquilada.error';
+import { Devolucion, EstadoDevolucion } from '../dominio/devolucion';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
+import { DevolucionAnuladaError } from '../dominio/errores/devolucion-anulada.error';
 import { EstadoBici } from '../dominio/estado-bici';
 import { EstadoBicicletaCambiadoEvent } from '../dominio/eventos/estado-bicicleta-cambiado.event';
 import { RepositorioBicicletasEnMemoria } from '../infraestructura/repositorio-bicicletas-en-memoria';
+import { RepositorioDevolucionesEnMemoria } from '../infraestructura/repositorio-devoluciones-en-memoria';
 import { RepositorioEventosProcesadosEnMemoria } from '../infraestructura/repositorio-eventos-procesados-en-memoria';
 import { RepositorioHistorialBicicletasEnMemoria } from '../infraestructura/repositorio-historial-bicicletas-en-memoria';
 import { RepositorioOutboxEnMemoria } from '../infraestructura/repositorio-outbox-en-memoria';
@@ -26,6 +29,9 @@ const USUARIO_ID = '3d5f7a91-2b4c-4d6e-8f01-23456789abcd';
 const BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
 const OTRA_BICICLETA_ID = '0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c';
 const EVENTO_ID = '738d85c8-e1bc-4b6c-9d97-a1599858d04a';
+const OTRO_EVENTO_ID = '1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6';
+const INTENTO_ID = '5b0c3f1e-8a2d-4c6e-9f10-2a3b4c5d6e7f';
+const REINTENTO_ID = '8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 const AHORA = new Date('2026-12-28T10:00:00Z');
 
 function crearEstacion(capacidad = 2): Estacion {
@@ -65,6 +71,7 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
   let historial: RepositorioHistorialBicicletasEnMemoria;
   let outbox: RepositorioOutboxEnMemoria;
   let eventosProcesados: RepositorioEventosProcesadosEnMemoria;
+  let devoluciones: RepositorioDevolucionesEnMemoria;
   let servicio: ServicioDevolucionesImpl;
   let estacion: Estacion;
   let bicicleta: Bicicleta;
@@ -76,6 +83,7 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
     historial = new RepositorioHistorialBicicletasEnMemoria();
     outbox = new RepositorioOutboxEnMemoria();
     eventosProcesados = new RepositorioEventosProcesadosEnMemoria();
+    devoluciones = new RepositorioDevolucionesEnMemoria();
     estacion = crearEstacion();
     bicicleta = crearBicicleta(BICICLETA_ID, EstadoBici.ALQUILADA);
     await estaciones.save(estacion);
@@ -88,6 +96,7 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
         historial,
         outbox,
         eventosProcesados,
+        devoluciones,
       }),
       { ahora: () => AHORA },
     );
@@ -97,6 +106,7 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
     cambios: Partial<Parameters<typeof servicio.ocuparAnclaje>[0]> = {},
   ) =>
     servicio.ocuparAnclaje({
+      intentoId: INTENTO_ID,
       gestorId: GESTOR_ID,
       usuarioId: USUARIO_ID,
       bicicletaId: BICICLETA_ID,
@@ -120,6 +130,37 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
       expect(pasos[0].llegadaEn).toEqual(AHORA);
       expect(outbox.eventos).toHaveLength(1);
       expect(outbox.eventos[0]).toBeInstanceOf(EstadoBicicletaCambiadoEvent);
+    });
+
+    it('apunta que este intento ancló la bici y qué paso del histórico guardó', async () => {
+      await ocupar();
+
+      const intento = await devoluciones.findByIdDeGestor(
+        INTENTO_ID,
+        GESTOR_ID,
+      );
+      const [paso] = await historial.findByBicicleta(BICICLETA_ID, GESTOR_ID);
+      expect(intento?.estado).toBe(EstadoDevolucion.APLICADA);
+      expect(intento?.estacionId).toBe(estacion.id.value);
+      expect(intento?.pasoId).toBe(paso.id.value);
+    });
+
+    it('rechaza un intento que ya se anuló, sin anclar la bici', async () => {
+      await devoluciones.save(
+        Devolucion.anuladaSinAplicar(INTENTO_ID, {
+          bicicletaId: BICICLETA_ID,
+          gestorId: GESTOR_ID,
+          estacionId: estacion.id.value,
+        }),
+      );
+
+      const resultado = await ocupar();
+
+      expect(resultado.value).toBeInstanceOf(DevolucionAnuladaError);
+      expect(bicicleta.estado).toBe(EstadoBici.ALQUILADA);
+      expect(estacion.anclajes.map((a) => a.bicicletaId)).not.toContain(
+        BICICLETA_ID,
+      );
     });
 
     it('deja NO_DISPONIBLE una bici averiada', async () => {
@@ -188,16 +229,20 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
   });
 
   describe('liberarAnclaje (compensación)', () => {
-    const evento = (): LiberarAnclajeRecibido => ({
+    const evento = (
+      cambios: Partial<LiberarAnclajeRecibido> = {},
+    ): LiberarAnclajeRecibido => ({
       idEvento: EVENTO_ID,
       tipo: 'LiberarAnclaje',
+      intentoId: INTENTO_ID,
       bicicletaId: BICICLETA_ID,
       estacionId: estacion.id.value,
       gestorId: GESTOR_ID,
       ocurridoEn: AHORA,
+      ...cambios,
     });
 
-    it('libera el anclaje y la bici vuelve a ALQUILADA', async () => {
+    it('libera el anclaje, borra su paso del histórico y la bici vuelve a ALQUILADA', async () => {
       await ocupar();
       outbox.eventos.length = 0;
 
@@ -208,7 +253,75 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
       expect(estacion.anclajes.map((a) => a.bicicletaId)).not.toContain(
         BICICLETA_ID,
       );
+      expect(await historial.findByBicicleta(BICICLETA_ID, GESTOR_ID)).toEqual(
+        [],
+      );
       expect(outbox.eventos).toHaveLength(1);
+      const intento = await devoluciones.findByIdDeGestor(
+        INTENTO_ID,
+        GESTOR_ID,
+      );
+      expect(intento?.estado).toBe(EstadoDevolucion.ANULADA);
+    });
+
+    it('no toca la bici que ancló un reintento: solo deshace su propio intento', async () => {
+      // Intento 1: estaciones-bici no llega a anclarla (o prestamos no sabe si
+      // lo hizo) y guarda LiberarAnclaje. Intento 2: la ancla bien.
+      await ocupar({ intentoId: REINTENTO_ID });
+      guardarBici.mockClear();
+
+      const resultado = await servicio.liberarAnclaje(evento());
+
+      expect(resultado.value).toBe('SIN_EFECTO');
+      expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
+      expect(estacion.anclajes.map((a) => a.bicicletaId)).toContain(
+        BICICLETA_ID,
+      );
+      expect(
+        await historial.findByBicicleta(BICICLETA_ID, GESTOR_ID),
+      ).toHaveLength(1);
+      expect(guardarBici).not.toHaveBeenCalled();
+    });
+
+    it('si llega antes que la petición de ocupar, anula el intento y la petición se rechaza', async () => {
+      const resultado = await servicio.liberarAnclaje(evento());
+      const tardia = await ocupar();
+
+      expect(resultado.value).toBe('SIN_EFECTO');
+      expect(tardia.value).toBeInstanceOf(DevolucionAnuladaError);
+      expect(bicicleta.estado).toBe(EstadoBici.ALQUILADA);
+      expect(guardarBici).not.toHaveBeenCalled();
+      expect(await eventosProcesados.yaProcesado(EVENTO_ID)).toBe(true);
+    });
+
+    it('otro LiberarAnclaje de un intento ya anulado no hace nada', async () => {
+      await ocupar();
+      await servicio.liberarAnclaje(evento());
+      guardarBici.mockClear();
+
+      const resultado = await servicio.liberarAnclaje(
+        evento({ idEvento: OTRO_EVENTO_ID }),
+      );
+
+      expect(resultado.value).toBe('SIN_EFECTO');
+      expect(guardarBici).not.toHaveBeenCalled();
+    });
+
+    it('si la bici ya no está en el anclaje, anula el intento sin tocar la bici', async () => {
+      await ocupar();
+      estacion.liberarBicicleta(BICICLETA_ID);
+      guardarBici.mockClear();
+
+      const resultado = await servicio.liberarAnclaje(evento());
+
+      expect(resultado.value).toBe('SIN_EFECTO');
+      expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
+      expect(guardarBici).not.toHaveBeenCalled();
+      const intento = await devoluciones.findByIdDeGestor(
+        INTENTO_ID,
+        GESTOR_ID,
+      );
+      expect(intento?.estado).toBe(EstadoDevolucion.ANULADA);
     });
 
     it('es idempotente: el mismo evento dos veces se aplica una', async () => {
@@ -243,31 +356,24 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
       expect(guardarBici).not.toHaveBeenCalled();
     });
 
-    it('no encuentra la bici de otro gestor', async () => {
-      const resultado = await servicio.liberarAnclaje({
-        ...evento(),
-        gestorId: OTRO_GESTOR_ID,
-      });
+    it('no toca la bici de otro gestor', async () => {
+      await ocupar();
 
-      expect(resultado.value).toBeInstanceOf(BicicletaNoEncontradaError);
-    });
-
-    it('no encuentra una estación que no existe', async () => {
-      const resultado = await servicio.liberarAnclaje({
-        ...evento(),
-        estacionId: OTRA_BICICLETA_ID,
-      });
-
-      expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
-    });
-
-    it('no hace nada si la bici no llegó a anclarse, pero registra el evento', async () => {
-      const resultado = await servicio.liberarAnclaje(evento());
+      const resultado = await servicio.liberarAnclaje(
+        evento({ gestorId: OTRO_GESTOR_ID }),
+      );
 
       expect(resultado.value).toBe('SIN_EFECTO');
-      expect(bicicleta.estado).toBe(EstadoBici.ALQUILADA);
-      expect(guardarBici).not.toHaveBeenCalled();
-      expect(await eventosProcesados.yaProcesado(EVENTO_ID)).toBe(true);
+      expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
+    });
+
+    it('no encuentra la estación del intento si ya no existe', async () => {
+      await ocupar();
+      await estaciones.remove(estacion.id.value);
+
+      const resultado = await servicio.liberarAnclaje(evento());
+
+      expect(resultado.value).toBeInstanceOf(EstacionNoEncontradaError);
     });
   });
 });

@@ -34,6 +34,7 @@ export function aLiberarAnclaje(payload: unknown): LiberarAnclajeRecibido {
 
   const datos = payload.datos as unknown as DatosLiberarAnclaje;
   if (
+    !validate(datos.intentoId) ||
     !validate(datos.alquilerId) ||
     !validate(datos.bicicletaId) ||
     !validate(datos.estacionId) ||
@@ -48,6 +49,7 @@ export function aLiberarAnclaje(payload: unknown): LiberarAnclajeRecibido {
   return {
     idEvento: evento.idEvento,
     tipo: evento.tipo,
+    intentoId: evento.datos.intentoId,
     bicicletaId: evento.datos.bicicletaId,
     estacionId: evento.datos.estacionId,
     gestorId: evento.datos.gestorId,

@@ -69,13 +69,14 @@ export class DevolucionesController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'ESTACION_LLENA: «La estación está llena», BICICLETA_NO_ALQUILADA o ESTACION_DADA_DE_BAJA',
+      'ESTACION_LLENA: «La estación está llena», BICICLETA_NO_ALQUILADA, ESTACION_DADA_DE_BAJA o DEVOLUCION_ANULADA',
   })
   async ocupar(
     @Body() datos: OcuparAnclajeRequestDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<BicicletaResponseDto> {
     const resultado = await this.servicio.ocuparAnclaje({
+      intentoId: datos.intentoId,
       gestorId: usuario.gestorId ?? '',
       usuarioId: usuario.usuarioId,
       bicicletaId: datos.bicicletaId,

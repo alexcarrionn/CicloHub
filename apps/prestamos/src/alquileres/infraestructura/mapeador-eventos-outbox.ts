@@ -68,6 +68,7 @@ export class MapeadorEventosOutbox {
         tipo: EVENTOS_INTEGRACION.LIBERAR_ANCLAJE,
         ocurridoEn: evento.occurredOn,
         datos: {
+          intentoId: evento.intentoId,
           alquilerId: evento.alquilerId,
           bicicletaId: evento.bicicletaId,
           estacionId: evento.estacionId,

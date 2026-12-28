@@ -137,9 +137,11 @@ export interface DatosEstacionLlena {
 /**
  * Compensación de la devolución (E3-72): prestamos ocupó un anclaje en
  * estaciones-bici, pero no pudo cerrar el alquiler. estaciones-bici libera el
- * anclaje y la bici vuelve a `ALQUILADA`.
+ * anclaje y la bici vuelve a `ALQUILADA`, pero solo si la ancló ese intento.
  */
 export interface DatosLiberarAnclaje {
+  /** El `intentoId` de la `SolicitudOcuparAnclaje` que hay que deshacer. */
+  intentoId: string;
   alquilerId: string;
   bicicletaId: string;
   estacionId: string;

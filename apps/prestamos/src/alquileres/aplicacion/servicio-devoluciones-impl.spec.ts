@@ -91,6 +91,7 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
     expect(ocupacion.llamadas).toEqual([
       {
         solicitud: {
+          intentoId: expect.any(String) as string,
           alquilerId: alquiler.id.value,
           bicicletaId: BICICLETA_ID,
           estacionId: ESTACION_ID,
@@ -203,6 +204,7 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
     expect(alquiler.estaActivo()).toBe(true);
     expect(transaccion.outbox.eventos).toEqual([
       new LiberarAnclajeEvent(
+        ocupacion.llamadas[0].solicitud.intentoId,
         alquiler.id.value,
         BICICLETA_ID,
         ESTACION_ID,
@@ -210,6 +212,23 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
         AHORA,
       ),
     ]);
+  });
+
+  it('cada intento lleva su id y LiberarAnclaje lleva el del intento que falló', async () => {
+    ocupacion.respuesta = left(EstacionesNoDisponiblesError.create());
+    await devolver();
+    ocupacion.respuesta = left(EstacionesNoDisponiblesError.create());
+    await devolver();
+
+    const [primero, segundo] = ocupacion.llamadas.map(
+      ({ solicitud }) => solicitud.intentoId,
+    );
+    expect(primero).not.toBe(segundo);
+    expect(
+      transaccion.outbox.eventos.map(
+        (evento) => (evento as LiberarAnclajeEvent).intentoId,
+      ),
+    ).toEqual([primero, segundo]);
   });
 
   it('si falla el cierre tras anclar la bici, guarda LiberarAnclaje y relanza el error', async () => {

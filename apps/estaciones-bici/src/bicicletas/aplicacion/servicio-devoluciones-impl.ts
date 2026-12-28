@@ -6,6 +6,8 @@ import { EstacionLlenaEvent } from '../../estaciones/dominio/eventos/estacion-ll
 import { Bicicleta } from '../dominio/bicicleta';
 import { BicicletaNoAlquiladaError } from '../dominio/errores/bicicleta-no-alquilada.error';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
+import { Devolucion } from '../dominio/devolucion';
+import { DevolucionAnuladaError } from '../dominio/errores/devolucion-anulada.error';
 import { PasoPorEstacion } from '../dominio/paso-por-estacion';
 import { Reloj } from './reloj';
 import {
@@ -16,7 +18,7 @@ import {
   ServicioDevoluciones,
   SolicitudOcupacion,
 } from './servicio-devoluciones';
-import { Transaccion } from './transaccion';
+import { RepositoriosTransaccion, Transaccion } from './transaccion';
 
 @Injectable()
 export class ServicioDevolucionesImpl extends ServicioDevoluciones {
@@ -28,6 +30,7 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
   }
 
   ocuparAnclaje({
+    intentoId,
     gestorId,
     usuarioId,
     bicicletaId,
@@ -35,13 +38,22 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
     averiada,
   }: SolicitudOcupacion): Promise<Either<ErrorOcupacion, Bicicleta>> {
     return this.transaccion.ejecutar(
-      async ({ bicicletas, estaciones, historial, outbox }) => {
+      async ({ bicicletas, estaciones, historial, outbox, devoluciones }) => {
+        // Bloquear la bici primero ordena esta petición y la compensación de
+        // su mismo intento: nunca se ejecutan a la vez.
         const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
           bicicletaId,
           gestorId,
         );
         if (bicicleta === null) {
           return left(BicicletaNoEncontradaError.create());
+        }
+        const intento = await devoluciones.findByIdDeGestor(
+          intentoId,
+          gestorId,
+        );
+        if (intento !== null && !intento.estaAplicada()) {
+          return left(DevolucionAnuladaError.create());
         }
         if (!bicicleta.estaAlquilada()) {
           return left(BicicletaNoAlquiladaError.create());
@@ -77,15 +89,21 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
           return left(devolucion.value);
         }
 
+        const paso = PasoPorEstacion.registrar({
+          bicicletaId,
+          gestorId,
+          estacionId,
+          llegadaEn: ahora,
+        });
         await bicicletas.save(bicicleta);
         await estaciones.save(estacion);
-        await historial.save(
-          PasoPorEstacion.registrar({
-            bicicletaId,
-            gestorId,
-            estacionId,
-            llegadaEn: ahora,
-          }),
+        await historial.save(paso);
+        await devoluciones.save(
+          Devolucion.aplicada(
+            intentoId,
+            { bicicletaId, gestorId, estacionId },
+            paso.id.value,
+          ),
         );
         await outbox.guardarEventos(bicicleta.pullDomainEvents());
         return right(bicicleta);
@@ -96,47 +114,83 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
   liberarAnclaje(
     evento: LiberarAnclajeRecibido,
   ): Promise<Either<ErrorLiberarAnclaje, ResultadoLiberarAnclaje>> {
-    return this.transaccion.ejecutar(
-      async ({ bicicletas, estaciones, outbox, eventosProcesados }) => {
-        if (await eventosProcesados.yaProcesado(evento.idEvento)) {
-          return right('REPETIDO');
-        }
-        const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
-          evento.bicicletaId,
-          evento.gestorId,
-        );
-        if (bicicleta === null) {
-          return left(BicicletaNoEncontradaError.create());
-        }
-        // Otra entrega del mismo evento puede haber esperado el bloqueo.
-        if (await eventosProcesados.yaProcesado(evento.idEvento)) {
-          return right('REPETIDO');
-        }
-        const estacion = await estaciones.findByIdDeGestorParaModificar(
-          evento.estacionId,
-          evento.gestorId,
-        );
-        if (estacion === null) {
-          return left(EstacionNoEncontradaError.create());
-        }
-        const registrada = await eventosProcesados.registrar(evento);
-        if (!registrada) {
-          return right('REPETIDO');
-        }
-        // prestamos también la manda cuando no sabe si la devolución llegó a
-        // aplicarse (tiempo de espera agotado). Si la bici no está anclada
-        // aquí, no hay nada que deshacer.
-        const liberada = estacion.liberarBicicleta(evento.bicicletaId);
-        if (liberada.isLeft()) {
-          return right('SIN_EFECTO');
-        }
-        bicicleta.deshacerDevolucion(evento.ocurridoEn);
+    return this.transaccion.ejecutar(async (repositorios) => {
+      const { bicicletas, eventosProcesados } = repositorios;
+      if (await eventosProcesados.yaProcesado(evento.idEvento)) {
+        return right('REPETIDO');
+      }
+      const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
+        evento.bicicletaId,
+        evento.gestorId,
+      );
+      // Otra entrega del mismo evento puede haber esperado el bloqueo.
+      if (
+        (await eventosProcesados.yaProcesado(evento.idEvento)) ||
+        !(await eventosProcesados.registrar(evento))
+      ) {
+        return right('REPETIDO');
+      }
+      if (bicicleta === null) {
+        return right('SIN_EFECTO');
+      }
+      return this.deshacerIntento(repositorios, evento, bicicleta);
+    });
+  }
 
-        await bicicletas.save(bicicleta);
-        await estaciones.save(estacion);
-        await outbox.guardarEventos(bicicleta.pullDomainEvents());
-        return right('APLICADO');
-      },
+  /**
+   * Solo se deshace lo que hizo este intento. Si no llegó a anclar la bici, se
+   * guarda anulado: así, si su petición llega tarde, se rechaza.
+   */
+  private async deshacerIntento(
+    {
+      bicicletas,
+      estaciones,
+      historial,
+      outbox,
+      devoluciones,
+    }: RepositoriosTransaccion,
+    evento: LiberarAnclajeRecibido,
+    bicicleta: Bicicleta,
+  ): Promise<Either<ErrorLiberarAnclaje, ResultadoLiberarAnclaje>> {
+    const intento = await devoluciones.findByIdDeGestor(
+      evento.intentoId,
+      evento.gestorId,
     );
+    if (intento === null) {
+      await devoluciones.save(
+        Devolucion.anuladaSinAplicar(evento.intentoId, {
+          bicicletaId: evento.bicicletaId,
+          gestorId: evento.gestorId,
+          estacionId: evento.estacionId,
+        }),
+      );
+      return right('SIN_EFECTO');
+    }
+    if (!intento.estaAplicada()) {
+      return right('SIN_EFECTO');
+    }
+
+    const estacion = await estaciones.findByIdDeGestorParaModificar(
+      intento.estacionId,
+      evento.gestorId,
+    );
+    if (estacion === null) {
+      return left(EstacionNoEncontradaError.create());
+    }
+    intento.anular();
+    await devoluciones.save(intento);
+    // Si la bici ya no está en ese anclaje (la han movido después), no hay
+    // nada que soltar.
+    if (estacion.liberarBicicleta(intento.bicicletaId).isLeft()) {
+      return right('SIN_EFECTO');
+    }
+    bicicleta.deshacerDevolucion(evento.ocurridoEn);
+    await bicicletas.save(bicicleta);
+    await estaciones.save(estacion);
+    if (intento.pasoId !== null) {
+      await historial.remove(intento.pasoId);
+    }
+    await outbox.guardarEventos(bicicleta.pullDomainEvents());
+    return right('APLICADO');
   }
 }

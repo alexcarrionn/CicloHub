@@ -85,12 +85,15 @@ Content-Type: application/json
 @biciAlquiladaId = pega-aqui-el-id-de-una-bici-alquilada
 @estacionDevolucionId = pega-aqui-el-id-de-una-estacion-con-anclajes-libres
 
-### Ocupar un anclaje: 200 con la bici DISPONIBLE (o 409 ESTACION_LLENA)
+### Ocupar un anclaje: 200 con la bici DISPONIBLE (o 409 ESTACION_LLENA).
+# intentoId es nuevo en cada intento; repetirlo tras su LiberarAnclaje da 409
+# DEVOLUCION_ANULADA.
 POST {{estacionesBiciUrl}}/interno/devoluciones
 Content-Type: application/json
 Authorization: Bearer {{tokenUsuarioDevolucion}}
 
 {
+  "intentoId": "{{$guid}}",
   "alquilerId": "738d85c8-e1bc-4b6c-9d97-a1599858d04a",
   "bicicletaId": "{{biciAlquiladaId}}",
   "estacionId": "{{estacionDevolucionId}}",

@@ -1,5 +1,6 @@
 import { RepositorioEstaciones } from '../../estaciones/dominio/repositorio-estaciones';
 import { RepositorioBicicletas } from '../dominio/repositorio-bicicletas';
+import { RepositorioDevoluciones } from '../dominio/repositorio-devoluciones';
 import { RepositorioHistorialBicicletas } from '../dominio/repositorio-historial-bicicletas';
 import { RegistroEventosProcesados } from './registro-eventos-procesados';
 import { RegistroOutboxTransaccional } from './registro-outbox-transaccional';
@@ -12,6 +13,8 @@ export interface RepositoriosTransaccion {
   historial: RepositorioHistorialBicicletas;
   outbox: RegistroOutboxTransaccional;
   eventosProcesados: RegistroEventosProcesados;
+  /** Intentos de devolución, para compensar solo el que falló (E3-72). */
+  devoluciones: RepositorioDevoluciones;
 }
 
 /**

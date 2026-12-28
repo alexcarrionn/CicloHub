@@ -7,6 +7,7 @@ import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encont
 import { OcupacionAnclajesHttp } from './ocupacion-anclajes-http';
 
 const SOLICITUD = {
+  intentoId: '5b0c3f1e-8a2d-4c6e-9f10-2a3b4c5d6e7f',
   alquilerId: '738d85c8-e1bc-4b6c-9d97-a1599858d04a',
   bicicletaId: 'c56a4180-65aa-42ec-a945-5fd21dec0538',
   estacionId: '2a7c1e44-9b0d-4f3e-8c21-5d6e7f8a9b0c',

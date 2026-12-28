@@ -35,6 +35,7 @@ const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const USUARIO_ID = '3d5f7a91-2b4c-4d6e-8f01-23456789abcd';
 const TABLAS = [
+  'devoluciones',
   'outbox',
   'eventos_procesados',
   'historial_bicicletas',
@@ -127,7 +128,9 @@ describe('Ocupar un anclaje al devolver una bici (E3-72, pruebas backend)', () =
     bicicletaId: string,
     estacionId: string,
     averiada = false,
+    intentoId: string = randomUUID(),
   ) => ({
+    intentoId,
     alquilerId: randomUUID(),
     bicicletaId,
     estacionId,
@@ -149,6 +152,32 @@ describe('Ocupar un anclaje al devolver una bici (E3-72, pruebas backend)', () =
       .set('Authorization', `Bearer ${await tokenGestor()}`)
       .expect(HttpStatus.OK);
     return respuesta.body as PasoPorEstacionResponseDto[];
+  }
+
+  /** La compensación que guarda prestamos para un intento. */
+  function liberarAnclaje(
+    intentoId: string,
+    bicicletaId: string,
+    estacionId: string,
+  ) {
+    return crearEventoIntegracion<DatosLiberarAnclaje>({
+      tipo: EVENTOS_INTEGRACION.LIBERAR_ANCLAJE,
+      datos: {
+        intentoId,
+        alquilerId: randomUUID(),
+        bicicletaId,
+        estacionId,
+        gestorId: GESTOR_ID,
+      },
+    });
+  }
+
+  async function estadoDe(bicicletaId: string): Promise<string> {
+    const [{ estado }]: { estado: string }[] = await dataSource.query(
+      'SELECT estado FROM bicicletas WHERE id = $1',
+      [bicicletaId],
+    );
+    return estado;
   }
 
   async function tiposEnOutbox(): Promise<string[]> {
@@ -268,35 +297,78 @@ describe('Ocupar un anclaje al devolver una bici (E3-72, pruebas backend)', () =
     expect(respuesta.status).toBe(HttpStatus.BAD_REQUEST);
   });
 
-  it('LiberarAnclaje deshace la devolución una sola vez', async () => {
+  it('400: sin id de intento', async () => {
+    const bici = await biciAlquilada();
+
+    const respuesta = await ocupar({
+      alquilerId: randomUUID(),
+      bicicletaId: bici,
+      estacionId: await darDeAltaEstacion(1),
+      averiada: false,
+    });
+
+    expect(respuesta.status).toBe(HttpStatus.BAD_REQUEST);
+  });
+
+  it('LiberarAnclaje deshace la devolución una sola vez y borra su paso del histórico', async () => {
     const bici = await biciAlquilada();
     const estacion = await darDeAltaEstacion(1);
-    await ocupar(cuerpoDe(bici, estacion)).then((r) =>
+    const pasosAntes = (await historial(bici)).length;
+    const intentoId = randomUUID();
+    await ocupar(cuerpoDe(bici, estacion, false, intentoId)).then((r) =>
       expect(r.status).toBe(HttpStatus.OK),
     );
-    const evento = crearEventoIntegracion<DatosLiberarAnclaje>({
-      tipo: EVENTOS_INTEGRACION.LIBERAR_ANCLAJE,
-      datos: {
-        alquilerId: randomUUID(),
-        bicicletaId: bici,
-        estacionId: estacion,
-        gestorId: GESTOR_ID,
-      },
-    });
+    const evento = liberarAnclaje(intentoId, bici, estacion);
 
     await bus.entregar(EVENTOS_INTEGRACION.LIBERAR_ANCLAJE, evento);
     await bus.entregar(EVENTOS_INTEGRACION.LIBERAR_ANCLAJE, evento);
 
     expect(await bicisAncladas(estacion)).toEqual([null]);
-    const [{ estado }]: { estado: string }[] = await dataSource.query(
-      'SELECT estado FROM bicicletas WHERE id = $1',
-      [bici],
-    );
-    expect(estado).toBe(EstadoBici.ALQUILADA);
+    expect(await estadoDe(bici)).toBe(EstadoBici.ALQUILADA);
+    expect(await historial(bici)).toHaveLength(pasosAntes);
     const procesados: unknown[] = await dataSource.query(
       'SELECT 1 FROM eventos_procesados WHERE id_evento = $1',
       [evento.idEvento],
     );
     expect(procesados).toHaveLength(1);
+  });
+
+  it('el LiberarAnclaje de un intento fallido no suelta la bici que ancló el reintento', async () => {
+    // Intento 1 da 503 en prestamos (su respuesta se pierde, por ejemplo) y
+    // guarda LiberarAnclaje; el usuario reintenta en la misma estación y le
+    // va bien; después llega la compensación del intento 1.
+    const bici = await biciAlquilada();
+    const estacion = await darDeAltaEstacion(1);
+    const intento1 = randomUUID();
+    const intento2 = randomUUID();
+    await ocupar(cuerpoDe(bici, estacion, false, intento2)).then((r) =>
+      expect(r.status).toBe(HttpStatus.OK),
+    );
+
+    await bus.entregar(
+      EVENTOS_INTEGRACION.LIBERAR_ANCLAJE,
+      liberarAnclaje(intento1, bici, estacion),
+    );
+
+    expect(await bicisAncladas(estacion)).toEqual([bici]);
+    expect(await estadoDe(bici)).toBe(EstadoBici.DISPONIBLE);
+    expect((await historial(bici)).at(-1)?.estacionId).toBe(estacion);
+  });
+
+  it('409: si la compensación llegó antes, la petición tardía de ese intento se rechaza', async () => {
+    const bici = await biciAlquilada();
+    const estacion = await darDeAltaEstacion(1);
+    const intentoId = randomUUID();
+    await bus.entregar(
+      EVENTOS_INTEGRACION.LIBERAR_ANCLAJE,
+      liberarAnclaje(intentoId, bici, estacion),
+    );
+
+    const respuesta = await ocupar(cuerpoDe(bici, estacion, false, intentoId));
+
+    expect(respuesta.status).toBe(HttpStatus.CONFLICT);
+    expect(respuesta.body).toMatchObject({ codigo: 'DEVOLUCION_ANULADA' });
+    expect(await bicisAncladas(estacion)).toEqual([null]);
+    expect(await estadoDe(bici)).toBe(EstadoBici.ALQUILADA);
   });
 });

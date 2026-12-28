@@ -48,6 +48,7 @@ describe('MapeadorEventosOutbox de prestamos', () => {
 
   describe('devolución (E3-72)', () => {
     const ESTACION_ID = '2a7c1e44-9b0d-4f3e-8c21-5d6e7f8a9b0c';
+    const INTENTO_ID = '5b0c3f1e-8a2d-4c6e-9f10-2a3b4c5d6e7f';
     const FIN = new Date('2026-12-22T11:30:00.000Z');
 
     it.each([
@@ -96,6 +97,7 @@ describe('MapeadorEventosOutbox de prestamos', () => {
       [
         'LiberarAnclaje',
         new LiberarAnclajeEvent(
+          INTENTO_ID,
           ALQUILER_ID,
           BICICLETA_ID,
           ESTACION_ID,
@@ -104,6 +106,7 @@ describe('MapeadorEventosOutbox de prestamos', () => {
         ),
         EVENTOS_INTEGRACION.LIBERAR_ANCLAJE,
         {
+          intentoId: INTENTO_ID,
           alquilerId: ALQUILER_ID,
           bicicletaId: BICICLETA_ID,
           estacionId: ESTACION_ID,

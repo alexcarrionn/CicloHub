@@ -39,6 +39,8 @@ const BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
 const ESTACION_B = '2a7c1e44-9b0d-4f3e-8c21-5d6e7f8a9b0c';
 const INICIO = new Date('2026-12-28T10:00:00.000Z');
 const AHORA = new Date('2026-12-28T10:25:00.000Z');
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const TABLAS = [
   'outbox',
   'eventos_procesados',
@@ -229,6 +231,7 @@ describe('POST /alquileres/:id/devolucion (E3-72, pruebas backend)', () => {
           ruta: RUTA_INTERNA_DEVOLUCIONES,
           autorizacion: `Bearer ${acceso}`,
           cuerpo: {
+            intentoId: expect.stringMatching(UUID) as string,
             alquilerId,
             bicicletaId: BICICLETA_ID,
             estacionId: ESTACION_B,
@@ -401,6 +404,13 @@ describe('POST /alquileres/:id/devolucion (E3-72, pruebas backend)', () => {
       expect(await tiposEnOutbox()).toEqual([
         EVENTOS_INTEGRACION.LIBERAR_ANCLAJE,
       ]);
+      // Solo deshace este intento: un reintento llevará otro id.
+      const [liberar] = await dataSource
+        .getRepository(MensajeOutboxEntity)
+        .findBy({ tipo: EVENTOS_INTEGRACION.LIBERAR_ANCLAJE });
+      expect(liberar.payload).toMatchObject({
+        datos: { intentoId: recibidas[0].cuerpo.intentoId, alquilerId },
+      });
     });
   });
 

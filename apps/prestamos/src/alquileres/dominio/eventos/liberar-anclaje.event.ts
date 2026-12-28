@@ -7,6 +7,8 @@ import { DomainEvent } from '@app/shared';
  */
 export class LiberarAnclajeEvent implements DomainEvent {
   constructor(
+    /** El intento de devolución que hay que deshacer, y solo ese. */
+    readonly intentoId: string,
     readonly alquilerId: string,
     readonly bicicletaId: string,
     readonly estacionId: string,

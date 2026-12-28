@@ -9,6 +9,8 @@ import {
   Transaccion,
 } from '../aplicacion/transaccion';
 import { BicicletaEntity } from './bicicleta.entity';
+import { DevolucionEntity } from './devolucion.entity';
+import { RepositorioDevolucionesTypeorm } from './repositorio-devoluciones-typeorm';
 import { PasoPorEstacionEntity } from './paso-por-estacion.entity';
 import { RepositorioBicicletasTypeorm } from './repositorio-bicicletas-typeorm';
 import { RepositorioHistorialBicicletasTypeorm } from './repositorio-historial-bicicletas-typeorm';
@@ -51,6 +53,9 @@ export class TransaccionTypeorm extends Transaccion {
         ),
         eventosProcesados: new RepositorioEventosProcesadosTypeorm(
           manager.getRepository(EventoProcesadoEntity),
+        ),
+        devoluciones: new RepositorioDevolucionesTypeorm(
+          manager.getRepository(DevolucionEntity),
         ),
       }),
     );

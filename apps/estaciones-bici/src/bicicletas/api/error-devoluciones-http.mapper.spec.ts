@@ -5,6 +5,7 @@ import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/esta
 import { ErrorOcupacion } from '../aplicacion/servicio-devoluciones';
 import { BicicletaNoAlquiladaError } from '../dominio/errores/bicicleta-no-alquilada.error';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
+import { DevolucionAnuladaError } from '../dominio/errores/devolucion-anulada.error';
 import { ErrorDevolucionesHttpMapper } from './error-devoluciones-http.mapper';
 
 describe('ErrorDevolucionesHttpMapper (E3-72)', () => {
@@ -20,6 +21,12 @@ describe('ErrorDevolucionesHttpMapper (E3-72)', () => {
       BicicletaNoAlquiladaError.create(),
       HttpStatus.CONFLICT,
       'BICICLETA_NO_ALQUILADA',
+    ],
+    [
+      'intento anulado',
+      DevolucionAnuladaError.create(),
+      HttpStatus.CONFLICT,
+      'DEVOLUCION_ANULADA',
     ],
     [
       'estación de baja',

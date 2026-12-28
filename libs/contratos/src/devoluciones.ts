@@ -7,6 +7,12 @@ export const RUTA_INTERNA_DEVOLUCIONES = '/interno/devoluciones';
 
 /** Cuerpo de la petición. El gestor y el usuario salen del token reenviado. */
 export interface SolicitudOcuparAnclaje {
+  /**
+   * Id nuevo en cada intento de devolver. `LiberarAnclaje` lleva el mismo, así
+   * la compensación de un intento fallido no deshace un reintento que sí fue
+   * bien (con `alquilerId` no se distinguen).
+   */
+  intentoId: string;
   alquilerId: string;
   bicicletaId: string;
   estacionId: string;
