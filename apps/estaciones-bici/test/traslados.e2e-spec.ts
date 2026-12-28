@@ -60,6 +60,8 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
 
   const tokenGestor = (gestorId = GESTOR_ID) =>
     token({ sub: 'gestor-1', rol: 'GESTOR', gestorId });
+  const tokenTransportista = (gestorId = GESTOR_ID) =>
+    token({ sub: 'app-transportistas', rol: 'TRANSPORTISTA', gestorId });
 
   async function darDeAltaEstacion(
     capacidad: number,
@@ -212,6 +214,37 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
       await request(app.getHttpServer())
         .post(`/bicicletas/${NO_EXISTE}/recogida`)
         .expect(HttpStatus.UNAUTHORIZED);
+    });
+
+    it('200: la app de transportistas (rol TRANSPORTISTA) recoge y entrega bicis de su gestor', async () => {
+      const origen = await darDeAltaEstacion(1);
+      const destino = await darDeAltaEstacion(1);
+      const bici = await darDeAltaBici(origen);
+      const autorizacion = `Bearer ${await tokenTransportista()}`;
+
+      await request(app.getHttpServer())
+        .post(`/bicicletas/${bici}/recogida`)
+        .set('Authorization', autorizacion)
+        .expect(HttpStatus.OK);
+      await request(app.getHttpServer())
+        .post(`/bicicletas/${bici}/entrega`)
+        .set('Authorization', autorizacion)
+        .send({ estacionId: destino })
+        .expect(HttpStatus.OK);
+
+      expect(await bicisAncladas(destino)).toEqual([bici]);
+    });
+
+    it('404: la app de transportistas no toca las bicis de otro gestor', async () => {
+      const bici = await darDeAltaBici(await darDeAltaEstacion(1));
+
+      await request(app.getHttpServer())
+        .post(`/bicicletas/${bici}/recogida`)
+        .set(
+          'Authorization',
+          `Bearer ${await tokenTransportista(OTRO_GESTOR_ID)}`,
+        )
+        .expect(HttpStatus.NOT_FOUND);
     });
 
     it('403: un usuario que no es gestor no puede recoger bicis', async () => {

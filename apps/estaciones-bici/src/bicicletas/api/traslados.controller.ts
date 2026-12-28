@@ -58,7 +58,8 @@ export class TrasladosController {
 
   @Post(':id/recogida')
   @HttpCode(HttpStatus.OK)
-  @Roles('GESTOR')
+  // La app de transportistas entra con su cuenta TRANSPORTISTA (E3-89, E3-91).
+  @Roles('GESTOR', 'TRANSPORTISTA')
   @ApiOperation({
     summary: 'Recoge una bici: pasa a EN_TRANSITO y deja libre su anclaje',
   })
@@ -89,7 +90,8 @@ export class TrasladosController {
 
   @Post(':id/entrega')
   @HttpCode(HttpStatus.OK)
-  @Roles('GESTOR')
+  // La app de transportistas entra con su cuenta TRANSPORTISTA (E3-89, E3-91).
+  @Roles('GESTOR', 'TRANSPORTISTA')
   @ApiOperation({
     summary:
       'Deja una bici EN_TRANSITO en la estación de destino: vuelve a DISPONIBLE',
