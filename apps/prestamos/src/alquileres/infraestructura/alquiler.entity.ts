@@ -11,6 +11,7 @@ import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
   'usuarioId',
   'inicio',
 ])
+@Check('CK_alquileres_minutos_extra_no_negativos', '"minutos_extra" >= 0')
 @Check(
   'CK_alquileres_fin_no_anterior_inicio',
   '"fecha_fin" IS NULL OR "fecha_fin" >= "fecha_inicio"',
@@ -34,4 +35,12 @@ export class AlquilerEntity {
 
   @Column({ name: 'fecha_fin', type: 'timestamptz', nullable: true })
   fin!: Date | null;
+
+  /** Estación en la que se devolvió la bici (E3-72). */
+  @Column({ name: 'estacion_fin_id', type: 'uuid', nullable: true })
+  estacionFinId!: string | null;
+
+  /** Tiempo extra por estación llena (E3-72). */
+  @Column({ name: 'minutos_extra', type: 'integer', default: 0 })
+  minutosExtra!: number;
 }

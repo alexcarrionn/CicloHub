@@ -51,6 +51,8 @@ function alquilerFinalizado({
       gestorId,
       inicio: fechaInicio,
       fin: new Date(fechaInicio.getTime() + minutos * 60_000),
+      estacionFinId: null,
+      minutosExtra: 0,
     },
     // El id del alquiler no se usa para la consulta de consumo.
     UniqueEntityID.create(),

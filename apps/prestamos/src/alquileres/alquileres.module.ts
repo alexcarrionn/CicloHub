@@ -4,6 +4,10 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ServicioAlquileres } from './aplicacion/servicio-alquileres';
 import { ServicioAlquileresImpl } from './aplicacion/servicio-alquileres-impl';
+import { OcupacionAnclajes } from './aplicacion/ocupacion-anclajes';
+import { ServicioDevoluciones } from './aplicacion/servicio-devoluciones';
+import { ServicioDevolucionesImpl } from './aplicacion/servicio-devoluciones-impl';
+import { OcupacionAnclajesHttp } from './infraestructura/ocupacion-anclajes-http';
 import { Reloj } from './aplicacion/reloj';
 import { ServicioProyeccionesAlquileres } from './aplicacion/servicio-proyecciones-alquileres';
 import { ServicioProyeccionesAlquileresImpl } from './aplicacion/servicio-proyecciones-alquileres-impl';
@@ -32,6 +36,8 @@ import { AlquileresController } from './api/alquileres.controller';
   controllers: [AlquileresController],
   providers: [
     { provide: ServicioAlquileres, useClass: ServicioAlquileresImpl },
+    { provide: ServicioDevoluciones, useClass: ServicioDevolucionesImpl },
+    { provide: OcupacionAnclajes, useClass: OcupacionAnclajesHttp },
     {
       provide: ServicioProyeccionesAlquileres,
       useClass: ServicioProyeccionesAlquileresImpl,

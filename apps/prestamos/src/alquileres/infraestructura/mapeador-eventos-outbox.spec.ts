@@ -1,5 +1,8 @@
 import { EVENTOS_INTEGRACION, TOPICS } from '@app/contratos';
+import { AveriaReportadaEvent } from '../dominio/eventos/averia-reportada.event';
 import { BicicletaAlquiladaEvent } from '../dominio/eventos/bicicleta-alquilada.event';
+import { BicicletaDevueltaEvent } from '../dominio/eventos/bicicleta-devuelta.event';
+import { LiberarAnclajeEvent } from '../dominio/eventos/liberar-anclaje.event';
 import { MapeadorEventosOutbox } from './mapeador-eventos-outbox';
 
 const ALQUILER_ID = '738d85c8-e1bc-4b6c-9d97-a1599858d04a';
@@ -41,5 +44,83 @@ describe('MapeadorEventosOutbox de prestamos', () => {
     expect(() =>
       MapeadorEventosOutbox.aPersistencia({ occurredOn: INICIO }),
     ).toThrow('Evento de dominio no admitido por el Outbox de prestamos');
+  });
+
+  describe('devolución (E3-72)', () => {
+    const ESTACION_ID = '2a7c1e44-9b0d-4f3e-8c21-5d6e7f8a9b0c';
+    const FIN = new Date('2026-12-22T11:30:00.000Z');
+
+    it.each([
+      [
+        'BicicletaDevuelta',
+        new BicicletaDevueltaEvent(
+          ALQUILER_ID,
+          BICICLETA_ID,
+          USUARIO_ID,
+          GESTOR_ID,
+          ESTACION_ID,
+          true,
+          FIN,
+        ),
+        EVENTOS_INTEGRACION.BICICLETA_DEVUELTA,
+        {
+          alquilerId: ALQUILER_ID,
+          bicicletaId: BICICLETA_ID,
+          usuarioId: USUARIO_ID,
+          gestorId: GESTOR_ID,
+          estacionId: ESTACION_ID,
+          averiada: true,
+        },
+      ],
+      [
+        'AveriaReportada',
+        new AveriaReportadaEvent(
+          ALQUILER_ID,
+          BICICLETA_ID,
+          ESTACION_ID,
+          USUARIO_ID,
+          GESTOR_ID,
+          'Sin frenos',
+          FIN,
+        ),
+        EVENTOS_INTEGRACION.AVERIA_REPORTADA,
+        {
+          alquilerId: ALQUILER_ID,
+          bicicletaId: BICICLETA_ID,
+          estacionId: ESTACION_ID,
+          usuarioId: USUARIO_ID,
+          gestorId: GESTOR_ID,
+          descripcion: 'Sin frenos',
+        },
+      ],
+      [
+        'LiberarAnclaje',
+        new LiberarAnclajeEvent(
+          ALQUILER_ID,
+          BICICLETA_ID,
+          ESTACION_ID,
+          GESTOR_ID,
+          FIN,
+        ),
+        EVENTOS_INTEGRACION.LIBERAR_ANCLAJE,
+        {
+          alquilerId: ALQUILER_ID,
+          bicicletaId: BICICLETA_ID,
+          estacionId: ESTACION_ID,
+          gestorId: GESTOR_ID,
+        },
+      ],
+    ])('convierte %s con la bici como clave', (_, evento, tipo, datos) => {
+      const mensaje = MapeadorEventosOutbox.aPersistencia(evento);
+
+      expect(mensaje.tipo).toBe(tipo);
+      expect(mensaje.topic).toBe(TOPICS.PRESTAMOS);
+      expect(mensaje.clave).toBe(BICICLETA_ID);
+      expect(mensaje.payload).toMatchObject({
+        tipo,
+        ocurridoEn: FIN.toISOString(),
+        datos,
+      });
+    });
   });
 });
