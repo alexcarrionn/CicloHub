@@ -94,6 +94,14 @@ describe('Baja y cambio de estado de bicis (E3-111, pruebas backend)', () => {
     );
   }
 
+  /** Un transportista se la lleva: deja libre su anclaje. */
+  async function recoger(bicicletaId: string): Promise<void> {
+    await request(app.getHttpServer())
+      .post(`/bicicletas/${bicicletaId}/recogida`)
+      .set('Authorization', `Bearer ${await tokenGestor()}`)
+      .expect(HttpStatus.OK);
+  }
+
   /** Se cambia en la tabla: todavía no hay ningún endpoint que la averíe. */
   async function averiar(bicicletaId: string): Promise<void> {
     await dataSource
@@ -250,6 +258,37 @@ describe('Baja y cambio de estado de bicis (E3-111, pruebas backend)', () => {
       });
     });
     expect((await guardada(bici)).estado).toBe(EstadoBici.ALQUILADA);
+  });
+
+  it('Baja repetida: responde 409 y no cambia ni la bici ni el Outbox', async () => {
+    const bici = await darDeAltaBici();
+    await darDeBaja(bici);
+    const biciAntes = await guardada(bici);
+    const mensajesAntes = await mensajesDe(bici);
+
+    const respuesta = await darDeBaja(bici);
+
+    expect(respuesta.status).toBe(HttpStatus.CONFLICT);
+    expect(respuesta.body).toMatchObject({ codigo: 'BICICLETA_DADA_DE_BAJA' });
+    // Conserva la fecha y el motivo de la primera baja
+    expect(await guardada(bici)).toEqual(biciAntes);
+    expect(await mensajesDe(bici)).toEqual(mensajesAntes);
+  });
+
+  it('Reparar una bici NO_DISPONIBLE sin anclaje: responde 409 y no cambia ni la bici ni el Outbox', async () => {
+    const bici = await darDeAltaBici();
+    await recoger(bici);
+    await averiar(bici);
+    const biciAntes = await guardada(bici);
+    const mensajesAntes = await mensajesDe(bici);
+
+    const respuesta = await cambiarEstado(bici);
+
+    expect(respuesta.status).toBe(HttpStatus.CONFLICT);
+    expect(respuesta.body).toMatchObject({ codigo: 'BICICLETA_NO_ANCLADA' });
+    expect(biciAntes.estado).toBe(EstadoBici.NO_DISPONIBLE);
+    expect(await guardada(bici)).toEqual(biciAntes);
+    expect(await mensajesDe(bici)).toEqual(mensajesAntes);
   });
 
   it('Aislamiento: la bici de otro gestor responde 404 y no cambia', async () => {

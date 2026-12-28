@@ -1,5 +1,6 @@
 import { EVENTOS_INTEGRACION, TOPICS } from '@app/contratos';
 import { BicicletaDadaDeAltaEvent } from '../dominio/eventos/bicicleta-dada-de-alta.event';
+import { BicicletaDadaDeBajaEvent } from '../dominio/eventos/bicicleta-dada-de-baja.event';
 import { EstadoBicicletaCambiadoEvent } from '../dominio/eventos/estado-bicicleta-cambiado.event';
 import { EstadoBici } from '../dominio/estado-bici';
 import { MapeadorEventosOutbox } from './mapeador-eventos-outbox';
@@ -58,6 +59,28 @@ describe('MapeadorEventosOutbox', () => {
         estadoAnterior: EstadoBici.DISPONIBLE,
         estadoNuevo: EstadoBici.EN_TRANSITO,
       },
+    });
+  });
+
+  it('convierte la baja de bici solo con sus ids, sin el motivo (E3-111)', () => {
+    const evento = new BicicletaDadaDeBajaEvent(
+      BICICLETA_ID,
+      GESTOR_ID,
+      OCURRIDO_EN,
+    );
+
+    const mensaje = MapeadorEventosOutbox.aPersistencia(evento);
+
+    expect(mensaje.tipo).toBe(EVENTOS_INTEGRACION.BICICLETA_DADA_DE_BAJA);
+    expect(mensaje.topic).toBe(TOPICS.ESTACIONES_BICI);
+    expect(mensaje.clave).toBe(BICICLETA_ID);
+    // toEqual falla si sobra algún campo: el motivo no se publica
+    expect(mensaje.payload).toEqual({
+      idEvento: mensaje.idEvento,
+      tipo: EVENTOS_INTEGRACION.BICICLETA_DADA_DE_BAJA,
+      ocurridoEn: OCURRIDO_EN.toISOString(),
+      version: 1,
+      datos: { bicicletaId: BICICLETA_ID, gestorId: GESTOR_ID },
     });
   });
 
