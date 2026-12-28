@@ -7,6 +7,8 @@ import { ServicioEstacionesImpl } from './aplicacion/servicio-estaciones-impl';
 import { ConsultaEstacionesCercanas } from './aplicacion/consulta-estaciones-cercanas';
 import { ServicioEstacionesCercanas } from './aplicacion/servicio-estaciones-cercanas';
 import { ServicioEstacionesCercanasImpl } from './aplicacion/servicio-estaciones-cercanas-impl';
+import { ServicioResumenEstaciones } from './aplicacion/servicio-resumen-estaciones';
+import { ServicioResumenEstacionesImpl } from './aplicacion/servicio-resumen-estaciones-impl';
 import { TransaccionEstaciones } from './aplicacion/transaccion-estaciones';
 import { RepositorioEstaciones } from './dominio/repositorio-estaciones';
 import { AnclajeEntity } from './infraestructura/anclaje.entity';
@@ -29,6 +31,10 @@ import { TransaccionEstacionesTypeorm } from './infraestructura/transaccion-esta
   controllers: [EstacionesController],
   providers: [
     { provide: ServicioEstaciones, useClass: ServicioEstacionesImpl },
+    {
+      provide: ServicioResumenEstaciones,
+      useClass: ServicioResumenEstacionesImpl,
+    },
     {
       provide: ServicioEstacionesCercanas,
       useClass: ServicioEstacionesCercanasImpl,

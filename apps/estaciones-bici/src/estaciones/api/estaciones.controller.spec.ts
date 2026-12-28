@@ -6,6 +6,7 @@ import type { Request, Response } from 'express';
 import type { UsuarioAutenticado } from '@app/contratos';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
 import { ServicioEstacionesCercanas } from '../aplicacion/servicio-estaciones-cercanas';
+import { ServicioResumenEstaciones } from '../aplicacion/servicio-resumen-estaciones';
 import { Anclaje } from '../dominio/anclaje';
 import { AnclajeNoEncontradoError } from '../dominio/errores/anclaje-no-encontrado.error';
 import { AnclajeOcupadoError } from '../dominio/errores/anclaje-ocupado.error';
@@ -67,6 +68,7 @@ describe('EstacionesController', () => {
   const editar = jest.fn();
   const darDeBaja = jest.fn();
   const buscarCercanas = jest.fn();
+  const listarResumen = jest.fn();
   // Respuesta de Express: cada método devuelve la propia respuesta
   const respuesta = {
     status: jest.fn(),
@@ -102,6 +104,10 @@ describe('EstacionesController', () => {
         {
           provide: ServicioEstacionesCercanas,
           useValue: { buscar: buscarCercanas },
+        },
+        {
+          provide: ServicioResumenEstaciones,
+          useValue: { listar: listarResumen },
         },
         // Lo necesita AutenticacionGuard, que aquí no se ejecuta
         { provide: JwtService, useValue: {} },
@@ -139,6 +145,34 @@ describe('EstacionesController', () => {
     await expect(crear()).rejects.toBeInstanceOf(HttpException);
 
     expect(darDeAlta).toHaveBeenCalledWith({ ...DATOS, gestorId: '' });
+  });
+
+  it('lista estaciones con disponibilidad usando el gestor del token', async () => {
+    const estacion = estacionDePrueba();
+    listarResumen.mockResolvedValue([
+      {
+        estacion,
+        tieneHuecosLibres: true,
+        tieneBicisDisponibles: false,
+      },
+    ]);
+
+    const resultado = await controlador.listar(usuarioDe(GESTOR_ID));
+
+    expect(listarResumen).toHaveBeenCalledWith(GESTOR_ID);
+    expect(resultado).toEqual([
+      {
+        id: estacion.id.value,
+        nombre: DATOS.nombre,
+        codigoPostal: DATOS.codigoPostal,
+        latitud: DATOS.latitud,
+        longitud: DATOS.longitud,
+        capacidad: DATOS.capacidad,
+        estado: 'ACTIVA',
+        tieneHuecosLibres: true,
+        tieneBicisDisponibles: false,
+      },
+    ]);
   });
 
   it.each([

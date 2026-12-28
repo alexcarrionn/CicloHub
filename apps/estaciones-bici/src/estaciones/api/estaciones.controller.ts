@@ -40,6 +40,7 @@ import {
 import type { UsuarioAutenticado } from '@app/contratos';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
 import { ServicioEstacionesCercanas } from '../aplicacion/servicio-estaciones-cercanas';
+import { ServicioResumenEstaciones } from '../aplicacion/servicio-resumen-estaciones';
 import { AnclajeMapper } from './anclaje.mapper';
 import { AnclajeResponseDto } from './dto/anclaje-response.dto';
 import { AnclajesEstacionResponseDto } from './dto/anclajes-estacion-response.dto';
@@ -49,6 +50,7 @@ import { EstacionCercanaResponseDto } from './dto/estacion-cercana-response.dto'
 import { CrearEstacionRequestDto } from './dto/crear-estacion-request.dto';
 import { EditarEstacionRequestDto } from './dto/editar-estacion-request.dto';
 import { EstacionResponseDto } from './dto/estacion-response.dto';
+import { EstacionDisponibilidadResponseDto } from './dto/estacion-disponibilidad-response.dto';
 import { ErrorHttpMapper } from './error-http.mapper';
 import { EstacionMapper } from './estacion.mapper';
 import { EstacionCercanaMapper } from './estacion-cercana.mapper';
@@ -61,6 +63,7 @@ export class EstacionesController {
   constructor(
     private readonly servicio: ServicioEstaciones,
     private readonly servicioCercanas: ServicioEstacionesCercanas,
+    private readonly servicioResumen: ServicioResumenEstaciones,
   ) {}
 
   @Post()
@@ -120,9 +123,10 @@ export class EstacionesController {
   @Get()
   @Roles('GESTOR', 'TRANSPORTISTA')
   @ApiOperation({
-    summary: 'Lista las estaciones activas del gestor, por nombre (E3-89)',
+    summary:
+      'Lista las estaciones activas del gestor con su disponibilidad (E3-90)',
   })
-  @ApiOkResponse({ type: EstacionResponseDto, isArray: true })
+  @ApiOkResponse({ type: EstacionDisponibilidadResponseDto, isArray: true })
   @ApiUnauthorizedResponse({
     type: ErrorResponseDto,
     description: 'NO_AUTENTICADO',
@@ -133,10 +137,14 @@ export class EstacionesController {
   })
   async listar(
     @UsuarioActual() usuario: UsuarioAutenticado,
-  ): Promise<EstacionResponseDto[]> {
+  ): Promise<EstacionDisponibilidadResponseDto[]> {
     // Sale siempre del token. Si falta, no encuentra ninguna estación.
-    const estaciones = await this.servicio.listar(usuario.gestorId ?? '');
-    return estaciones.map((estacion) => EstacionMapper.aDto(estacion));
+    const estaciones = await this.servicioResumen.listar(
+      usuario.gestorId ?? '',
+    );
+    return estaciones.map((estacion) =>
+      EstacionMapper.aDtoConDisponibilidad(estacion),
+    );
   }
 
   @Get('cercanas')
@@ -184,9 +192,10 @@ export class EstacionesController {
   }
 
   @Get(':id/anclajes')
-  @Roles('GESTOR')
+  @Roles('GESTOR', 'TRANSPORTISTA')
   @ApiOperation({
-    summary: 'Anclajes de una estación del gestor, con su estado (E3-110)',
+    summary:
+      'Consulta los anclajes de una estación del gestor autenticado (E3-90)',
   })
   @ApiParam({ name: 'id', description: 'Id de la estación' })
   @ApiOkResponse({ type: AnclajesEstacionResponseDto })
