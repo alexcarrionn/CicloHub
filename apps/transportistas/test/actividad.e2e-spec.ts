@@ -129,6 +129,21 @@ describe('Consultas de actividad del transportista (E3-90)', () => {
     expect(respuesta.text).not.toContain('estacion-destino');
   });
 
+  it('muestra los traslados sin nombres si CicloHub no está disponible', async () => {
+    listarEstaciones.mockRejectedValue(new ServiceUnavailableException());
+
+    const respuesta = await request(servidor())
+      .get('/traslados?lang=es')
+      .set('Cookie', cookie)
+      .expect(HttpStatus.OK);
+
+    expect(respuesta.text).toContain('bici-1');
+    expect(respuesta.text).toContain('Estación no disponible');
+    expect(respuesta.text).not.toContain('estacion-origen');
+    expect(respuesta.text).not.toContain('estacion-destino');
+    expect(consultar).toHaveBeenCalledWith(transportistaId);
+  });
+
   it('traduce la página del historial y formatea la fecha al idioma elegido', async () => {
     const respuesta = await request(servidor())
       .get('/traslados?lang=en')

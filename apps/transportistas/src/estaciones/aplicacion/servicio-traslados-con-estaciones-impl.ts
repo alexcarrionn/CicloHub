@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ServicioActividadTransportista } from '../../actividad/aplicacion/servicio-actividad-transportista';
 import { CatalogoEstaciones } from '../dominio/catalogo-estaciones';
+import type { Estacion } from '../dominio/estacion';
 import {
   ServicioTrasladosConEstaciones,
   type TrasladoConEstaciones,
@@ -16,10 +17,15 @@ export class ServicioTrasladosConEstacionesImpl extends ServicioTrasladosConEsta
   }
 
   async consultar(transportistaId: string): Promise<TrasladoConEstaciones[]> {
-    const [actividad, estaciones] = await Promise.all([
-      this.actividad.consultar(transportistaId),
-      this.catalogo.listar(),
-    ]);
+    const actividad = await this.actividad.consultar(transportistaId);
+    let estaciones: Estacion[] = [];
+    try {
+      estaciones = await this.catalogo.listar();
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailableException)) {
+        throw error;
+      }
+    }
     const estacionesPorId = new Map(
       estaciones.map((estacion) => [estacion.id, estacion.nombre]),
     );
