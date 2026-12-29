@@ -3,7 +3,8 @@ import { DatoObligatorioError } from './errores/dato-obligatorio.error';
 import { DescripcionNoValidaError } from './errores/descripcion-no-valida.error';
 import { EstadoIncidencia } from './estado-incidencia';
 import { IncidenciaCreadaEvent } from './eventos/incidencia-creada.event';
-import { DatosAveria, Incidencia } from './incidencia';
+import { DatosAveria, DatosEstacionSinHueco, Incidencia } from './incidencia';
+import { TipoIncidencia } from './tipo-incidencia';
 
 const ID = UniqueEntityID.create('6f1c2d3e-4b5a-5c6d-8e7f-0a1b2c3d4e5f');
 const OCURRIDO_EN = new Date('2026-12-21T10:00:00.000Z');
@@ -33,6 +34,7 @@ describe('Incidencia', () => {
 
       expect(incidencia.id.equals(ID)).toBe(true);
       expect(incidencia.estado).toBe(EstadoIncidencia.ABIERTA);
+      expect(incidencia.tipo).toBe(TipoIncidencia.AVERIA);
       expect(incidencia.gestorId).toBe('gestor-1');
       expect(incidencia.bicicletaId).toBe('bici-1');
       expect(incidencia.estacionId).toBe('estacion-1');
@@ -48,6 +50,7 @@ describe('Incidencia', () => {
       expect(incidencia.cambiosPendientes()).toEqual([
         new IncidenciaCreadaEvent(
           ID.value,
+          TipoIncidencia.AVERIA,
           'gestor-1',
           'bici-1',
           'estacion-1',
@@ -78,6 +81,7 @@ describe('Incidencia', () => {
       expect(evento).toEqual(
         new IncidenciaCreadaEvent(
           ID.value,
+          TipoIncidencia.AVERIA,
           'gestor-1',
           'bici-1',
           'estacion-1',
@@ -117,6 +121,54 @@ describe('Incidencia', () => {
         DescripcionNoValidaError,
       );
     });
+  });
+
+  describe('abrirPorEstacionLlena', () => {
+    const ESTACION_LLENA: DatosEstacionSinHueco = {
+      gestorId: 'gestor-1',
+      bicicletaId: 'bici-1',
+      estacionId: 'estacion-1',
+      usuarioId: 'usuario-1',
+    };
+
+    it('abre la incidencia ABIERTA, de tipo ESTACION_LLENA y con la descripción fija', () => {
+      const resultado = Incidencia.abrirPorEstacionLlena(
+        ID,
+        ESTACION_LLENA,
+        OCURRIDO_EN,
+      );
+
+      expect(resultado.isRight()).toBe(true);
+      const incidencia = resultado.value as Incidencia;
+      expect(incidencia.estado).toBe(EstadoIncidencia.ABIERTA);
+      expect(incidencia.cambiosPendientes()).toEqual([
+        new IncidenciaCreadaEvent(
+          ID.value,
+          TipoIncidencia.ESTACION_LLENA,
+          'gestor-1',
+          'bici-1',
+          'estacion-1',
+          'usuario-1',
+          'La estación está llena',
+          OCURRIDO_EN,
+        ),
+      ]);
+    });
+
+    it.each(['gestorId', 'bicicletaId', 'estacionId', 'usuarioId'] as const)(
+      'falla si falta %s',
+      (campo) => {
+        const resultado = Incidencia.abrirPorEstacionLlena(
+          ID,
+          { ...ESTACION_LLENA, [campo]: '   ' },
+          OCURRIDO_EN,
+        );
+
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(DatoObligatorioError);
+        expect((resultado.value as DatoObligatorioError).campo).toBe(campo);
+      },
+    );
   });
 
   describe('cambios pendientes', () => {
