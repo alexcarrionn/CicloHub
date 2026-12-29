@@ -83,7 +83,7 @@ Content-Type: application/json
 # Copia el id de la estación que devuelve el alta correcta.
 @estacionId = pega-aqui-el-id-de-la-estacion
 
-### Anclajes de la estación: 200 con cada anclaje, su número, su estado y su bici
+### Anclajes de la estación: 200 con estado del anclaje y de la bici (null si está vacío)
 GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
 Authorization: Bearer {{tokenGestor}}
 

@@ -39,6 +39,7 @@ import {
 } from '@app/contratos';
 import type { UsuarioAutenticado } from '@app/contratos';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
+import { ConsultaEstadosBicicletasAnclajes } from '../aplicacion/consulta-estados-bicicletas-anclajes';
 import { ServicioEstacionesCercanas } from '../aplicacion/servicio-estaciones-cercanas';
 import { ServicioResumenEstaciones } from '../aplicacion/servicio-resumen-estaciones';
 import { AnclajeMapper } from './anclaje.mapper';
@@ -64,6 +65,7 @@ export class EstacionesController {
     private readonly servicio: ServicioEstaciones,
     private readonly servicioCercanas: ServicioEstacionesCercanas,
     private readonly servicioResumen: ServicioResumenEstaciones,
+    private readonly consultaEstadosBicicletas: ConsultaEstadosBicicletasAnclajes,
   ) {}
 
   @Post()
@@ -226,7 +228,15 @@ export class EstacionesController {
     if (resultado.isLeft()) {
       throw ErrorHttpMapper.aHttp(resultado.value);
     }
-    return AnclajeMapper.deEstacion(resultado.value);
+    const bicicletaIds = resultado.value.anclajes.flatMap((anclaje) =>
+      anclaje.bicicletaId === null ? [] : [anclaje.bicicletaId],
+    );
+    const estadosBicicletas =
+      await this.consultaEstadosBicicletas.buscarPorGestor(
+        usuario.gestorId ?? '',
+        bicicletaIds,
+      );
+    return AnclajeMapper.deEstacion(resultado.value, estadosBicicletas);
   }
 
   @Patch(':id/anclajes/:numero')

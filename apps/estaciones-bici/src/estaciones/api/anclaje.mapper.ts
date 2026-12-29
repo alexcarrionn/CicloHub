@@ -1,5 +1,6 @@
 import { Anclaje } from '../dominio/anclaje';
 import { Estacion } from '../dominio/estacion';
+import { EstadoBici } from '../../bicicletas/dominio/estado-bici';
 import { AnclajeResponseDto } from './dto/anclaje-response.dto';
 import { AnclajesEstacionResponseDto } from './dto/anclajes-estacion-response.dto';
 
@@ -14,12 +15,21 @@ export class AnclajeMapper {
     };
   }
 
-  static deEstacion(estacion: Estacion): AnclajesEstacionResponseDto {
+  static deEstacion(
+    estacion: Estacion,
+    estadosBicicletas: ReadonlyMap<string, EstadoBici>,
+  ): AnclajesEstacionResponseDto {
     return {
       estacionId: estacion.id.value,
       capacidad: estacion.capacidad.valor,
       capacidadUtil: estacion.capacidadUtil,
-      anclajes: estacion.anclajes.map((anclaje) => AnclajeMapper.aDto(anclaje)),
+      anclajes: estacion.anclajes.map((anclaje) => ({
+        ...AnclajeMapper.aDto(anclaje),
+        bicicletaEstado:
+          anclaje.bicicletaId === null
+            ? null
+            : (estadosBicicletas.get(anclaje.bicicletaId) ?? null),
+      })),
     };
   }
 }

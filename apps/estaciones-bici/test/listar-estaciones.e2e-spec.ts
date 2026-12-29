@@ -22,6 +22,7 @@ import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { EstacionResponseDto } from '../src/estaciones/api/dto/estacion-response.dto';
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
 import { BicicletaEntity } from '../src/bicicletas/infraestructura/bicicleta.entity';
+import { AnclajeEntity } from '../src/estaciones/infraestructura/anclaje.entity';
 import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
 import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
@@ -80,10 +81,13 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
     return (respuesta.body as EstacionResponseDto).id;
   }
 
-  async function darDeAltaBicicleta(estacionId: string): Promise<string> {
+  async function darDeAltaBicicleta(
+    estacionId: string,
+    gestorId = GESTOR_ID,
+  ): Promise<string> {
     const respuesta = await request(app.getHttpServer())
       .post('/bicicletas')
-      .set('Authorization', `Bearer ${await firmar('GESTOR', GESTOR_ID)}`)
+      .set('Authorization', `Bearer ${await firmar('GESTOR', gestorId)}`)
       .send({ estacionId, modelo: 'Urbana 3' })
       .expect(HttpStatus.CREATED);
     return (respuesta.body as { id: string }).id;
@@ -225,8 +229,81 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
     expect(anclajesPropios.anclajes[0]).toMatchObject({
       estado: 'OPERATIVO',
       bicicletaId: null,
+      bicicletaEstado: null,
     });
     expect(ajena.body).toMatchObject({ codigo: 'ESTACION_NO_ENCONTRADA' });
+  });
+
+  it('devuelve el estado individual de las bicis ancladas sin filtrar estados', async () => {
+    const estacionId = await darDeAlta(
+      'Estación con bicicletas',
+      37.97,
+      GESTOR_ID,
+      5,
+    );
+    const bicicletaIds = await Promise.all(
+      Array.from({ length: 5 }, () => darDeAltaBicicleta(estacionId)),
+    );
+    const estados = Object.values(EstadoBici);
+    const repositorioBicicletas = dataSource.getRepository(BicicletaEntity);
+    await Promise.all(
+      bicicletaIds.map((id, indice) =>
+        repositorioBicicletas.update({ id }, { estado: estados[indice] }),
+      ),
+    );
+    const transportista = await firmar('TRANSPORTISTA', GESTOR_ID);
+
+    const respuesta = await request(app.getHttpServer())
+      .get(`/estaciones/${estacionId}/anclajes`)
+      .set('Authorization', `Bearer ${transportista}`)
+      .expect(HttpStatus.OK);
+
+    const { anclajes } = respuesta.body as AnclajesEstacionResponseDto;
+    expect(
+      new Map(
+        anclajes.map(({ bicicletaId, bicicletaEstado }) => [
+          bicicletaId,
+          bicicletaEstado,
+        ]),
+      ),
+    ).toEqual(new Map(bicicletaIds.map((id, indice) => [id, estados[indice]])));
+  });
+
+  it('no expone el estado de una bicicleta perteneciente a otro gestor', async () => {
+    const estacionId = await darDeAlta('Estación', 37.97, GESTOR_ID, 1);
+    const otraEstacionId = await darDeAlta(
+      'Estación ajena',
+      38.1,
+      OTRO_GESTOR_ID,
+      1,
+    );
+    const bicicletaAjena = await darDeAltaBicicleta(
+      otraEstacionId,
+      OTRO_GESTOR_ID,
+    );
+    const anclaje = await dataSource
+      .getRepository(AnclajeEntity)
+      .findOneByOrFail({ estacion: { id: estacionId }, numero: 1 });
+    await dataSource
+      .getRepository(AnclajeEntity)
+      .update({ bicicletaId: bicicletaAjena }, { bicicletaId: null });
+    await dataSource
+      .getRepository(AnclajeEntity)
+      .update({ id: anclaje.id }, { bicicletaId: bicicletaAjena });
+
+    const respuesta = await request(app.getHttpServer())
+      .get(`/estaciones/${estacionId}/anclajes`)
+      .set(
+        'Authorization',
+        `Bearer ${await firmar('TRANSPORTISTA', GESTOR_ID)}`,
+      )
+      .expect(HttpStatus.OK);
+
+    const cuerpo = respuesta.body as AnclajesEstacionResponseDto;
+    expect(cuerpo.anclajes[0]).toMatchObject({
+      bicicletaId: bicicletaAjena,
+      bicicletaEstado: null,
+    });
   });
 
   it('un TRANSPORTISTA puede leer anclajes, pero no modificarlos', async () => {
