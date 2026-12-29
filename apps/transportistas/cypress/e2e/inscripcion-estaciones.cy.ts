@@ -91,6 +91,29 @@ describe('Inscribirse en estaciones', () => {
           ventana.getComputedStyle($tooltip[0], '::before').opacity,
         ).to.equal('1');
       });
+    [641, 768].forEach((ancho) => {
+      cy.viewport(ancho, 812);
+      cy.get('[data-cy="tooltip-bicicleta"]')
+        .first()
+        .focus()
+        .should(($tooltip) => {
+          const ventana = $tooltip[0].ownerDocument.defaultView;
+          if (ventana === null) throw new Error('No hay ventana del navegador');
+          const estilo = ventana.getComputedStyle($tooltip[0], '::before');
+          const transformacion = new ventana.DOMMatrixReadOnly(
+            estilo.transform,
+          );
+
+          expect(estilo.left).to.equal('0px');
+          expect(transformacion.m41).to.equal(0);
+        });
+      cy.window().then((ventana) => {
+        expect(ventana.document.documentElement.scrollWidth).to.be.at.most(
+          ventana.innerWidth,
+        );
+      });
+    });
+    cy.viewport(360, 812);
     cy.get('[data-cy="texto-estado-bicicleta"]').should('be.visible');
     cy.get('[data-cy="status-estado-bicicleta"]').should('be.visible');
     cy.window().then((ventana) => {

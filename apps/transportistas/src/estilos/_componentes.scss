@@ -127,17 +127,14 @@
 }
 
 .tooltip-bicicleta[data-tip]::before {
+  // DaisyUI centra el tooltip respecto al icono. Al empezar en el icono y no
+  // aplicar el translateX(-50%) se evita que se corte en la primera columna.
+  left: 0;
+  right: auto;
+  transform: translateY(var(--tt-pos, 0.25rem));
   max-width: min(20rem, calc(100vw - 2rem));
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 40rem) {
-  .tooltip-bicicleta[data-tip]::before {
-    left: 0;
-    right: auto;
-    transform: translateY(var(--tt-pos, 0.25rem));
-  }
 }
 
 .tooltip-bicicleta:focus-visible {
