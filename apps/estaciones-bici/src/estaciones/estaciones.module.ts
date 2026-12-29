@@ -11,10 +11,7 @@ import { TransaccionEstaciones } from './aplicacion/transaccion-estaciones';
 import { RepositorioEstaciones } from './dominio/repositorio-estaciones';
 import { AnclajeEntity } from './infraestructura/anclaje.entity';
 import { BicicletaEntity } from '../bicicletas/infraestructura/bicicleta.entity';
-import { ClienteRedis } from './infraestructura/cliente-redis';
-import { ClienteRedisPort } from './infraestructura/cliente-redis.port';
 import { ConsultaEstacionesCercanasTypeorm } from './infraestructura/consulta-estaciones-cercanas-typeorm';
-import { ConsultaEstacionesCercanasRedis } from './infraestructura/consulta-estaciones-cercanas-redis';
 import { EstacionEntity } from './infraestructura/estacion.entity';
 import { RepositorioEstacionesTypeorm } from './infraestructura/repositorio-estaciones-typeorm';
 import { TransaccionEstacionesTypeorm } from './infraestructura/transaccion-estaciones-typeorm';
@@ -35,10 +32,8 @@ import { TransaccionEstacionesTypeorm } from './infraestructura/transaccion-esta
     },
     {
       provide: ConsultaEstacionesCercanas,
-      useClass: ConsultaEstacionesCercanasRedis,
+      useClass: ConsultaEstacionesCercanasTypeorm,
     },
-    ConsultaEstacionesCercanasTypeorm,
-    { provide: ClienteRedisPort, useClass: ClienteRedis },
     {
       provide: RepositorioEstaciones,
       useClass: RepositorioEstacionesTypeorm,
@@ -46,6 +41,6 @@ import { TransaccionEstacionesTypeorm } from './infraestructura/transaccion-esta
     { provide: TransaccionEstaciones, useClass: TransaccionEstacionesTypeorm },
   ],
   // SeguridadModule lo usan los guards del módulo de bicicletas.
-  exports: [SeguridadModule, ConsultaEstacionesCercanas],
+  exports: [SeguridadModule],
 })
 export class EstacionesModule {}

@@ -27,9 +27,7 @@ import { BicicletaEntity } from '../src/bicicletas/infraestructura/bicicleta.ent
 import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
-import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
-import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
@@ -153,8 +151,6 @@ describe('Baja y cambio de estado de bicis (E3-111, pruebas backend)', () => {
     })
       .overrideProvider(EventBusPort)
       .useValue(bus)
-      .overrideProvider(ClienteRedisPort)
-      .useValue(new ClienteRedisDePrueba())
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);

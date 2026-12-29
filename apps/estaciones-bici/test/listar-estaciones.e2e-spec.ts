@@ -20,7 +20,6 @@ import { EventBusPort } from '@app/shared';
 import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { EstacionResponseDto } from '../src/estaciones/api/dto/estacion-response.dto';
-import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
@@ -34,13 +33,6 @@ const TABLAS = [
   'bicicletas',
   'estaciones',
 ];
-
-/** El listado no usa la caché: basta con un Redis siempre vacío. */
-const redisVacio: ClienteRedisPort = {
-  get: () => Promise.resolve(null),
-  set: () => Promise.resolve(),
-  del: () => Promise.resolve(),
-};
 
 describe('Listar estaciones (E3-89, pruebas backend)', () => {
   let app: INestApplication<App>;
@@ -87,8 +79,6 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
     })
-      .overrideProvider(ClienteRedisPort)
-      .useValue(redisVacio)
       .overrideProvider(EventBusPort)
       .useValue(new BusEventosEnMemoria())
       .compile();
