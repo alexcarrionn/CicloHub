@@ -6,6 +6,7 @@ import {
   VistaIncidencias,
 } from '../aplicacion/vista-incidencias';
 import { EstadoIncidencia } from '../dominio/estado-incidencia';
+import { TipoIncidencia } from '../dominio/tipo-incidencia';
 import { IncidenciasController } from './incidencias.controller';
 
 const GESTOR: UsuarioAutenticado = {
@@ -16,6 +17,7 @@ const GESTOR: UsuarioAutenticado = {
 
 const RESUMEN: ResumenIncidencia = {
   id: 'incidencia-1',
+  tipo: TipoIncidencia.AVERIA,
   gestorId: 'gestor-1',
   bicicletaId: 'bici-1',
   estacionId: 'estacion-1',
@@ -47,14 +49,26 @@ describe('IncidenciasController', () => {
     jest.resetAllMocks();
   });
 
-  it('pide las incidencias del gestor del token con el filtro de estado', async () => {
+  it('pide las incidencias del gestor del token con sus filtros', async () => {
     vista.listarDeGestor.mockResolvedValue([]);
 
-    await controlador.listar({ estado: EstadoIncidencia.ABIERTA }, GESTOR);
+    await controlador.listar(
+      { estado: EstadoIncidencia.ABIERTA, tipo: TipoIncidencia.AVERIA },
+      GESTOR,
+    );
 
     expect(vista.listarDeGestor).toHaveBeenCalledWith('gestor-1', {
       estado: EstadoIncidencia.ABIERTA,
+      tipo: TipoIncidencia.AVERIA,
     });
+  });
+
+  it('una cuenta sin gestor no ve las incidencias de ninguno', async () => {
+    vista.listarDeGestor.mockResolvedValue([]);
+
+    await controlador.listar({}, { ...GESTOR, gestorId: null });
+
+    expect(vista.listarDeGestor).toHaveBeenCalledWith('', {});
   });
 
   it('devuelve las incidencias en el mismo orden y sin quién las reportó', async () => {
@@ -68,6 +82,7 @@ describe('IncidenciasController', () => {
     expect(respuesta).toEqual([
       {
         id: 'incidencia-1',
+        tipo: 'AVERIA',
         bicicletaId: 'bici-1',
         estacionId: 'estacion-1',
         descripcion: 'Freno roto',

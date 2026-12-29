@@ -1,33 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { getConnectionToken } from '@nestjs/mongoose';
-import { Test } from '@nestjs/testing';
 import {
   ALGORITMO_TOKEN,
   AUDIENCIA_TOKEN,
   ContenidoToken,
   EMISOR_TOKEN,
 } from '@app/contratos';
-import { EventBusPort } from '@app/shared';
-import { Connection } from 'mongoose';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { configurarApp } from '../src/configurar-app';
-import { IncidenciasModule } from '../src/incidencias.module';
 import { VistaIncidencias } from '../src/incidencias/aplicacion/vista-incidencias';
 import { EstadoIncidencia } from '../src/incidencias/dominio/estado-incidencia';
-
-const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
-
-/** Lee la URL de `.test.env`. */
-function urlDePruebas(variable: string): string {
-  const url = process.env[variable];
-  if (!url) {
-    throw new Error(`Falta ${variable}: copia .test.env.example a .test.env`);
-  }
-  return url;
-}
+import { TipoIncidencia } from '../src/incidencias/dominio/tipo-incidencia';
+import {
+  arrancarIncidencias,
+  EntornoIncidencias,
+  SECRETO,
+} from './soporte-incidencias';
 
 /**
  * Contra el MongoDB de pruebas. Las incidencias se guardan directamente en el
@@ -35,6 +24,7 @@ function urlDePruebas(variable: string): string {
  * gestor nuevo, así no se pisan.
  */
 describe('GET /incidencias (E3-113, pruebas backend)', () => {
+  let entorno: EntornoIncidencias;
   let app: INestApplication<App>;
   let vista: VistaIncidencias;
 
@@ -59,9 +49,15 @@ describe('GET /incidencias (E3-113, pruebas backend)', () => {
       .get(`/incidencias${consulta}`)
       .set('Authorization', await autorizacion({ rol: 'GESTOR', gestorId }));
 
-  async function guardar(gestorId: string, descripcion: string, dia: number) {
+  async function guardar(
+    gestorId: string,
+    descripcion: string,
+    dia: number,
+    tipo = TipoIncidencia.AVERIA,
+  ) {
     const incidencia = {
       id: randomUUID(),
+      tipo,
       gestorId,
       bicicletaId: randomUUID(),
       estacionId: randomUUID(),
@@ -75,30 +71,13 @@ describe('GET /incidencias (E3-113, pruebas backend)', () => {
   }
 
   beforeAll(async () => {
-    process.env.JWT_SECRET = SECRETO;
-    process.env.KURRENTDB_URL = urlDePruebas('KURRENTDB_URL_INCIDENCIAS');
-    process.env.MONGODB_URI = urlDePruebas('MONGODB_URI_INCIDENCIAS');
-    const modulo = await Test.createTestingModule({
-      imports: [IncidenciasModule],
-    })
-      .overrideProvider(EventBusPort)
-      .useValue({ publish: jest.fn(), subscribe: jest.fn() })
-      .compile();
-    app = modulo.createNestApplication();
-    configurarApp(app);
-    await app.init();
-    const { name } = app.get<Connection>(getConnectionToken());
-    if (!name.endsWith('_test')) {
-      throw new Error(`${name} no es una base de datos de pruebas`);
-    }
+    entorno = await arrancarIncidencias();
+    app = entorno.app;
     vista = app.get(VistaIncidencias);
   });
 
   afterAll(async () => {
-    await app.close();
-    delete process.env.JWT_SECRET;
-    delete process.env.KURRENTDB_URL;
-    delete process.env.MONGODB_URI;
+    await entorno?.app.close();
   });
 
   it('devuelve solo las incidencias de su gestor, de la más reciente a la más antigua', async () => {
@@ -120,6 +99,7 @@ describe('GET /incidencias (E3-113, pruebas backend)', () => {
     // Sin gestorId ni usuarioId
     expect(incidencias[0]).toEqual({
       id: reciente.id,
+      tipo: 'AVERIA',
       bicicletaId: reciente.bicicletaId,
       estacionId: reciente.estacionId,
       descripcion: 'Cadena rota',
@@ -139,15 +119,12 @@ describe('GET /incidencias (E3-113, pruebas backend)', () => {
     const gestorId = randomUUID();
     const abierta = await guardar(gestorId, 'Freno roto', 10);
     // Aún no hay más estados: se guarda uno inventado para ver que lo descarta.
-    await app
-      .get<Connection>(getConnectionToken())
-      .collection<{ _id: string }>('incidencias')
-      .insertOne({
-        _id: randomUUID(),
-        gestorId,
-        estado: 'OTRO',
-        creadaEn: new Date(),
-      } as { _id: string });
+    await entorno.mongo.collection<{ _id: string }>('incidencias').insertOne({
+      _id: randomUUID(),
+      gestorId,
+      estado: 'OTRO',
+      creadaEn: new Date(),
+    } as { _id: string });
 
     const respuesta = await listar(gestorId, '?estado=ABIERTA');
 
@@ -157,7 +134,36 @@ describe('GET /incidencias (E3-113, pruebas backend)', () => {
   });
 
   it.each([
+    ['AVERIA', '?tipo=AVERIA', ['Cadena rota', 'Freno roto']],
+    ['ESTACION_LLENA', '?tipo=ESTACION_LLENA', ['La estación está llena']],
+    ['AVERIA y ABIERTA', '?tipo=AVERIA&estado=ABIERTA', ['Cadena rota']],
+  ])('filtra por %s', async (_caso, consulta, esperadas) => {
+    const gestorId = randomUUID();
+    const cerrada = await guardar(gestorId, 'Freno roto', 10);
+    await guardar(
+      gestorId,
+      'La estación está llena',
+      15,
+      TipoIncidencia.ESTACION_LLENA,
+    );
+    await guardar(gestorId, 'Cadena rota', 20);
+    // Todavía no se pueden cerrar incidencias: el estado se cambia a mano.
+    await entorno.mongo
+      .collection<{ _id: string }>('incidencias')
+      .updateOne({ _id: cerrada.id }, { $set: { estado: 'OTRO' } });
+
+    const respuesta = await listar(gestorId, consulta);
+
+    expect(respuesta.status).toBe(HttpStatus.OK);
+    const incidencias = respuesta.body as { descripcion: string }[];
+    expect(incidencias.map(({ descripcion }) => descripcion)).toEqual(
+      esperadas,
+    );
+  });
+
+  it.each([
     ['un estado que no existe', '?estado=INVENTADO', 'estado'],
+    ['un tipo que no existe', '?tipo=INVENTADO', 'tipo'],
     ['un operador de MongoDB', '?estado[$ne]=ABIERTA', 'estado[$ne]'],
     ['el gestorId de otro', `?gestorId=${randomUUID()}`, 'gestorId'],
   ])('responde 400 con %s', async (_caso, consulta, campo) => {

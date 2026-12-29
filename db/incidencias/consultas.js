@@ -46,11 +46,12 @@ printjson(
 );
 
 print('4. Bicis con más averías de un gestor');
-// $match va primero para usar el índice y agrupar solo lo suyo.
+// $match va primero para usar el índice y agrupar solo lo suyo. El tipo deja
+// fuera las estaciones llenas, cuya bici no tiene ninguna avería.
 printjson(
   db.incidencias
     .aggregate([
-      { $match: { gestorId } },
+      { $match: { gestorId, tipo: 'AVERIA' } },
       {
         $group: {
           _id: '$bicicletaId',

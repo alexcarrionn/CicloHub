@@ -1,5 +1,5 @@
 /** Roles que puede llevar el token. */
-export type RolToken = 'ADMIN' | 'GESTOR' | 'USUARIO';
+export type RolToken = 'ADMIN' | 'GESTOR' | 'USUARIO' | 'TRANSPORTISTA';
 
 /**
  * Contenido propio del JWT de acceso. Lo emite `usuarios` al iniciar sesión, y

@@ -86,6 +86,12 @@ export abstract class ServicioEstaciones {
   ): Promise<Either<ErrorAltaEstacion, Estacion>>;
 
   /**
+   * Estaciones ACTIVA del gestor, ordenadas por nombre (E3-89). Vacío si no
+   * tiene ninguna.
+   */
+  abstract listar(gestorId: string): Promise<Estacion[]>;
+
+  /**
    * Estación del gestor con sus anclajes (E3-110). Si es de otro gestor,
    * responde igual que si no existiera.
    */

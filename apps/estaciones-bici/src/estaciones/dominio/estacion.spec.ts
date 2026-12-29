@@ -289,6 +289,37 @@ describe('Estacion', () => {
   });
 
   // Caja blanca: bucle que busca el primer anclaje operativo y libre
+  describe('estaLlena (E3-112)', () => {
+    const BICICLETA_ID = '0d5f6a1e-8c3b-4f27-9a64-7b1e2c3d4f50';
+
+    /** Estación de 2 anclajes, con una bici en el primero. */
+    function estacionConUnHueco(): Estacion {
+      const estacion = Estacion.create(
+        propsEstacion({ anclajes: [Anclaje.nuevo(1), Anclaje.nuevo(2)] }),
+      ).value as Estacion;
+      estacion.anclarBicicleta(BICICLETA_ID);
+      return estacion;
+    }
+
+    it('no está llena si queda un anclaje operativo y libre', () => {
+      expect(estacionConUnHueco().estaLlena()).toBe(false);
+    });
+
+    it('está llena si todos los anclajes tienen bici', () => {
+      const estacion = estacionConUnHueco();
+      estacion.anclarBicicleta('c56a4180-65aa-42ec-a945-5fd21dec0538');
+
+      expect(estacion.estaLlena()).toBe(true);
+    });
+
+    it('está llena si el único anclaje libre está averiado', () => {
+      const estacion = estacionConUnHueco();
+      estacion.cambiarEstadoAnclaje(2, EstadoAnclaje.AVERIADO);
+
+      expect(estacion.estaLlena()).toBe(true);
+    });
+  });
+
   describe('anclarBicicleta (E3-21)', () => {
     const BICICLETA_ID = '0d5f6a1e-8c3b-4f27-9a64-7b1e2c3d4f50';
     const OTRA_BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';

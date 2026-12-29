@@ -1,4 +1,5 @@
 import { EstadoIncidencia } from '../dominio/estado-incidencia';
+import { TipoIncidencia } from '../dominio/tipo-incidencia';
 
 /**
  * Una incidencia tal como la ve el gestor en su lista (modelo de lectura).
@@ -6,6 +7,7 @@ import { EstadoIncidencia } from '../dominio/estado-incidencia';
  */
 export interface ResumenIncidencia {
   id: string;
+  tipo: TipoIncidencia;
   gestorId: string;
   bicicletaId: string;
   estacionId: string;
@@ -18,6 +20,7 @@ export interface ResumenIncidencia {
 /** Filtros de la lista del gestor. Los que no se indican no se aplican. */
 export interface FiltrosIncidencias {
   estado?: EstadoIncidencia;
+  tipo?: TipoIncidencia;
 }
 
 /**

@@ -26,7 +26,10 @@ export const INDICE_EMAIL_USUARIOS = 'uq_usuarios_email';
 @Index(INDICE_EMAIL_USUARIOS, ['email'], { unique: true })
 // Multi-tenant: las consultas de los usuarios de un gestor filtran por él.
 @Index('idx_usuarios_gestor', ['gestorId'])
-@Check('ck_usuarios_rol', `"rol" IN ('ADMIN', 'GESTOR', 'USUARIO')`)
+@Check(
+  'ck_usuarios_rol',
+  `"rol" IN ('ADMIN', 'GESTOR', 'USUARIO', 'TRANSPORTISTA')`,
+)
 @Check('ck_usuarios_estado', `"estado" IN ('PENDIENTE', 'ACTIVO')`)
 // La misma regla que el dominio: el ADMIN no es de ningún gestor y los demás sí.
 @Check(
@@ -46,7 +49,7 @@ export class UsuarioEntity {
   @Column('varchar', { name: 'hash_contrasena', length: 60 })
   hashContrasena!: string;
 
-  @Column('varchar', { length: 10 })
+  @Column('varchar', { length: 15 })
   rol!: string;
 
   @Column('varchar', { length: 10 })

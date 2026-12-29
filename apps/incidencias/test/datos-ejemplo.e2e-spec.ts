@@ -13,6 +13,7 @@ import { EVENTOS_INTEGRACION } from '@app/contratos';
 import { UniqueEntityID } from '@app/shared';
 import { Incidencia } from '../src/incidencias/dominio/incidencia';
 import { EstadoIncidencia } from '../src/incidencias/dominio/estado-incidencia';
+import { TipoIncidencia } from '../src/incidencias/dominio/tipo-incidencia';
 import { aAveriaRecibida } from '../src/incidencias/infraestructura/averia-reportada.mapper';
 import {
   IncidenciaEntity,
@@ -63,6 +64,7 @@ describe('Índice de la lista de incidencias (E3-195, pruebas backend)', () => {
 
   const incidencia = (gestor: string, dia: number) => ({
     _id: randomUUID(),
+    tipo: TipoIncidencia.AVERIA,
     gestorId: gestor,
     bicicletaId: randomUUID(),
     estacionId: randomUUID(),

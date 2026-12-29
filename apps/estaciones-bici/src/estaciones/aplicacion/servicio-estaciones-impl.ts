@@ -4,6 +4,7 @@ import { Anclaje } from '../dominio/anclaje';
 import { Capacidad } from '../dominio/capacidad';
 import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
 import { Estacion } from '../dominio/estacion';
+import { EstadoEstacion } from '../dominio/estado-estacion';
 import { RepositorioEstaciones } from '../dominio/repositorio-estaciones';
 import { Ubicacion } from '../dominio/ubicacion';
 import {
@@ -71,6 +72,15 @@ export class ServicioEstacionesImpl extends ServicioEstaciones {
     // Por último guardamos
     await this.repositorio.save(estacionResultado.value);
     return right(estacionResultado.value);
+  }
+
+  async listar(gestorId: string): Promise<Estacion[]> {
+    const estaciones = await this.repositorio.findByGestor(gestorId);
+    return estaciones
+      .filter((estacion) => estacion.estado === EstadoEstacion.ACTIVA)
+      .sort((a, b) =>
+        a.ubicacion.nombre.localeCompare(b.ubicacion.nombre, 'es'),
+      );
   }
 
   async consultarAnclajes(

@@ -242,6 +242,21 @@ describe('Ocupar un anclaje al devolver una bici (E3-72, pruebas backend)', () =
     expect(respuesta.body).toMatchObject({ estado: EstadoBici.NO_DISPONIBLE });
   });
 
+  it('200: si ocupa el último hueco guarda también EstacionLlena (E3-112)', async () => {
+    const bici = await biciAlquilada();
+    const estacion = await darDeAltaEstacion(1);
+    await vaciarTablas(dataSource, ['outbox']);
+
+    const respuesta = await ocupar(cuerpoDe(bici, estacion));
+
+    expect(respuesta.status).toBe(HttpStatus.OK);
+    expect(await bicisAncladas(estacion)).toEqual([bici]);
+    expect(await tiposEnOutbox()).toEqual([
+      EVENTOS_INTEGRACION.ESTADO_BICICLETA_CAMBIADO,
+      EVENTOS_INTEGRACION.ESTACION_LLENA,
+    ]);
+  });
+
   it('409: con la estación llena responde ESTACION_LLENA y guarda EstacionLlena', async () => {
     const bici = await biciAlquilada();
     const llena = await darDeAltaEstacion(1);
