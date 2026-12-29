@@ -162,9 +162,31 @@ describe('Estaciones del transportista (E3-89)', () => {
     expect(respuesta.text).toContain('>No disponible</span>');
     expect(respuesta.text).toContain('data-cy="anclaje-vacio"');
     expect(respuesta.text).toContain('bici-9');
+    expect(respuesta.text).toContain('data-cy="recoger-bicicleta"');
+    expect(respuesta.text).toContain('data-bicicleta-id="bici-anclada-1"');
+    expect(respuesta.text).not.toContain('data-bicicleta-id="bici-anclada-2"');
+    expect(respuesta.text).not.toContain('data-cy="dejar-bicicleta"');
     expect(consultarActividad).toHaveBeenCalledWith(
       jsonServer.transportistas[0].id,
     );
+  });
+
+  it('permite dejar las bicis en tránsito cuando la estación tiene huecos libres', async () => {
+    await inscripcion('post', CAMPUS.id);
+    catalogo.anclajes.set(CAMPUS.id, {
+      estacionId: CAMPUS.id,
+      capacidad: CAMPUS.capacidad,
+      capacidadUtil: CAMPUS.capacidad,
+      anclajes: [],
+    });
+
+    const respuesta = await ver(`/estaciones/${CAMPUS.id}`).expect(
+      HttpStatus.OK,
+    );
+
+    expect(respuesta.text).toContain('data-cy="dejar-bicicleta"');
+    expect(respuesta.text).toContain('data-bicicleta-id="bici-9"');
+    expect(respuesta.text).toContain('data-accion-traslado="entrega"');
   });
 
   it('no muestra el detalle de una estación en la que no estoy inscrito', async () => {

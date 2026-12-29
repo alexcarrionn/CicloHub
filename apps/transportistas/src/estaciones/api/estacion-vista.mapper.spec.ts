@@ -8,6 +8,45 @@ import { ListadoEstaciones } from '../dominio/listado-estaciones';
 import { EstacionVistaMapper } from './estacion-vista.mapper';
 
 describe('EstacionVistaMapper', () => {
+  it('solo permite recoger bicis disponibles en anclajes operativos', () => {
+    const traducido = EstacionVistaMapper.detalle(
+      {
+        estacion: MAYOR,
+        anclajes: {
+          estacionId: MAYOR.id,
+          capacidad: 3,
+          capacidadUtil: 2,
+          anclajes: [
+            {
+              numero: 1,
+              estado: 'OPERATIVO',
+              bicicletaId: 'bici-disponible',
+              bicicletaEstado: 'DISPONIBLE',
+            },
+            {
+              numero: 2,
+              estado: 'AVERIADO',
+              bicicletaId: 'bici-en-anclaje-averiado',
+              bicicletaEstado: 'DISPONIBLE',
+            },
+            {
+              numero: 3,
+              estado: 'OPERATIVO',
+              bicicletaId: 'bici-alquilada',
+              bicicletaEstado: 'ALQUILADA',
+            },
+          ],
+        },
+        bicisEnTransito: [],
+      },
+      TEXTOS.es,
+    );
+
+    expect(
+      traducido.anclajes.anclajes.map(({ puedeRecoger }) => puedeRecoger),
+    ).toEqual([true, false, false]);
+  });
+
   it('traduce el estado de estaciones y conserva indicadores de disponibilidad', () => {
     const listado = ListadoEstaciones.crear([MAYOR, CAMION], [MAYOR.id]);
 

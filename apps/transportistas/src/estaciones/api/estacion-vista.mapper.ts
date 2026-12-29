@@ -15,6 +15,7 @@ export interface EstacionVista extends Estacion {
 export interface AnclajeEstacionVista extends AnclajeEstacion {
   readonly estadoTexto: string;
   readonly estadoBadgeClase: string;
+  readonly puedeRecoger: boolean;
   readonly bicicletaEstadoTexto: string | null;
   readonly bicicletaEstadoStatusClase: string;
   readonly bicicletaIconoClase: string;
@@ -88,6 +89,10 @@ export class EstacionVistaMapper {
         capacidadUtil: detalle.anclajes.capacidadUtil,
         anclajes: detalle.anclajes.anclajes.map((anclaje) => ({
           ...anclaje,
+          puedeRecoger:
+            anclaje.estado === 'OPERATIVO' &&
+            anclaje.bicicletaId !== null &&
+            anclaje.bicicletaEstado === 'DISPONIBLE',
           estadoTexto:
             anclaje.estado === 'OPERATIVO'
               ? textos.anclajeOperativo

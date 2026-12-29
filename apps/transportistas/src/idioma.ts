@@ -78,6 +78,8 @@ export interface TextosAplicacion {
   sinBicicleta: string;
   misBicisEnTransito: string;
   estacionNoEncontradaDetalle: string;
+  recogerBicicleta: string;
+  dejarBicicleta: string;
   estacionOrigen: string;
   estacionDestino: string;
   estacionTrasladoNoDisponible: string;
@@ -173,6 +175,8 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sinBicicleta: 'Sin bicicleta',
     misBicisEnTransito: 'Mis bicis en tránsito',
     estacionNoEncontradaDetalle: 'No se ha encontrado esta estación.',
+    recogerBicicleta: 'Recoger',
+    dejarBicicleta: 'Dejar aquí',
     estacionOrigen: 'Estación de origen',
     estacionDestino: 'Estación de destino',
     estacionTrasladoNoDisponible: 'Estación no disponible',
@@ -270,6 +274,8 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sinBicicleta: 'No bike',
     misBicisEnTransito: 'My bikes in transit',
     estacionNoEncontradaDetalle: 'This station could not be found.',
+    recogerBicicleta: 'Pick up',
+    dejarBicicleta: 'Drop off here',
     estacionOrigen: 'Origin station',
     estacionDestino: 'Destination station',
     estacionTrasladoNoDisponible: 'Station unavailable',
