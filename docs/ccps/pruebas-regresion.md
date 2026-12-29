@@ -4,7 +4,7 @@ Comprueban que un cambio no ha roto lo que ya funcionaba. No son pruebas nuevas:
 
 ## Estrategia: selección
 
-De las tres estrategias habituales (selección, minimización y priorización) [1] se usa la **selección**: ante un cambio se ejecutan solo las pruebas a las que puede afectar.
+De las tres estrategias habituales (selección, minimización y priorización) se usa la **selección**: ante un cambio se ejecutan solo las pruebas a las que puede afectar.
 
 - **Minimización:** descartada. Obliga a borrar pruebas, y cada una comprueba un criterio de aceptación distinto.
 - **Priorización:** descartada. Las unitarias tardan unos 10 segundos, así que importa poco en qué orden vayan.
@@ -77,7 +77,7 @@ Se han introducido cinco fallos en el código de E3-109, de uno en uno. Para cad
 | La baja no se guarda | 1 | 1 |
 | Dar de baja una estación con bicis responde 400 en vez de 409 | 1 | 1 |
 
-La selección ha detectado los cinco, y la ejecución completa no ha encontrado ninguno más. Es lo que se llama una selección **segura** [2], aunque aquí solo está comprobado para estos cinco fallos.
+La selección ha detectado los cinco, y la ejecución completa no ha encontrado ninguno más. Es lo que se llama una selección **segura**, aunque aquí solo está comprobado para estos cinco fallos.
 
 ## Límites
 
