@@ -11,6 +11,7 @@ import {
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { JSDOM } from 'jsdom';
+import { throwError } from 'rxjs';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -171,11 +172,28 @@ describe('Estaciones del transportista (E3-89)', () => {
       HttpStatus.FORBIDDEN,
     );
 
-    expect(respuesta.body).toMatchObject({
-      message:
-        'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
-    });
+    expect(respuesta.type).toBe('text/html');
+    expect(respuesta.text).toContain('data-cy="error-detalle-estacion"');
+    expect(respuesta.text).toContain(
+      'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
+    );
     expect(consultarActividad).not.toHaveBeenCalled();
+  });
+
+  it('renderiza en HTML si json-server falla al comprobar la inscripción', async () => {
+    jest
+      .spyOn(jsonServer, 'get')
+      .mockImplementation(() =>
+        throwError(() => new Error('json-server no disponible')),
+      );
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+
+    expect(respuesta.type).toBe('text/html');
+    expect(respuesta.text).toContain('data-cy="error-detalle-estacion"');
+    expect(respuesta.text).toContain('No hemos podido conectar');
   });
 
   it('responde 404 cuando CicloHub ya no encuentra la estación', async () => {
