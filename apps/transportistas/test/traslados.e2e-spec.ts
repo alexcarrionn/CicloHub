@@ -149,6 +149,7 @@ describe('Trasladar una bici (E3-91)', () => {
           bicicletaId: BICI,
           estacionOrigenId: ESTACION_ORIGEN,
           estacionDestinoId: ESTACION_DESTINO,
+          recogidaEn: HORA_RECOGIDA,
           fecha: HORA_ENTREGA,
         },
       ]);
@@ -299,5 +300,18 @@ describe('Trasladar una bici (E3-91)', () => {
     });
     expect(repositorio.traslados).toHaveLength(1);
     guardarEntrega.mockRestore();
+  });
+
+  it('si json-server guarda el traslado pero falla al quitar la bici, el reintento no lo duplica', async () => {
+    await recoger(ESTACION_ORIGEN).expect(HttpStatus.OK);
+    repositorio.fallarAlQuitarDeTransito = true;
+
+    await dejar(ESTACION_DESTINO).expect(HttpStatus.SERVICE_UNAVAILABLE);
+    expect(cicloHub.bicis.get(BICI)?.estado).toBe('EN_TRANSITO');
+
+    const respuesta = await dejar(ESTACION_DESTINO).expect(HttpStatus.OK);
+
+    expect(respuesta.body).toEqual({ bicisEnTransito: [] });
+    expect(repositorio.traslados).toHaveLength(1);
   });
 });

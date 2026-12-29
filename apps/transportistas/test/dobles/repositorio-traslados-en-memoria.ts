@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import type { BiciEnTransito } from '../../src/traslados/dominio/bici-en-transito';
 import { RepositorioTraslados } from '../../src/traslados/dominio/repositorio-traslados';
 import type { Traslado } from '../../src/traslados/dominio/traslado';
@@ -25,8 +26,25 @@ export class RepositorioTrasladosEnMemoria extends RepositorioTraslados {
     return Promise.resolve();
   }
 
+  /** Simula que json-server guarda el traslado pero falla al quitar la bici. */
+  fallarAlQuitarDeTransito = false;
+
   guardarEntrega(traslado: Traslado): Promise<void> {
-    this.traslados.push(traslado);
+    // Como el id fijo de json-server: un reintento sustituye el traslado.
+    const repetido = this.traslados.findIndex(
+      (uno) =>
+        uno.bicicletaId === traslado.bicicletaId &&
+        uno.recogidaEn.getTime() === traslado.recogidaEn.getTime(),
+    );
+    if (repetido === -1) {
+      this.traslados.push(traslado);
+    } else {
+      this.traslados[repetido] = traslado;
+    }
+    if (this.fallarAlQuitarDeTransito) {
+      this.fallarAlQuitarDeTransito = false;
+      return Promise.reject(new ServiceUnavailableException());
+    }
     const { transportistaId, bicicletaId } = traslado;
     this.bicisEnTransito = this.bicisEnTransito.filter(
       (bici) =>

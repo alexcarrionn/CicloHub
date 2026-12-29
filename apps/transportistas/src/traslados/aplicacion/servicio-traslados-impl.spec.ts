@@ -149,6 +149,7 @@ describe('ServicioTrasladosImpl', () => {
           bicicletaId: BICI,
           estacionOrigenId: ESTACION_ORIGEN,
           estacionDestinoId: ESTACION_DESTINO,
+          recogidaEn: HORA_RECOGIDA,
           fecha: HORA_ENTREGA,
         },
       ]);

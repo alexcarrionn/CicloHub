@@ -23,6 +23,29 @@ export interface BiciEnTransitoPersistencia {
   recogidaEn: string;
 }
 
+/** Traslado tal como se guarda: con id fijo y las fechas en texto ISO. */
+export interface TrasladoPersistencia {
+  id: string;
+  transportistaId: string;
+  bicicletaId: string;
+  estacionOrigenId: string;
+  estacionDestinoId: string;
+  recogidaEn: string;
+  fecha: string;
+}
+
+/**
+ * Id fijo del traslado: una bici solo se recoge una vez en el mismo instante,
+ * así que la bici y la fecha de recogida lo identifican. Es lo que hace que un
+ * reintento no lo guarde dos veces (como las inscripciones de E3-89).
+ */
+export function idDeTraslado({
+  bicicletaId,
+  recogidaEn,
+}: Pick<Traslado, 'bicicletaId' | 'recogidaEn'>): string {
+  return `${bicicletaId}_${recogidaEn.toISOString()}`;
+}
+
 export function aBiciEnTransito(
   guardada: BiciEnTransitoPersistencia,
 ): BiciEnTransito {
@@ -59,16 +82,42 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
   }
 
   async guardarEntrega(traslado: Traslado): Promise<void> {
-    await pedir(
-      this.http.post(COLECCIONES.traslados, {
-        ...traslado,
-        fecha: traslado.fecha.toISOString(),
-      }),
-    );
+    const guardado: TrasladoPersistencia = {
+      ...traslado,
+      id: idDeTraslado(traslado),
+      recogidaEn: traslado.recogidaEn.toISOString(),
+      fecha: traslado.fecha.toISOString(),
+    };
+    try {
+      await pedir(this.http.post(COLECCIONES.traslados, guardado));
+    } catch (error) {
+      // json-server rechaza un id repetido. Si ya existe es un reintento: el
+      // traslado se guardó, pero falló quitar la bici de la lista. Se
+      // sustituye (por si esta vez el destino es otro) en vez de duplicarlo,
+      // para que el informe no lo cuente dos veces.
+      if (!(await this.existeTraslado(guardado.id))) {
+        throw error;
+      }
+      await pedir(
+        this.http.put(
+          `${COLECCIONES.traslados}/${encodeURIComponent(guardado.id)}`,
+          guardado,
+        ),
+      );
+    }
     await this.quitarDeTransito({
       transportistaId: traslado.transportistaId,
       bicicletaId: traslado.bicicletaId,
     });
+  }
+
+  private async existeTraslado(id: string): Promise<boolean> {
+    const guardados = await pedir(
+      this.http.get<TrasladoPersistencia[]>(COLECCIONES.traslados, {
+        params: { id },
+      }),
+    );
+    return guardados.length > 0;
   }
 
   private async quitarDeTransito(

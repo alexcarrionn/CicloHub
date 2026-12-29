@@ -6,6 +6,8 @@ export interface Traslado {
   readonly bicicletaId: string;
   readonly estacionOrigenId: string;
   readonly estacionDestinoId: string;
+  /** Cuándo se recogió: con la bici, identifica el traslado aunque se reintente. */
+  readonly recogidaEn: Date;
   readonly fecha: Date;
 }
 
@@ -20,6 +22,7 @@ export function terminarTraslado(
     bicicletaId: bici.bicicletaId,
     estacionOrigenId: bici.estacionOrigenId,
     estacionDestinoId,
+    recogidaEn: bici.recogidaEn,
     fecha,
   };
 }
