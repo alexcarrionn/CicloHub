@@ -41,7 +41,8 @@ export class IncidenciasController {
   @ApiOkResponse({ type: IncidenciaResponseDto, isArray: true })
   @ApiBadRequestResponse({
     type: ErrorResponseDto,
-    description: 'VALIDACION: el estado no existe o el filtro no está admitido',
+    description:
+      'VALIDACION: el estado o el tipo no existen, o el filtro no está admitido',
   })
   @ApiUnauthorizedResponse({
     type: ErrorResponseDto,
@@ -52,12 +53,12 @@ export class IncidenciasController {
     description: 'ROL_NO_PERMITIDO: solo para el gestor',
   })
   async listar(
-    @Query() { estado }: ListarIncidenciasRequestDto,
+    @Query() { estado, tipo }: ListarIncidenciasRequestDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<IncidenciaResponseDto[]> {
     const incidencias = await this.vista.listarDeGestor(
       usuario.gestorId ?? '',
-      { estado },
+      { estado, tipo },
     );
     return incidencias.map((incidencia) => IncidenciaMapper.aDto(incidencia));
   }

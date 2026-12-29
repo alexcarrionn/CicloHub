@@ -15,14 +15,15 @@ export class VistaIncidenciasEnMemoria extends VistaIncidencias {
 
   listarDeGestor(
     gestorId: string,
-    { estado }: FiltrosIncidencias = {},
+    { estado, tipo }: FiltrosIncidencias = {},
   ): Promise<ResumenIncidencia[]> {
     return Promise.resolve(
       [...this.resumenes.values()]
         .filter(
           (resumen) =>
             resumen.gestorId === gestorId &&
-            (estado === undefined || resumen.estado === estado),
+            (estado === undefined || resumen.estado === estado) &&
+            (tipo === undefined || resumen.tipo === tipo),
         )
         .sort((a, b) => b.creadaEn.getTime() - a.creadaEn.getTime()),
     );

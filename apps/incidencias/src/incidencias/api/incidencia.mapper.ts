@@ -6,6 +6,7 @@ export class IncidenciaMapper {
   static aDto(resumen: ResumenIncidencia): IncidenciaResponseDto {
     return {
       id: resumen.id,
+      tipo: resumen.tipo,
       bicicletaId: resumen.bicicletaId,
       estacionId: resumen.estacionId,
       descripcion: resumen.descripcion,

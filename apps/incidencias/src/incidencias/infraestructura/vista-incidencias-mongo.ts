@@ -36,10 +36,10 @@ export class VistaIncidenciasMongo extends VistaIncidencias {
 
   async listarDeGestor(
     gestorId: string,
-    { estado }: FiltrosIncidencias = {},
+    { estado, tipo }: FiltrosIncidencias = {},
   ): Promise<ResumenIncidencia[]> {
     const documentos = await this.modelo
-      .find({ gestorId, ...(estado && { estado }) })
+      .find({ gestorId, ...(estado && { estado }), ...(tipo && { tipo }) })
       .sort({ creadaEn: -1 })
       .lean<IncidenciaEntity[]>()
       .exec();

@@ -14,6 +14,18 @@ Authorization: Bearer {{tokenGestor}}
 GET {{baseUrl}}/incidencias?estado=ABIERTA
 Authorization: Bearer {{tokenGestor}}
 
+### Solo las averías: 200, sin las de estación llena
+GET {{baseUrl}}/incidencias?tipo=AVERIA
+Authorization: Bearer {{tokenGestor}}
+
+### Estaciones llenas que siguen abiertas: 200
+GET {{baseUrl}}/incidencias?tipo=ESTACION_LLENA&estado=ABIERTA
+Authorization: Bearer {{tokenGestor}}
+
+### Tipo que no existe: 400 VALIDACION
+GET {{baseUrl}}/incidencias?tipo=INVENTADO
+Authorization: Bearer {{tokenGestor}}
+
 ### Estado que no existe: 400 VALIDACION
 GET {{baseUrl}}/incidencias?estado=INVENTADO
 Authorization: Bearer {{tokenGestor}}
