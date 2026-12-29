@@ -17,16 +17,21 @@ export class RepositorioTrasladosEnMemoria extends RepositorioTraslados {
   }
 
   guardarRecogida(bici: BiciEnTransito): Promise<void> {
+    // Como json-server: la bici sale de la lista de cualquier otro.
+    this.bicisEnTransito = this.bicisEnTransito.filter(
+      (una) => una.bicicletaId !== bici.bicicletaId,
+    );
     this.bicisEnTransito.push(bici);
     return Promise.resolve();
   }
 
   guardarEntrega(traslado: Traslado): Promise<void> {
     this.traslados.push(traslado);
+    const { transportistaId, bicicletaId } = traslado;
     this.bicisEnTransito = this.bicisEnTransito.filter(
       (bici) =>
-        bici.transportistaId !== traslado.transportistaId ||
-        bici.bicicletaId !== traslado.bicicletaId,
+        bici.transportistaId !== transportistaId ||
+        bici.bicicletaId !== bicicletaId,
     );
     return Promise.resolve();
   }

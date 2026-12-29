@@ -47,6 +47,9 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
   }
 
   async guardarRecogida(bici: BiciEnTransito): Promise<void> {
+    // Si la bici se quedó en la lista de alguien por un fallo anterior, ya no
+    // es suya: solo la puede dejar quien la acaba de recoger.
+    await this.quitarDeTransito({ bicicletaId: bici.bicicletaId });
     await pedir(
       this.http.post(COLECCIONES.bicisEnTransito, {
         ...bici,
@@ -62,8 +65,16 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
         fecha: traslado.fecha.toISOString(),
       }),
     );
-    const { transportistaId, bicicletaId } = traslado;
-    const guardadas = await this.guardadasDe({ transportistaId, bicicletaId });
+    await this.quitarDeTransito({
+      transportistaId: traslado.transportistaId,
+      bicicletaId: traslado.bicicletaId,
+    });
+  }
+
+  private async quitarDeTransito(
+    filtro: Partial<Pick<BiciEnTransito, 'transportistaId' | 'bicicletaId'>>,
+  ): Promise<void> {
+    const guardadas = await this.guardadasDe(filtro);
     await Promise.all(
       guardadas.map(({ id }) =>
         pedir(this.http.delete(`${COLECCIONES.bicisEnTransito}/${id}`)),

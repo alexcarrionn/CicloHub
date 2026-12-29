@@ -14,6 +14,7 @@ const ERRORES_CICLOHUB: Record<string, () => ErrorTraslado> = {
   BICICLETA_NO_ENCONTRADA: () => ErrorTraslado.biciNoEncontrada(),
   BICICLETA_NO_DISPONIBLE: () => ErrorTraslado.biciNoDisponible(),
   BICICLETA_NO_ANCLADA: () => ErrorTraslado.biciNoDisponible(),
+  BICICLETA_EN_OTRA_ESTACION: () => ErrorTraslado.biciNoDisponible(),
   BICICLETA_NO_EN_TRANSITO: () => ErrorTraslado.biciNoEnTransito(),
   ESTACION_NO_ENCONTRADA: () => ErrorTraslado.estacionNoEncontrada(),
   ESTACION_DADA_DE_BAJA: () => ErrorTraslado.estacionNoEncontrada(),
@@ -32,9 +33,13 @@ export class ApiCicloHubHttp extends ApiCicloHub {
     super();
   }
 
-  recoger(bicicletaId: string): Promise<Either<ErrorTraslado, void>> {
+  recoger(
+    bicicletaId: string,
+    estacionId: string,
+  ): Promise<Either<ErrorTraslado, void>> {
     return this.enviar(
       `/bicicletas/${encodeURIComponent(bicicletaId)}/recogida`,
+      { estacionId },
     );
   }
 

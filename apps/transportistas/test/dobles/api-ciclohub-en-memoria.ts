@@ -7,7 +7,7 @@ type EstadoBici = 'DISPONIBLE' | 'ALQUILADA' | 'EN_TRANSITO';
 
 /**
  * CicloHub en memoria, con las mismas reglas que E3-132: solo se recoge una
- * bici disponible y solo se deja una bici en tránsito en una estación con hueco.
+ * bici disponible de su estación y solo se deja una bici en tránsito en una estación con hueco.
  */
 export class ApiCicloHubEnMemoria extends ApiCicloHub {
   readonly bicis = new Map<
@@ -20,14 +20,18 @@ export class ApiCicloHubEnMemoria extends ApiCicloHub {
   /** Simula lo que hace el adaptador real si CicloHub no responde. */
   caida = false;
 
-  recoger(bicicletaId: string): Promise<Either<ErrorTraslado, void>> {
+  recoger(
+    bicicletaId: string,
+    estacionId: string,
+  ): Promise<Either<ErrorTraslado, void>> {
     if (this.caida) return Promise.reject(new ServiceUnavailableException());
     const bici = this.bicis.get(bicicletaId);
     if (!bici) return Promise.resolve(left(ErrorTraslado.biciNoEncontrada()));
-    if (bici.estado !== 'DISPONIBLE' || !bici.estacionId) {
+    // Como E3-132: tiene que estar DISPONIBLE y anclada en esa estación
+    if (bici.estado !== 'DISPONIBLE' || bici.estacionId !== estacionId) {
       return Promise.resolve(left(ErrorTraslado.biciNoDisponible()));
     }
-    this.cambiarHuecos(bici.estacionId, 1);
+    this.cambiarHuecos(estacionId, 1);
     this.bicis.set(bicicletaId, { estado: 'EN_TRANSITO' });
     return Promise.resolve(right(undefined));
   }

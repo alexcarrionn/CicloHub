@@ -8,6 +8,7 @@ describe('ErrorTraslado', () => {
     [ErrorTraslado.biciNoEnTransito(), 'BICI_NO_EN_TRANSITO'],
     [ErrorTraslado.estacionNoEncontrada(), 'ESTACION_NO_ENCONTRADA'],
     [ErrorTraslado.estacionLlena(), 'ESTACION_LLENA'],
+    [ErrorTraslado.mismaEstacion(), 'MISMA_ESTACION'],
   ])('%#: lleva el código %s y un mensaje', (error, codigo) => {
     expect(error.codigo).toBe(codigo);
     expect(error.errorMessage).not.toHaveLength(0);

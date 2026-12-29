@@ -94,6 +94,25 @@ describe('RepositorioTrasladosJsonServer', () => {
     );
   });
 
+  it('guardarRecogida quita la bici de la lista de otro transportista antes de apuntarla', async () => {
+    const { http, repositorio } = crearHttp({ get: [{ id: '9' }] });
+
+    await repositorio.guardarRecogida({
+      transportistaId: 't-1',
+      bicicletaId: 'bici-1',
+      estacionOrigenId: 'e-1',
+      recogidaEn: RECOGIDA,
+    });
+
+    expect(http.get).toHaveBeenCalledWith(COLECCIONES.bicisEnTransito, {
+      params: { bicicletaId: 'bici-1' },
+    });
+    expect(http.delete).toHaveBeenCalledWith(
+      `${COLECCIONES.bicisEnTransito}/9`,
+    );
+    expect(http.post).toHaveBeenCalledTimes(1);
+  });
+
   it('si json-server no responde, lanza 503', async () => {
     const { http, repositorio } = crearHttp();
     http.get.mockReturnValue(throwError(() => new Error('ECONNREFUSED')));

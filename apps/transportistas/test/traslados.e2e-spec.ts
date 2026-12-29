@@ -1,5 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, ServiceUnavailableException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -155,6 +155,24 @@ describe('Trasladar una bici (E3-91)', () => {
     });
   });
 
+  describe('Escenario: Dejar la bici donde la recogí', () => {
+    it('no me deja: tiene que ser otra estación, y la bici sigue en tránsito', async () => {
+      await recoger(ESTACION_ORIGEN).expect(HttpStatus.OK);
+
+      const respuesta = await dejar(ESTACION_ORIGEN).expect(
+        HttpStatus.CONFLICT,
+      );
+
+      expect(respuesta.body).toEqual({
+        codigo: 'MISMA_ESTACION',
+        mensaje: 'Tienes que dejar la bici en otra estación.',
+      });
+      expect(cicloHub.bicis.get(BICI)?.estado).toBe('EN_TRANSITO');
+      expect(repositorio.bicisEnTransito).toHaveLength(1);
+      expect(repositorio.traslados).toHaveLength(0);
+    });
+  });
+
   describe('Escenario: Estación sin huecos', () => {
     it('muestra el error de estación llena y la bici sigue en tránsito', async () => {
       await recoger(ESTACION_ORIGEN).expect(HttpStatus.OK);
@@ -194,6 +212,19 @@ describe('Trasladar una bici (E3-91)', () => {
   });
 
   describe('Solo se opera en estaciones inscritas', () => {
+    it('no deja recoger, desde una estación en la que estoy inscrito, una bici de otra', async () => {
+      const respuesta = await recoger(ESTACION_DESTINO).expect(
+        HttpStatus.CONFLICT,
+      );
+
+      expect(respuesta.body).toHaveProperty('codigo', 'BICI_NO_DISPONIBLE');
+      expect(cicloHub.bicis.get(BICI)).toEqual({
+        estado: 'DISPONIBLE',
+        estacionId: ESTACION_ORIGEN,
+      });
+      expect(repositorio.bicisEnTransito).toHaveLength(0);
+    });
+
     it('no deja recoger en una estación en la que no estoy inscrito', async () => {
       const respuesta = await recoger(ESTACION_NO_INSCRITA).expect(
         HttpStatus.FORBIDDEN,
@@ -250,5 +281,23 @@ describe('Trasladar una bici (E3-91)', () => {
 
     await recoger(ESTACION_ORIGEN).expect(HttpStatus.SERVICE_UNAVAILABLE);
     expect(repositorio.bicisEnTransito).toHaveLength(0);
+  });
+
+  it('si json-server falla al dejarla, devuelve 503 y se puede reintentar', async () => {
+    await recoger(ESTACION_ORIGEN).expect(HttpStatus.OK);
+    const guardarEntrega = jest
+      .spyOn(repositorio, 'guardarEntrega')
+      .mockRejectedValueOnce(new ServiceUnavailableException());
+
+    await dejar(ESTACION_DESTINO).expect(HttpStatus.SERVICE_UNAVAILABLE);
+    expect(cicloHub.bicis.get(BICI)?.estado).toBe('EN_TRANSITO');
+
+    await dejar(ESTACION_DESTINO).expect(HttpStatus.OK);
+    expect(cicloHub.bicis.get(BICI)).toEqual({
+      estado: 'DISPONIBLE',
+      estacionId: ESTACION_DESTINO,
+    });
+    expect(repositorio.traslados).toHaveLength(1);
+    guardarEntrega.mockRestore();
   });
 });

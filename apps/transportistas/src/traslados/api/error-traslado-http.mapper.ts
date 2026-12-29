@@ -20,6 +20,7 @@ const EXCEPCION_POR_CODIGO: Record<CodigoErrorTraslado, CrearExcepcion> = {
   BICI_NO_DISPONIBLE: (cuerpo) => new ConflictException(cuerpo),
   BICI_NO_EN_TRANSITO: (cuerpo) => new ConflictException(cuerpo),
   ESTACION_LLENA: (cuerpo) => new ConflictException(cuerpo),
+  MISMA_ESTACION: (cuerpo) => new ConflictException(cuerpo),
 };
 
 /**

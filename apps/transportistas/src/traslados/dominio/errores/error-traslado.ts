@@ -10,7 +10,8 @@ export type CodigoErrorTraslado =
   | 'BICI_NO_DISPONIBLE'
   | 'BICI_NO_EN_TRANSITO'
   | 'ESTACION_NO_ENCONTRADA'
-  | 'ESTACION_LLENA';
+  | 'ESTACION_LLENA'
+  | 'MISMA_ESTACION';
 
 /**
  * Error de negocio de un traslado. Una sola clase con su código, en vez de
@@ -59,5 +60,13 @@ export class ErrorTraslado implements DomainError {
 
   static estacionLlena(): ErrorTraslado {
     return new ErrorTraslado('ESTACION_LLENA', 'La estación está llena');
+  }
+
+  /** Un traslado lleva la bici a otra estación, no a la que se recogió. */
+  static mismaEstacion(): ErrorTraslado {
+    return new ErrorTraslado(
+      'MISMA_ESTACION',
+      'La bici se tiene que dejar en una estación distinta de la de origen',
+    );
   }
 }

@@ -41,17 +41,17 @@ Para desarrollo, `npm run start:dev` compila los estilos y arranca Nest en modo 
 
 ## Rutas
 
-| Ruta                                                  | Qué hace                                                        |
-| ----------------------------------------------------- | --------------------------------------------------------------- |
-| `GET /`                                               | Portada, pública                                                |
-| `GET /registro` y `POST /registro`                    | Formulario y creación de la cuenta                              |
-| `GET /login` y `POST /login`                          | Formulario e inicio de sesión                                   |
-| `POST /logout`                                        | Cierra la sesión                                                |
-| `GET /estaciones?buscar=`                             | Listado y búsqueda de estaciones (privada)                      |
-| `POST` y `DELETE /estaciones/:estacionId/inscripcion` | Inscribirse y desinscribirse (privada)                          |
-| `POST /estaciones/:estacionId/bicis/:bicicletaId/recogida` | Recoge una bici (privada, JSON) |
-| `POST /estaciones/:estacionId/bicis/:bicicletaId/entrega` | Deja una bici en tránsito (privada, JSON) |
-| `GET /informe` y `GET /informe/descarga`              | Informe en PDF: lo abre en el navegador o lo descarga (privada) |
+| Ruta                                                       | Qué hace                                                        |
+| ---------------------------------------------------------- | --------------------------------------------------------------- |
+| `GET /`                                                    | Portada, pública                                                |
+| `GET /registro` y `POST /registro`                         | Formulario y creación de la cuenta                              |
+| `GET /login` y `POST /login`                               | Formulario e inicio de sesión                                   |
+| `POST /logout`                                             | Cierra la sesión                                                |
+| `GET /estaciones?buscar=`                                  | Listado y búsqueda de estaciones (privada)                      |
+| `POST` y `DELETE /estaciones/:estacionId/inscripcion`      | Inscribirse y desinscribirse (privada)                          |
+| `POST /estaciones/:estacionId/bicis/:bicicletaId/recogida` | Recoge una bici (privada, JSON)                                 |
+| `POST /estaciones/:estacionId/bicis/:bicicletaId/entrega`  | Deja una bici en tránsito (privada, JSON)                       |
+| `GET /informe` y `GET /informe/descarga`                   | Informe en PDF: lo abre en el navegador o lo descarga (privada) |
 
 Cada IP puede hacer 10 intentos de login por minuto y 10 de registro por hora, contando también los correctos. Al pasarse, la app responde 429. Los contadores están en memoria: al reiniciar la app empiezan de cero.
 
@@ -73,9 +73,9 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 
 ## Trasladar una bici (E3-91)
 
-- Las dos rutas `POST` de recoger y dejar las llaman con axios los botones del detalle de la estación (E3-90). Responden 200 con la lista de bicis en tránsito actualizada, o con `{ codigo, mensaje }` si no se puede: 403 `NO_INSCRITO`, 404 `BICI_NO_ENCONTRADA` o `ESTACION_NO_ENCONTRADA`, 409 `BICI_NO_DISPONIBLE`, `BICI_NO_EN_TRANSITO` o `ESTACION_LLENA`. El mensaje sale en el idioma del transportista.
+- Las dos rutas `POST` de recoger y dejar las llaman con axios los botones del detalle de la estación (E3-90). Responden 200 con la lista de bicis en tránsito actualizada, o con `{ codigo, mensaje }` si no se puede: 403 `NO_INSCRITO`, 404 `BICI_NO_ENCONTRADA` o `ESTACION_NO_ENCONTRADA`, 409 `BICI_NO_DISPONIBLE` (también si la bici está en otra estación), `BICI_NO_EN_TRANSITO` o `ESTACION_LLENA`. El mensaje sale en el idioma del transportista.
 - Solo se opera en estaciones en las que el transportista está inscrito: lo comprueba `EstacionInscritaGuard` (E3-89), y `NoInscritoFilter` convierte su 403 en `NO_INSCRITO`.
-- El estado de la bici lo cambia la API de CicloHub (`POST /bicicletas/:id/recogida` y `/entrega`, E3-132) con `ClienteCiclohub` y la cuenta `TRANSPORTISTA` de la app. Las bicis en tránsito y los traslados se guardan en json-server (`bicisEnTransito` y `traslados`). Si CicloHub o json-server no responden, la ruta devuelve 503.
+- El estado de la bici lo cambia la API de CicloHub (`POST /bicicletas/:id/recogida` y `/entrega`, E3-132) con `ClienteCiclohub` y la cuenta `TRANSPORTISTA` de la app. Las bicis en tránsito y los traslados se guardan en json-server (`bicisEnTransito` y `traslados`). Si CicloHub o json-server no responden, la ruta devuelve 503. La bici se tiene que dejar en una estación distinta de la de origen (409 `MISMA_ESTACION`). Si json-server falla justo después de recoger, la bici se vuelve a anclar en su estación para que no se quede en tránsito sin nadie que la lleve; si falla justo después de dejarla, se vuelve a recoger para que siga en la lista y se pueda reintentar. Al recoger una bici, sale de la lista de cualquier otro transportista en la que se hubiera quedado por un fallo: solo la puede dejar quien la recogió el último.
 
 ## Conexión con CicloHub (E3-89)
 

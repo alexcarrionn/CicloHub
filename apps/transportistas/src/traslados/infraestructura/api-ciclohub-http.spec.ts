@@ -21,16 +21,16 @@ describe('ApiCicloHubHttp', () => {
     jest.restoreAllMocks();
   });
 
-  it('recoger llama a POST /bicicletas/:id/recogida', async () => {
+  it('recoger llama a POST /bicicletas/:id/recogida con la estación', async () => {
     const { pedir, api } = crearApi();
 
-    const resultado = await api.recoger(BICI);
+    const resultado = await api.recoger(BICI, 'e-1');
 
     expect(resultado.isRight()).toBe(true);
     expect(pedir).toHaveBeenCalledWith({
       method: 'POST',
       url: `/bicicletas/${BICI}/recogida`,
-      data: undefined,
+      data: { estacionId: 'e-1' },
     });
   });
 
@@ -50,7 +50,7 @@ describe('ApiCicloHubHttp', () => {
   it('escapa el id de la bici en la ruta', async () => {
     const { pedir, api } = crearApi();
 
-    await api.recoger('a/b');
+    await api.recoger('a/b', 'e-1');
 
     expect(pedir).toHaveBeenCalledWith(
       expect.objectContaining({ url: '/bicicletas/a%2Fb/recogida' }),
@@ -62,6 +62,7 @@ describe('ApiCicloHubHttp', () => {
     [404, 'BICICLETA_NO_ENCONTRADA', ErrorTraslado.biciNoEncontrada()],
     [409, 'BICICLETA_NO_DISPONIBLE', ErrorTraslado.biciNoDisponible()],
     [409, 'BICICLETA_NO_ANCLADA', ErrorTraslado.biciNoDisponible()],
+    [409, 'BICICLETA_EN_OTRA_ESTACION', ErrorTraslado.biciNoDisponible()],
     [409, 'BICICLETA_NO_EN_TRANSITO', ErrorTraslado.biciNoEnTransito()],
     [404, 'ESTACION_NO_ENCONTRADA', ErrorTraslado.estacionNoEncontrada()],
     [409, 'ESTACION_DADA_DE_BAJA', ErrorTraslado.estacionNoEncontrada()],
@@ -85,7 +86,7 @@ describe('ApiCicloHubHttp', () => {
     const { pedir, api } = crearApi();
     pedir.mockRejectedValueOnce(error);
 
-    await expect(api.recoger(BICI)).rejects.toBeInstanceOf(
+    await expect(api.recoger(BICI, 'e-1')).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
   });
@@ -95,6 +96,6 @@ describe('ApiCicloHubHttp', () => {
     const noDisponible = new ServiceUnavailableException('caída');
     pedir.mockRejectedValueOnce(noDisponible);
 
-    await expect(api.recoger(BICI)).rejects.toBe(noDisponible);
+    await expect(api.recoger(BICI, 'e-1')).rejects.toBe(noDisponible);
   });
 });
