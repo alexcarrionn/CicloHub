@@ -83,3 +83,6 @@ cypress/videos/*
 # End of https://www.toptal.com/developers/gitignore/api/cypressio
 
 .scannerwork/
+
+# Resultados de las pruebas de rendimiento con JMeter (CSV, informe HTML y log)
+/pruebas/rendimiento/resultados/
