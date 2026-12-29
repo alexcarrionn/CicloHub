@@ -17,6 +17,12 @@ export interface ResumenIncidencia {
   creadaEn: Date;
 }
 
+/** Filtros de la lista del gestor. Los que no se indican no se aplican. */
+export interface FiltrosIncidencias {
+  estado?: EstadoIncidencia;
+  tipo?: TipoIncidencia;
+}
+
 /**
  * Puerto del modelo de lectura de incidencias (CQRS). Lo mantiene al día el
  * proyector y se puede borrar y volver a calcular desde los eventos.
@@ -29,7 +35,10 @@ export abstract class VistaIncidencias {
   abstract guardar(resumen: ResumenIncidencia): Promise<void>;
 
   /** Incidencias de un gestor, de la más reciente a la más antigua. */
-  abstract listarDeGestor(gestorId: string): Promise<ResumenIncidencia[]>;
+  abstract listarDeGestor(
+    gestorId: string,
+    filtros?: FiltrosIncidencias,
+  ): Promise<ResumenIncidencia[]>;
 
   /** Borra toda la vista, para reconstruirla desde los eventos. */
   abstract vaciar(): Promise<void>;
