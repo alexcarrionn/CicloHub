@@ -27,14 +27,13 @@ flowchart LR
   F --> I[Release: imágenes en GHCR]
   F --> H[Pages: documentación]
 ```
-En total se encuentran cuatro workflows en `.github/workflows/`:
+En total se encuentran tres workflows en `.github/workflows/`:
 
 | Workflow | Cuándo se ejecuta | Para qué |
 |---|---|---|
 | `ci.yml` | En cada pull request y en cada cambio en `main` | Comprobar el código, las pruebas y las imágenes |
 | `release.yml` | En cada cambio en `main` y con etiquetas `vX.Y.Z` | Publicar una imagen por servicio en GHCR |
 | `pages.yml` | En cada cambio en `main` | Publicar la documentación del código en GitHub Pages |
-| `ai-summary.yml` | En cada pull request | Comentar un resumen de los cambios hecho por una IA |
 
 Todos ellos se han sacado de las diferentes sesiones de prácticas de la asignatura.
 
@@ -122,7 +121,7 @@ De lo visto en la asignatura, hay dos herramientas que no usamos en este pipelin
 |---|---|
 | Con la cobertura del 80 % obligatoria escribíamos pruebas solo para llegar al número | Codecov ahora informa y no bloquea (#23). Lo obligatorio es probar cada criterio de aceptación |
 | La documentación fallaba en `main` después de fusionar, y la CI no lo avisaba. TypeDoc necesitaba un tipo que no estaba exportado | Se exportó el tipo, y el trabajo `lint` genera ahora la documentación en el pull request (#26) |
-| El resumen con IA dejó de arrancar. Usaba `pull_request_target`, que GitHub bloquea por defecto en los repositorios públicos | Usa `pull_request` y no ejecuta el código del pull request, solo lee las diferencias (#26). Si la IA falla, no bloquea nada |
+| El resumen con IA dejó de arrancar. Usaba `pull_request_target`, que GitHub bloquea por defecto en los repositorios públicos | Primero se pasó a pull_request (#26) y al final se quitó (#44)|
 | El hook no funcionaba en algunos programas de Git en Windows | Llama directamente a Node en lugar de usar `npx` |
 
 ## 7. Resultados
