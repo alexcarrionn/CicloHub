@@ -1,7 +1,9 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { RUTA_SALUD, SERVICIOS, urlServicio } from '@app/contratos';
+import { ClienteRedisPort } from '../cache/cliente-redis.port';
 import { GatewayModule } from '../gateway.module';
+import { ClienteRedisDePrueba } from '../../test/cliente-redis-de-prueba';
 import { SaludController } from './salud.controller';
 
 describe('SaludController de la pasarela', () => {
@@ -14,7 +16,10 @@ describe('SaludController de la pasarela', () => {
     fetchSimulado = jest.spyOn(global, 'fetch');
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
-    }).compile();
+    })
+      .overrideProvider(ClienteRedisPort)
+      .useValue(new ClienteRedisDePrueba())
+      .compile();
     controlador = modulo.get(SaludController);
   });
 

@@ -14,7 +14,9 @@ import { ALGORITMO_TOKEN, AUDIENCIA_TOKEN, EMISOR_TOKEN } from '@app/contratos';
 import { ACTIVACIONES_FALLIDAS_POR_VENTANA } from '../src/seguridad/limite-activacion-cuentas.middleware';
 import { INTENTOS_POR_VENTANA } from '../src/seguridad/limite-inicio-sesion.middleware';
 import { SOLICITUDES_POR_VENTANA } from '../src/seguridad/limite-solicitudes-alta.middleware';
+import { ClienteRedisPort } from '../src/cache/cliente-redis.port';
 import { GatewayModule } from '../src/gateway.module';
+import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-la-pasarela';
 type Responder = (req: IncomingMessage, res: ServerResponse) => void;
@@ -105,7 +107,10 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
 
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
-    }).compile();
+    })
+      .overrideProvider(ClienteRedisPort)
+      .useValue(new ClienteRedisDePrueba())
+      .compile();
     // Por defecto, el servicio responde 401, como en el resto de pruebas.
     responder = responderNoAutenticado;
     // Igual que en main.ts: la pasarela no lee el cuerpo.

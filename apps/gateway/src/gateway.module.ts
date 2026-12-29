@@ -7,6 +7,10 @@ import {
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { secretoToken, VARIABLE_SECRETO_TOKEN } from '@app/contratos';
+import { CacheEstaciones } from './cache/cache-estaciones';
+import { ClienteRedis } from './cache/cliente-redis';
+import { ClienteRedisPort } from './cache/cliente-redis.port';
+import { EstacionesCacheMiddleware } from './proxy/estaciones-cache.middleware';
 import { EstacionesProxyMiddleware } from './proxy/estaciones-proxy.middleware';
 import { PrestamosProxyMiddleware } from './proxy/prestamos-proxy.middleware';
 import { UsuariosProxyMiddleware } from './proxy/usuarios-proxy.middleware';
@@ -39,6 +43,10 @@ import { LimiteSolicitudesAltaMiddleware } from './seguridad/limite-solicitudes-
     }),
   ],
   controllers: [SaludController],
+  providers: [
+    CacheEstaciones,
+    { provide: ClienteRedisPort, useClass: ClienteRedis },
+  ],
 })
 export class GatewayModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
@@ -79,6 +87,17 @@ export class GatewayModule implements NestModule {
       // POST /cuentas: activación con código (E3-24)
       { path: 'api/v1/cuentas', method: RequestMethod.POST },
     );
+
+    // Va antes que el proxy de estaciones: el listado sale de Redis si está, y
+    // las escrituras que lo cambian borran la clave. Lo demás no pasa por aquí.
+    consumer
+      .apply(EstacionesCacheMiddleware)
+      .forRoutes(
+        { path: 'api/v1/estaciones', method: RequestMethod.GET },
+        { path: 'api/v1/estaciones', method: RequestMethod.POST },
+        { path: 'api/v1/estaciones/:id', method: RequestMethod.PATCH },
+        { path: 'api/v1/estaciones/:id', method: RequestMethod.DELETE },
+      );
 
     // Con `{/*ruta}` entran también sus subrecursos (/estaciones/:id/...).
     consumer.apply(EstacionesProxyMiddleware).forRoutes(
