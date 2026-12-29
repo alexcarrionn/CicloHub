@@ -42,8 +42,8 @@ const ESTILOS_ESTADO_BICICLETA: Record<
   DISPONIBLE: { status: 'status-success', icono: 'text-success' },
   ALQUILADA: { status: 'status-neutral', icono: 'text-neutral' },
   EN_TRANSITO: { status: 'status-info', icono: 'text-info' },
-  NO_DISPONIBLE: { status: 'status-error', icono: 'text-error' },
-  BAJA: { status: 'status-neutral', icono: 'text-neutral' },
+  NO_DISPONIBLE: { status: 'status-warning', icono: 'text-warning' },
+  BAJA: { status: 'status-error', icono: 'text-error' },
 };
 
 export interface DetalleEstacionVista {

@@ -148,18 +148,17 @@ describe('Estaciones del transportista (E3-89)', () => {
     expect(respuesta.text).toContain('bici-anclada-1');
     expect(respuesta.text).toContain('data-estado-bicicleta="DISPONIBLE"');
     expect(respuesta.text).toContain('data-cy="tooltip-bicicleta"');
-    expect(respuesta.text).toContain(
-      'aria-label="Bicicleta bici-anclada-1 — Disponible"',
-    );
-    expect(respuesta.text).toContain(
-      'data-tip="Bicicleta bici-anclada-1 — Disponible"',
-    );
+    expect(respuesta.text).toContain('aria-label="Bicicleta bici-anclada-1"');
+    expect(respuesta.text).toContain('data-tip="bici-anclada-1"');
     expect(respuesta.text).toContain('tabindex="0"');
+    expect(respuesta.text).toContain('data-cy="texto-estado-bicicleta"');
+    expect(respuesta.text).toContain('>Disponible</span>');
     expect(respuesta.text).toContain('data-cy="status-estado-bicicleta"');
     expect(respuesta.text).toContain('class="status status-success"');
     expect(respuesta.text).toContain('aria-hidden="true"');
     expect(respuesta.text).toContain('data-estado-bicicleta="NO_DISPONIBLE"');
-    expect(respuesta.text).toContain('status-error');
+    expect(respuesta.text).toContain('status-warning');
+    expect(respuesta.text).toContain('>No disponible</span>');
     expect(respuesta.text).toContain('data-cy="anclaje-vacio"');
     expect(respuesta.text).toContain('bici-9');
     expect(consultarActividad).toHaveBeenCalledWith(

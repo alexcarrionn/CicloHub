@@ -11,7 +11,7 @@ describe('Inscribirse en estaciones', () => {
   beforeEach(() => {
     cy.borrarCuenta(CUENTA.email);
     cy.request('POST', '/registro', CUENTA);
-    cy.viewport(375, 812);
+    cy.viewport(360, 812);
   });
 
   it('entra, busca una estación, se inscribe y se desinscribe', () => {
@@ -37,9 +37,17 @@ describe('Inscribirse en estaciones', () => {
     cy.location('search').should('include', 'buscar=');
     cy.get('[data-cy="estacion"]').should('have.length', 1);
     cy.get('[data-cy="alternar-vista-estaciones"]')
-      .should('have.attr', 'aria-pressed', 'false')
+      .should('contain.text', 'Ver como lista')
+      .and('not.have.attr', 'aria-label');
+    cy.get('[data-cy="alternar-vista-estaciones"]').should(
+      'not.have.attr',
+      'aria-pressed',
+    );
+    cy.get('[data-cy="alternar-vista-estaciones"]')
       .click()
-      .should('have.attr', 'aria-pressed', 'true');
+      .should(($boton) => {
+        expect($boton.text().trim()).to.equal('Ver como cuadrícula');
+      });
     cy.get('[data-cy="mis-estaciones"]').should('have.class', 'vista-lista');
     cy.get('[data-cy="otras-estaciones"]').should('have.class', 'vista-lista');
     cy.get('[data-cy="aviso-vista-estaciones"]').should(
@@ -69,28 +77,36 @@ describe('Inscribirse en estaciones', () => {
     cy.get('[data-cy="tooltip-bicicleta"]')
       .first()
       .should(($tooltip) => {
-        const ayuda = $tooltip.attr('data-tip');
-        expect(ayuda).to.include('Bicicleta');
-        expect(ayuda).to.include(' — ');
-        expect($tooltip.attr('aria-label')).to.equal(ayuda);
+        expect($tooltip.attr('data-tip')).to.match(/^[0-9a-f-]{36}$/i);
+        expect($tooltip.attr('aria-label')).to.include(
+          $tooltip.attr('data-tip'),
+        );
         expect($tooltip.attr('tabindex')).to.equal('0');
-        expect(
-          $tooltip.find('[data-cy="status-estado-bicicleta"]'),
-        ).to.have.class('status');
       })
-      .trigger('mouseover')
-      .focus();
+      .focus()
+      .should(($tooltip) => {
+        const ventana = $tooltip[0].ownerDocument.defaultView;
+        if (ventana === null) throw new Error('No hay ventana del navegador');
+        expect(
+          ventana.getComputedStyle($tooltip[0], '::before').opacity,
+        ).to.equal('1');
+      });
+    cy.get('[data-cy="texto-estado-bicicleta"]').should('be.visible');
+    cy.get('[data-cy="status-estado-bicicleta"]').should('be.visible');
+    cy.window().then((ventana) => {
+      expect(ventana.document.documentElement.scrollWidth).to.be.at.most(
+        ventana.innerWidth,
+      );
+    });
 
     cy.get('[data-cy="ir-a-bicis-en-transito"]').click();
     cy.get('[data-cy="sin-bicis-en-transito"]').should('be.visible');
     cy.get('[data-cy="ir-a-traslados"]').click();
     cy.get('[data-cy="sin-traslados"]').should('be.visible');
     cy.get('[data-cy="ir-a-estaciones"]').click();
-    cy.get('[data-cy="alternar-vista-estaciones"]').should(
-      'have.attr',
-      'aria-pressed',
-      'false',
-    );
+    cy.get('[data-cy="alternar-vista-estaciones"]').should(($boton) => {
+      expect($boton.text().trim()).to.equal('Ver como lista');
+    });
 
     // La navegación devuelve el listado completo y la inscripción persiste.
     cy.get('[data-cy="mis-estaciones"] [data-cy="estacion"]')
@@ -120,12 +136,17 @@ describe('Inscribirse en estaciones', () => {
     cy.get('[data-cy="ir-a-estaciones"]').click();
 
     cy.get('[data-cy="alternar-vista-estaciones"]')
-      .should('have.attr', 'aria-label', 'Toggle station view')
-      .and('have.attr', 'aria-pressed', 'false')
-      .and('contain.text', 'Show list view')
+      .should('contain.text', 'Show list view')
+      .and('not.have.attr', 'aria-label');
+    cy.get('[data-cy="alternar-vista-estaciones"]').should(
+      'not.have.attr',
+      'aria-pressed',
+    );
+    cy.get('[data-cy="alternar-vista-estaciones"]')
       .click()
-      .should('have.attr', 'aria-pressed', 'true')
-      .and('contain.text', 'Show grid view');
+      .should(($boton) => {
+        expect($boton.text().trim()).to.equal('Show grid view');
+      });
     cy.get('[data-cy="aviso-vista-estaciones"]').should(
       'contain.text',
       'List view',

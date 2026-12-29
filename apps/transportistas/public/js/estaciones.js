@@ -62,15 +62,16 @@ function actualizarEnlaceDetalle(tarjeta, mostrar) {
 }
 
 function alternarVistaEstaciones(boton) {
-  const mostrarLista = boton.getAttribute('aria-pressed') !== 'true';
   const listas = contenedor.querySelectorAll('.lista-estaciones');
+  const mostrarLista = !document
+    .getElementById('mis-estaciones')
+    .classList.contains('vista-lista');
   const etiqueta = boton.querySelector('[data-cy="etiqueta-vista-estaciones"]');
   const aviso = document.getElementById('aviso-vista-estaciones');
 
   listas.forEach((lista) =>
     lista.classList.toggle('vista-lista', mostrarLista),
   );
-  boton.setAttribute('aria-pressed', String(mostrarLista));
   etiqueta.textContent = mostrarLista
     ? boton.dataset.vistaCuadricula
     : boton.dataset.vistaLista;

@@ -38,7 +38,6 @@ export interface TextosAplicacion {
   ningunaMiaCoincide: string;
   otrasEstaciones: string;
   sinOtrasEstaciones: string;
-  alternarVistaEstaciones: string;
   verVistaLista: string;
   verVistaCuadricula: string;
   vistaLista: string;
@@ -129,7 +128,6 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     ningunaMiaCoincide: 'Ninguna de tus estaciones coincide con la búsqueda.',
     otrasEstaciones: 'Otras estaciones',
     sinOtrasEstaciones: 'No hay más estaciones.',
-    alternarVistaEstaciones: 'Alternar vista de estaciones',
     verVistaLista: 'Ver como lista',
     verVistaCuadricula: 'Ver como cuadrícula',
     vistaLista: 'Vista de lista',
@@ -225,7 +223,6 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     ningunaMiaCoincide: 'None of your stations match the search.',
     otrasEstaciones: 'Other stations',
     sinOtrasEstaciones: 'There are no more stations.',
-    alternarVistaEstaciones: 'Toggle station view',
     verVistaLista: 'Show list view',
     verVistaCuadricula: 'Show grid view',
     vistaLista: 'List view',

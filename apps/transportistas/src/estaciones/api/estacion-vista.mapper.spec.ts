@@ -22,6 +22,18 @@ describe('EstacionVistaMapper', () => {
     expect(traducido.otras[0].estadoTexto).toBe('Active');
   });
 
+  it('muestra la estación dada de baja con su texto y clase de error', () => {
+    const estacionDadaDeBaja = { ...MAYOR, estado: 'BAJA' as const };
+    const listado = ListadoEstaciones.crear([estacionDadaDeBaja], []);
+
+    const traducido = EstacionVistaMapper.listado(listado, TEXTOS.es);
+
+    expect(traducido.otras[0]).toMatchObject({
+      estadoTexto: 'Fuera de servicio',
+      estadoBadgeClase: 'badge-error',
+    });
+  });
+
   it('traduce estados de anclajes en el detalle al idioma elegido', () => {
     const catalogo = new CatalogoEnMemoria();
     catalogo.anclajes.set(MAYOR.id, {
@@ -127,8 +139,8 @@ describe('EstacionVistaMapper', () => {
       ['status-neutral', 'text-neutral'],
       ['status-neutral', 'text-neutral'],
       ['status-info', 'text-info'],
+      ['status-warning', 'text-warning'],
       ['status-error', 'text-error'],
-      ['status-neutral', 'text-neutral'],
     ]);
 
     const ingles = EstacionVistaMapper.detalle(

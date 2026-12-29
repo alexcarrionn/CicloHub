@@ -143,8 +143,9 @@ describe('Vista de estaciones', () => {
     const otrasEstaciones = elemento('#otras-estaciones');
     const aviso = elemento('#aviso-vista-estaciones');
 
-    expect(alternar).toHaveAccessibleName('Alternar vista de estaciones');
-    expect(alternar).toHaveAttribute('aria-pressed', 'false');
+    expect(alternar).toHaveAccessibleName('Ver como lista');
+    expect(alternar).not.toHaveAttribute('aria-label');
+    expect(alternar).not.toHaveAttribute('aria-pressed');
     expect(alternar).toHaveTextContent('Ver como lista');
     expect(aviso).toHaveTextContent('Vista de cuadrícula');
     expect(misEstaciones).not.toHaveClass('vista-lista');
@@ -152,7 +153,8 @@ describe('Vista de estaciones', () => {
 
     alternar.click();
 
-    expect(alternar).toHaveAttribute('aria-pressed', 'true');
+    expect(alternar).toHaveAccessibleName('Ver como cuadrícula');
+    expect(alternar).not.toHaveAttribute('aria-pressed');
     expect(alternar).toHaveTextContent('Ver como cuadrícula');
     expect(aviso).toHaveTextContent('Vista de lista');
     expect(misEstaciones).toHaveClass('vista-lista');
@@ -160,7 +162,8 @@ describe('Vista de estaciones', () => {
 
     alternar.click();
 
-    expect(alternar).toHaveAttribute('aria-pressed', 'false');
+    expect(alternar).toHaveAccessibleName('Ver como lista');
+    expect(alternar).not.toHaveAttribute('aria-pressed');
     expect(aviso).toHaveTextContent('Vista de cuadrícula');
     expect(misEstaciones).not.toHaveClass('vista-lista');
     expect(otrasEstaciones).not.toHaveClass('vista-lista');

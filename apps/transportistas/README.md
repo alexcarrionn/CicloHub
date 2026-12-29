@@ -70,7 +70,7 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 - El botón «Ver como lista» / «Show list view» alterna ambas secciones entre cuadrícula y lista. El modo no se guarda: al recargar o volver a la página se inicia en cuadrícula. El control anuncia el modo actual y mantiene búsqueda e inscripción disponibles.
 - Las inscripciones se guardan en json-server (colección `inscripciones`). Los datos de las estaciones no se copian: se piden a CicloHub cada vez.
 - Si una de sus estaciones se da de baja, sale en «Mis estaciones» como no disponible, solo con el botón para desinscribirse.
-- El detalle (`GET /estaciones/:estacionId`) requiere una inscripción activa y consulta los anclajes a través de `ClienteCiclohub`; también incluye las bicis en tránsito propias. Cada anclaje muestra su estado; una bici se representa con icono y un indicador `status` sin texto. Al pasar el ratón o enfocar el icono se muestra su ID y estado en un tooltip accesible.
+- El detalle (`GET /estaciones/:estacionId`) requiere una inscripción activa y consulta los anclajes a través de `ClienteCiclohub`; también incluye las bicis en tránsito propias. Cada anclaje muestra su estado; una bici se representa con icono y un indicador `status` sin texto, acompañado del estado traducido. Al pasar el ratón o enfocar el icono, el tooltip muestra el ID de la bici.
 - `public/js/estaciones.js` usa delegación de eventos: un solo listener para los botones de las dos listas.
 - Solo se puede recoger o dejar una bici en una estación en la que se está inscrito. Lo comprueba `EstacionInscritaGuard`, en rutas con `:estacionId` y detrás de `SesionGuard`: `@UseGuards(SesionGuard, EstacionInscritaGuard)`.
 
