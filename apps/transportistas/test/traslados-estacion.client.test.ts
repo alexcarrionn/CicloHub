@@ -40,7 +40,9 @@ describe('Acciones de traslado del detalle de estación', () => {
     });
 
     dom.window.document.querySelector('button')?.click();
-    await new Promise((resolver) => setImmediate(resolver));
+    await new Promise<void>((resolver) => {
+      setImmediate(resolver);
+    });
 
     expect(post).toHaveBeenCalledWith(
       `/estaciones/${ESTACION_ID}/bicis/${BICICLETA_ID}/entrega`,
@@ -55,7 +57,9 @@ describe('Acciones de traslado del detalle de estación', () => {
     post.mockRejectedValue(new Error('conexión interrumpida'));
 
     dom.window.document.querySelector('button')?.click();
-    await new Promise((resolver) => setImmediate(resolver));
+    await new Promise<void>((resolver) => {
+      setImmediate(resolver);
+    });
 
     expect(
       dom.window.document.getElementById('error-traslado')?.textContent,
