@@ -26,6 +26,8 @@ import { ServicioAlquileres } from '../src/alquileres/aplicacion/servicio-alquil
 import { Reloj } from '../src/alquileres/aplicacion/reloj';
 import { TransaccionAlquileres } from '../src/alquileres/aplicacion/transaccion-alquileres';
 import { EventoProcesadoEntity } from '../src/alquileres/infraestructura/evento-procesado.entity';
+import { Alquiler } from '../src/alquileres/dominio/alquiler';
+import { AlquilerActivoError } from '../src/alquileres/dominio/errores/alquiler-activo.error';
 import { BicicletaNoDisponibleError } from '../src/alquileres/dominio/errores/bicicleta-no-disponible.error';
 import { LimiteUsoDiarioSuperadoError } from '../src/alquileres/dominio/errores/limite-uso-diario-superado.error';
 import { PrestamosModule } from '../src/prestamos.module';
@@ -204,6 +206,29 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
     expect(mensajes[0].payload).toMatchObject({
       datos: { bicicletaId: BICICLETA_ID },
     });
+  });
+
+  it('el índice por usuario rechaza el segundo alquiler abierto aunque no pase por el servicio', async () => {
+    const guardarAbierto = (bicicletaId: string) =>
+      transaccion.ejecutar(({ alquileres }) => {
+        const alquiler = Alquiler.iniciar({
+          bicicletaId,
+          usuarioId: USUARIO_ID,
+          gestorId: GESTOR_ID,
+          inicio: AHORA,
+        }).value as Alquiler;
+        return alquileres.guardar(alquiler);
+      });
+
+    const resultados = await Promise.all([
+      guardarAbierto(randomUUID()),
+      guardarAbierto(randomUUID()),
+    ]);
+
+    const rechazados = resultados.filter((resultado) => resultado.isLeft());
+    expect(rechazados).toHaveLength(1);
+    expect(rechazados[0].value).toBeInstanceOf(AlquilerActivoError);
+    expect(await dataSource.getRepository(AlquilerEntity).count()).toBe(1);
   });
 
   it('el publicador Outbox publica BicicletaAlquilada y marca tras el ACK', async () => {

@@ -37,6 +37,7 @@ const USUARIO_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 const OTRO_USUARIO_ID = '7f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const GESTOR_USUARIO_ID = '8f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
+const OTRA_BICICLETA_ID = 'd67b5291-76bb-43fd-8a56-6fe32efd1649';
 const AHORA = new Date('2026-12-22T11:05:00.000Z');
 const TABLAS = [
   'outbox',
@@ -384,6 +385,63 @@ describe('POST /alquileres (pruebas backend)', () => {
         .getRepository(MensajeOutboxEntity)
         .countBy({ clave: BICICLETA_ID }),
     ).toBe(1);
+  });
+
+  describe('Un solo alquiler activo por usuario (E3-69)', () => {
+    const ALQUILER_ACTIVO = {
+      codigo: 'ALQUILER_ACTIVO',
+      mensaje: 'Ya tienes un alquiler activo',
+    };
+
+    beforeEach(async () => {
+      await guardarBicicleta();
+      await guardarBicicleta(
+        EstadoBicicletaAlquilable.DISPONIBLE,
+        GESTOR_ID,
+        OTRA_BICICLETA_ID,
+      );
+    });
+
+    it('409: con un alquiler activo no puede alquilar otra bici y no se crea nada', async () => {
+      const acceso = await tokenUsuario();
+      await enviarAlquiler({ acceso }).expect(HttpStatus.CREATED);
+
+      const respuesta = await enviarAlquiler({
+        bicicletaId: OTRA_BICICLETA_ID,
+        acceso,
+      }).expect(HttpStatus.CONFLICT);
+
+      expect(respuesta.body as ErrorResponseDto).toEqual(ALQUILER_ACTIVO);
+      const guardados = await dataSource.getRepository(AlquilerEntity).find();
+      expect(guardados.map(({ bicicletaId }) => bicicletaId)).toEqual([
+        BICICLETA_ID,
+      ]);
+      expect(await dataSource.getRepository(MensajeOutboxEntity).count()).toBe(
+        1,
+      );
+    });
+
+    it('con dos POST simultáneos a bicis distintas, solo uno crea alquiler y Outbox', async () => {
+      const acceso = await tokenUsuario();
+
+      const respuestas = await Promise.all([
+        enviarAlquiler({ acceso }),
+        enviarAlquiler({ bicicletaId: OTRA_BICICLETA_ID, acceso }),
+      ]);
+
+      expect(respuestas.map(({ status }) => status).sort()).toEqual([
+        HttpStatus.CREATED,
+        HttpStatus.CONFLICT,
+      ]);
+      const conflicto = respuestas.find(
+        ({ status }) => Number(status) === Number(HttpStatus.CONFLICT),
+      );
+      expect(conflicto?.body as ErrorResponseDto).toEqual(ALQUILER_ACTIVO);
+      expect(await dataSource.getRepository(AlquilerEntity).count()).toBe(1);
+      expect(await dataSource.getRepository(MensajeOutboxEntity).count()).toBe(
+        1,
+      );
+    });
   });
 
   it('documenta POST /alquileres en OpenAPI', async () => {
