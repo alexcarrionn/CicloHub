@@ -103,6 +103,9 @@ npm run test:coverage
 | Rutas, con Supertest y json-server simulado | `test/*.e2e-spec.ts`  |
 | Vistas, con jsdom y jest-dom                | `test/*.test.ts`      |
 | Navegador, con Cypress                      | `cypress/e2e/*.cy.ts` |
+| Mutación, con Stryker                       | `stryker.config.json` |
+
+`npm run test:mutacion` pasa Stryker por los traslados (E3-91) y el dominio y la aplicación del informe (E3-92). Usa el Stryker de la raíz del repositorio, así que antes hay que hacer `npm ci` también allí. El informe queda en `reports/mutation/index.html`.
 
 `npm run test:browser` ejecuta Cypress en modo headless. Requiere que ya estén en marcha:
 
