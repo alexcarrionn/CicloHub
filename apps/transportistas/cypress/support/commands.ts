@@ -24,6 +24,13 @@ Cypress.Commands.add('iniciarSesion', ({ email, contrasena }) => {
   cy.request('POST', '/login', { email, contrasena });
 });
 
+// Lo que guarda json-server con el id del transportista (E3-89, E3-91, E3-92).
+const COLECCIONES_DEL_TRANSPORTISTA = [
+  'inscripciones',
+  'bicisEnTransito',
+  'traslados',
+];
+
 // Deja los datos como si la cuenta no existiera, sin tocar los de otras.
 Cypress.Commands.add('borrarCuenta', (email) => {
   const borrar = (coleccion: string, filtro: Record<string, string>) =>
@@ -35,7 +42,9 @@ Cypress.Commands.add('borrarCuenta', (email) => {
       .then(({ body }) => {
         body.forEach(({ id }) => {
           if (coleccion === 'transportistas') {
-            borrar('inscripciones', { transportistaId: id });
+            COLECCIONES_DEL_TRANSPORTISTA.forEach((suya) => {
+              borrar(suya, { transportistaId: id });
+            });
           }
           cy.request('DELETE', `${JSON_SERVER}/${coleccion}/${id}`);
         });

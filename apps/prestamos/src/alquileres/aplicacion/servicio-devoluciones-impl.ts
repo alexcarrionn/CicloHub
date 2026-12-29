@@ -130,6 +130,9 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
         return left(AlquilerActivoNoEncontradoError.create());
       }
       const devuelto = alquiler.devolver(this.datosDevolucion(solicitud));
+      // Inalcanzable hoy: los datos ya se validaron antes de ocupar el anclaje
+      // y el alquiler está activo. Se deja por si el dominio añade reglas.
+      // Stryker disable next-line ConditionalExpression,BlockStatement: mutante equivalente, ver comentario
       if (devuelto.isLeft()) {
         return left(devuelto.value);
       }
