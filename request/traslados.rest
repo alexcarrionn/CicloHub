@@ -35,9 +35,26 @@ Authorization: Bearer {{tokenGestor}}
 # Copia el id de la bici.
 @biciId = pega-aqui-el-id-de-la-bici
 
-### Recogerla: 200 con la bici EN_TRANSITO
+### Recogerla de otra estación: 409 BICICLETA_EN_OTRA_ESTACION
 POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Content-Type: application/json
 Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{destinoId}}" }
+
+### Recogerla sin decir de qué estación: 400 VALIDACION
+POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{}
+
+### Recogerla de su estación: 200 con la bici EN_TRANSITO
+POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{origenId}}" }
 
 ### Su anclaje del origen ha quedado libre: bicicletaId a null
 GET {{baseUrl}}/estaciones/{{origenId}}/anclajes
@@ -45,7 +62,10 @@ Authorization: Bearer {{tokenGestor}}
 
 ### Recogerla otra vez: 409 BICICLETA_NO_DISPONIBLE
 POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Content-Type: application/json
 Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{origenId}}" }
 
 ### Dejarla en el destino: 200 con la bici DISPONIBLE
 POST {{baseUrl}}/bicicletas/{{biciId}}/entrega
@@ -66,8 +86,12 @@ Authorization: Bearer {{tokenGestor}}
 { "estacionId": "{{origenId}}" }
 
 ### Recogerla y dejarla en el destino, que ya está lleno: primero la recogida…
+# (la bici está ahora en el destino)
 POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Content-Type: application/json
 Authorization: Bearer {{tokenGestor}}
+
+{ "estacionId": "{{destinoId}}" }
 
 ### …y con otra bici ocupando el destino: 409 ESTACION_LLENA «La estación está llena»
 # Antes, da de alta otra bici en el destino con POST /bicicletas.

@@ -6,6 +6,7 @@ import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disp
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { BicicletaNoEnTransitoError } from '../dominio/errores/bicicleta-no-en-transito.error';
 import { PasoPorEstacion } from '../dominio/paso-por-estacion';
+import { BicicletaEnOtraEstacionError } from '../../estaciones/dominio/errores/bicicleta-en-otra-estacion.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
 import { Reloj } from './reloj';
 import {
@@ -30,6 +31,7 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
   recoger({
     gestorId,
     bicicletaId,
+    estacionId,
   }: SolicitudRecogida): Promise<Either<ErrorRecogida, Bicicleta>> {
     // La bici y la estación cambian juntas, o no cambia ninguna
     return this.transaccion.ejecutar(
@@ -52,6 +54,11 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
         );
         if (estacion === null) {
           return left(BicicletaNoAncladaError.create());
+        }
+        // Quien recoge dice de qué estación: el transportista solo puede
+        // operar en las suyas (E3-89), y la bici tiene que estar ahí
+        if (estacion.id.value !== estacionId) {
+          return left(BicicletaEnOtraEstacionError.create());
         }
 
         // Las comprobaciones de arriba fijan el orden de los errores, pero quien

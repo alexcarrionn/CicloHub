@@ -82,19 +82,29 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
     return (respuesta.body as { id: string }).id;
   }
 
+  // Estación de alta de cada bici, para recogerla de donde está
+  const estacionDeAlta = new Map<string, string>();
+
   async function darDeAltaBici(estacionId: string): Promise<string> {
     const respuesta = await request(app.getHttpServer())
       .post('/bicicletas')
       .set('Authorization', `Bearer ${await tokenGestor()}`)
       .send({ estacionId, modelo: 'Urbana 3' })
       .expect(HttpStatus.CREATED);
-    return (respuesta.body as BicicletaResponseDto).id;
+    const { id } = respuesta.body as BicicletaResponseDto;
+    estacionDeAlta.set(id, estacionId);
+    return id;
   }
 
-  async function recoger(bicicletaId: string, gestorId = GESTOR_ID) {
+  async function recoger(
+    bicicletaId: string,
+    gestorId = GESTOR_ID,
+    estacionId = estacionDeAlta.get(bicicletaId) ?? NO_EXISTE,
+  ) {
     return request(app.getHttpServer())
       .post(`/bicicletas/${bicicletaId}/recogida`)
-      .set('Authorization', `Bearer ${await tokenGestor(gestorId)}`);
+      .set('Authorization', `Bearer ${await tokenGestor(gestorId)}`)
+      .send({ estacionId });
   }
 
   async function entregar(
@@ -210,6 +220,37 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
       expect(respuesta.status).toBe(HttpStatus.BAD_REQUEST);
     });
 
+    it.each([
+      ['sin estación', {}],
+      ['con una estación que no es un UUID', { estacionId: 'no-es-un-uuid' }],
+    ])(
+      '400: hay que indicar la estación de la recogida (%s)',
+      async (_, cuerpo) => {
+        const bici = await darDeAltaBici(await darDeAltaEstacion(1));
+
+        await request(app.getHttpServer())
+          .post(`/bicicletas/${bici}/recogida`)
+          .set('Authorization', `Bearer ${await tokenGestor()}`)
+          .send(cuerpo)
+          .expect(HttpStatus.BAD_REQUEST);
+      },
+    );
+
+    it('409: no recoge una bici que está anclada en otra estación, y la bici no cambia', async () => {
+      const origen = await darDeAltaEstacion(1);
+      const otra = await darDeAltaEstacion(1);
+      const bici = await darDeAltaBici(origen);
+
+      const respuesta = await recoger(bici, GESTOR_ID, otra);
+
+      expect(respuesta.status).toBe(HttpStatus.CONFLICT);
+      expect(respuesta.body).toEqual({
+        codigo: 'BICICLETA_EN_OTRA_ESTACION',
+        mensaje: 'La bicicleta no está en esa estación',
+      });
+      expect(await bicisAncladas(origen)).toEqual([bici]);
+    });
+
     it('401: sin token no deja recoger', async () => {
       await request(app.getHttpServer())
         .post(`/bicicletas/${NO_EXISTE}/recogida`)
@@ -225,6 +266,7 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
       await request(app.getHttpServer())
         .post(`/bicicletas/${bici}/recogida`)
         .set('Authorization', autorizacion)
+        .send({ estacionId: origen })
         .expect(HttpStatus.OK);
       await request(app.getHttpServer())
         .post(`/bicicletas/${bici}/entrega`)
@@ -244,6 +286,7 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
           'Authorization',
           `Bearer ${await tokenTransportista(OTRO_GESTOR_ID)}`,
         )
+        .send({ estacionId: NO_EXISTE })
         .expect(HttpStatus.NOT_FOUND);
     });
 
@@ -257,6 +300,7 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
       await request(app.getHttpServer())
         .post(`/bicicletas/${NO_EXISTE}/recogida`)
         .set('Authorization', `Bearer ${tokenUsuario}`)
+        .send({ estacionId: NO_EXISTE })
         .expect(HttpStatus.FORBIDDEN);
     });
   });
@@ -398,7 +442,7 @@ describe('Llevar bicis entre estaciones (E3-132, pruebas backend)', () => {
       const bici = await darDeAltaBici(a);
       await recoger(bici);
       await entregar(bici, { estacionId: b });
-      await recoger(bici);
+      await recoger(bici, GESTOR_ID, b);
       await entregar(bici, { estacionId: a });
 
       const respuesta = await historial(bici);

@@ -33,13 +33,15 @@ import { ServicioTraslados } from '../aplicacion/servicio-traslados';
 import { BiciMapper } from './bicicletas.mapper';
 import { BicicletaResponseDto } from './dto/bici-response.dto';
 import { EntregarBicicletaRequestDto } from './dto/entregar-bici.dto';
+import { RecogerBicicletaRequestDto } from './dto/recoger-bici.dto';
 import { PasoPorEstacionResponseDto } from './dto/paso-por-estacion-response.dto';
 import { ErrorTrasladosHttpMapper } from './error-traslados-http.mapper';
 import { PasoPorEstacionMapper } from './paso-por-estacion.mapper';
 
 /**
- * Llevar bicis de una estación a otra (E3-132). Por ahora lo hace el gestor
- * con sus bicis y sus estaciones; el rol de transportista llegará con E3-88.
+ * Llevar bicis de una estación a otra (E3-132). Lo hacen el gestor con sus
+ * bicis y sus estaciones, y la app de transportistas con su cuenta
+ * TRANSPORTISTA (E3-89, E3-91).
  */
 @ApiTags('bicicletas')
 @ApiBearerAuth(ESQUEMA_JWT)
@@ -72,15 +74,17 @@ export class TrasladosController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'BICICLETA_NO_DISPONIBLE (alquilada, en tránsito, de baja…) o BICICLETA_NO_ANCLADA',
+      'BICICLETA_NO_DISPONIBLE (alquilada, en tránsito, de baja…), BICICLETA_NO_ANCLADA o BICICLETA_EN_OTRA_ESTACION',
   })
   async recoger(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() datos: RecogerBicicletaRequestDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<BicicletaResponseDto> {
     const resultado = await this.servicio.recoger({
       gestorId: usuario.gestorId ?? '',
       bicicletaId: id,
+      estacionId: datos.estacionId,
     });
     if (resultado.isLeft()) {
       throw ErrorTrasladosHttpMapper.aHttp(resultado.value);
