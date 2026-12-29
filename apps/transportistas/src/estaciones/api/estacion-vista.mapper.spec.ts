@@ -80,6 +80,7 @@ describe('EstacionVistaMapper', () => {
     );
 
     expect(traducido.estacion.estadoTexto).toBe('Activa');
+    expect(traducido.estacion.estadoBadgeClase).toBe('badge-success');
     expect(
       traducido.anclajes.anclajes.map(({ estadoTexto }) => estadoTexto),
     ).toEqual([
@@ -92,6 +93,18 @@ describe('EstacionVistaMapper', () => {
     ]);
     expect(
       traducido.anclajes.anclajes.map(
+        ({ estadoBadgeClase }) => estadoBadgeClase,
+      ),
+    ).toEqual([
+      'badge-success',
+      'badge-error',
+      'badge-success',
+      'badge-success',
+      'badge-success',
+      'badge-success',
+    ]);
+    expect(
+      traducido.anclajes.anclajes.map(
         ({ bicicletaEstadoTexto }) => bicicletaEstadoTexto,
       ),
     ).toEqual([
@@ -101,6 +114,21 @@ describe('EstacionVistaMapper', () => {
       'En tránsito',
       'No disponible',
       'Dada de baja',
+    ]);
+    expect(
+      traducido.anclajes.anclajes.map(
+        ({ bicicletaEstadoBadgeClase, bicicletaIconoClase }) => [
+          bicicletaEstadoBadgeClase,
+          bicicletaIconoClase,
+        ],
+      ),
+    ).toEqual([
+      ['badge-success', 'text-success'],
+      [null, 'text-neutral'],
+      ['badge-neutral', 'text-neutral'],
+      ['badge-info', 'text-info'],
+      ['badge-error', 'text-error'],
+      ['badge-neutral', 'text-neutral'],
     ]);
 
     const ingles = EstacionVistaMapper.detalle(

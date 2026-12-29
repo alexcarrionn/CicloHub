@@ -77,6 +77,43 @@
   list-style: none;
 }
 
+.badge {
+  min-height: 1.75rem;
+  white-space: normal;
+  text-align: center;
+}
+
+.anclaje-estacion {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.anclaje-cabecera,
+.bicicleta-anclada {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.anclaje-cabecera {
+  justify-content: space-between;
+}
+
+.bicicleta-anclada {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.icono-bicicleta {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+}
+
+.texto-anclaje-vacio {
+  color: variables.$color-texto;
+}
+
 .tarjeta-actividad p {
   display: grid;
   gap: 0.25rem;

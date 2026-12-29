@@ -9,11 +9,15 @@ import type { Estacion } from '../dominio/estacion';
 
 export interface EstacionVista extends Estacion {
   readonly estadoTexto: string;
+  readonly estadoBadgeClase: string;
 }
 
 export interface AnclajeEstacionVista extends AnclajeEstacion {
   readonly estadoTexto: string;
+  readonly estadoBadgeClase: string;
   readonly bicicletaEstadoTexto: string | null;
+  readonly bicicletaEstadoBadgeClase: string | null;
+  readonly bicicletaIconoClase: string;
 }
 
 const CLAVES_TEXTO_ESTADO_BICICLETA: Record<
@@ -29,6 +33,17 @@ const CLAVES_TEXTO_ESTADO_BICICLETA: Record<
   EN_TRANSITO: 'biciEnTransito',
   NO_DISPONIBLE: 'biciNoDisponible',
   BAJA: 'biciBaja',
+};
+
+const ESTILOS_ESTADO_BICICLETA: Record<
+  EstadoBicicletaAnclada,
+  { readonly badge: string; readonly icono: string }
+> = {
+  DISPONIBLE: { badge: 'badge-success', icono: 'text-success' },
+  ALQUILADA: { badge: 'badge-neutral', icono: 'text-neutral' },
+  EN_TRANSITO: { badge: 'badge-info', icono: 'text-info' },
+  NO_DISPONIBLE: { badge: 'badge-error', icono: 'text-error' },
+  BAJA: { badge: 'badge-neutral', icono: 'text-neutral' },
 };
 
 export interface DetalleEstacionVista {
@@ -77,10 +92,20 @@ export class EstacionVistaMapper {
             anclaje.estado === 'OPERATIVO'
               ? textos.anclajeOperativo
               : textos.anclajeAveriado,
+          estadoBadgeClase:
+            anclaje.estado === 'OPERATIVO' ? 'badge-success' : 'badge-error',
           bicicletaEstadoTexto:
             anclaje.bicicletaEstado === null
               ? null
               : textos[CLAVES_TEXTO_ESTADO_BICICLETA[anclaje.bicicletaEstado]],
+          bicicletaEstadoBadgeClase:
+            anclaje.bicicletaEstado === null
+              ? null
+              : ESTILOS_ESTADO_BICICLETA[anclaje.bicicletaEstado].badge,
+          bicicletaIconoClase:
+            anclaje.bicicletaEstado === null
+              ? 'text-neutral'
+              : ESTILOS_ESTADO_BICICLETA[anclaje.bicicletaEstado].icono,
         })),
       },
       bicisEnTransito: detalle.bicisEnTransito,
@@ -97,6 +122,8 @@ export class EstacionVistaMapper {
         estacion.estado === 'ACTIVA'
           ? textos.estacionActiva
           : textos.estacionBaja,
+      estadoBadgeClase:
+        estacion.estado === 'ACTIVA' ? 'badge-success' : 'badge-error',
     };
   }
 }

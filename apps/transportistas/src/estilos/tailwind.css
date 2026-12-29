@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @source '../../views';
+@source inline("badge-success badge-error badge-neutral badge-info text-success text-neutral text-info text-error");
 @plugin 'daisyui' {
   themes: false;
 }

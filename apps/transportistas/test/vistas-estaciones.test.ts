@@ -119,6 +119,9 @@ describe('Vista de estaciones', () => {
       tarjeta.querySelector('[data-cy="estado-estacion"]'),
     ).toHaveTextContent('Activa');
     expect(
+      tarjeta.querySelector('[data-cy="badge-estado-estacion"]'),
+    ).toHaveClass('badge', 'badge-success');
+    expect(
       tarjeta.querySelector('[data-cy="tiene-huecos-libres"]'),
     ).toHaveTextContent('No');
     expect(

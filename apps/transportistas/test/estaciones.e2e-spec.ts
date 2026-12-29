@@ -124,6 +124,18 @@ describe('Estaciones del transportista (E3-89)', () => {
           bicicletaId: 'bici-anclada-1',
           bicicletaEstado: 'DISPONIBLE',
         },
+        {
+          numero: 2,
+          estado: 'AVERIADO',
+          bicicletaId: 'bici-anclada-2',
+          bicicletaEstado: 'NO_DISPONIBLE',
+        },
+        {
+          numero: 3,
+          estado: 'OPERATIVO',
+          bicicletaId: null,
+          bicicletaEstado: null,
+        },
       ],
     });
 
@@ -134,6 +146,14 @@ describe('Estaciones del transportista (E3-89)', () => {
     expect(respuesta.text).toContain(MAYOR.nombre);
     expect(respuesta.text).toContain('Activa');
     expect(respuesta.text).toContain('bici-anclada-1');
+    expect(respuesta.text).toContain('data-estado-bicicleta="DISPONIBLE"');
+    expect(respuesta.text).toContain('data-cy="badge-estado-bicicleta"');
+    expect(respuesta.text).toContain('badge-success');
+    expect(respuesta.text).toContain('aria-hidden="true"');
+    expect(respuesta.text).toContain('>Disponible</span>');
+    expect(respuesta.text).toContain('data-estado-bicicleta="NO_DISPONIBLE"');
+    expect(respuesta.text).toContain('>No disponible</span>');
+    expect(respuesta.text).toContain('data-cy="anclaje-vacio"');
     expect(respuesta.text).toContain('bici-9');
     expect(consultarActividad).toHaveBeenCalledWith(
       jsonServer.transportistas[0].id,
