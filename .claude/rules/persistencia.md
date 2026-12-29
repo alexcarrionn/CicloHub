@@ -20,7 +20,7 @@ Fuentes: DFS (repositorios, NestJS con MongoDB), Arquitectura de Datos (Práctic
 | estaciones-bici | PostgreSQL + TypeORM | Invariantes de capacidad y anclajes que necesitan transacción y bloqueo de fila. |
 | prestamos | PostgreSQL + TypeORM | ACID para no alquilar dos veces la misma bici. Consultas por rangos de fecha para los límites. |
 | incidencias | **KurrentDB** (almacén de eventos) + **MongoDB** con Mongoose (modelo de lectura) | Event Sourcing y CQRS de la práctica 8 de AD: el historial de cada incidencia es la fuente de verdad y la lista del gestor es una proyección (ver `microservicios-eventos.md`). |
-| (caché) | Redis | Solo caché *cache-aside* de lecturas de estaciones (ver abajo). |
+| (caché) | Redis | Solo caché *cache-aside* de la pasarela, para el listado de estaciones (ver abajo). |
 
 Cambiar de base de datos o añadir otra es una decisión del equipo: pregunta antes.
 
@@ -96,10 +96,12 @@ En PostgreSQL, una tabla `outbox` (id del evento, topic, clave, tipo, payload, f
 
 ## Redis: caché *cache-aside*
 
-- Solo para lecturas de estaciones de un gestor. Clave con el gestor siempre: `estaciones-bici:gestor:{gestorId}:estaciones`.
-- TTL de 10 minutos. **Al escribir** (alta, baja, cierre, cambio de anclajes) se borra la clave.
-- Se implementa como un **adaptador que envuelve el repositorio** (mismo puerto), no dentro del dominio ni del servicio.
-- Si Redis no responde, se lee de PostgreSQL y se registra el fallo. La caché nunca es obligatoria.
+- Vive en la **pasarela** (`apps/gateway/src/cache/`), no en los microservicios: si el dato está, se responde sin llamarlos.
+- Solo guarda la respuesta 200 de `GET /estaciones`. Clave con el gestor del token siempre: `gateway:gestor:{gestorId}:estaciones`.
+- Antes de responder desde la caché se comprueba el rol (GESTOR o TRANSPORTISTA). A los demás les responde el microservicio.
+- TTL de 10 minutos. **Al escribir** (alta, edición y baja de una estación) se borra la clave.
+- Si Redis no responde, la petición va al microservicio y se registra el fallo. La caché nunca es obligatoria.
+- Para cachear otra ruta: que se lea mucho, que cambie poco y que no lleve datos personales.
 - **Nunca** se cachean bicis libres ni alquileres: cambian demasiado y un dato viejo provoca errores de negocio.
 
 ## CQRS (propuesta, pendiente de confirmar)
