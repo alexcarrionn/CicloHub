@@ -196,6 +196,7 @@ describe('Estaciones del transportista (E3-89)', () => {
 
     expect(respuesta.type).toBe('text/html');
     expect(respuesta.text).toContain('data-cy="error-detalle-estacion"');
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
     expect(respuesta.text).toContain(
       'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
     );
@@ -215,6 +216,7 @@ describe('Estaciones del transportista (E3-89)', () => {
 
     expect(respuesta.type).toBe('text/html');
     expect(respuesta.text).toContain('data-cy="error-detalle-estacion"');
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
     expect(respuesta.text).toContain('No hemos podido conectar');
   });
 
@@ -226,6 +228,7 @@ describe('Estaciones del transportista (E3-89)', () => {
     );
 
     expect(respuesta.text).toContain('No se ha encontrado esta estación.');
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
   });
 
   it('responde 503 si la actividad del transportista no está disponible', async () => {
@@ -237,13 +240,18 @@ describe('Estaciones del transportista (E3-89)', () => {
     );
 
     expect(respuesta.text).toContain('No hemos podido conectar');
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
   });
 
   it('responde 503 si CicloHub no puede devolver el catálogo de estaciones', async () => {
     await inscripcion('post', MAYOR.id);
     catalogo.fallo = new ServiceUnavailableException();
 
-    await ver(`/estaciones/${MAYOR.id}`).expect(HttpStatus.SERVICE_UNAVAILABLE);
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
   });
 
   it('no expone errores inesperados al consultar el detalle', async () => {

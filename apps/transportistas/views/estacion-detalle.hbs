@@ -1,6 +1,7 @@
+<a class="link inline-flex min-h-11 items-center" href="/estaciones" data-cy="volver-estaciones">{{textos.volverEstaciones}}</a>
+
 {{#if detalle}}
   <div id="detalle-estacion-acciones" data-estacion-id="{{detalle.estacion.id}}" data-error-conexion="{{textos.servidorNoDisponible}}">
-  <a class="link inline-flex min-h-11 items-center" href="/estaciones" data-cy="volver-estaciones">{{textos.volverEstaciones}}</a>
   <h1 class="mt-2 text-2xl font-bold sm:text-3xl" data-cy="titulo-detalle-estacion">{{detalle.estacion.nombre}}</h1>
   <p class="alert alert-error mt-4" id="error-traslado" role="alert" data-cy="error-traslado" hidden></p>
   <dl class="indicadores-estacion mt-4" data-cy="indicadores-estacion">
