@@ -5,6 +5,7 @@ import {
 } from '@kurrent/kurrentdb-client';
 import { ProyectorIncidencias } from '../aplicacion/proyector-incidencias';
 import { IncidenciaCreadaEvent } from '../dominio/eventos/incidencia-creada.event';
+import { TipoIncidencia } from '../dominio/tipo-incidencia';
 import { EventosIncidenciaMapper } from './eventos-incidencia.mapper';
 import { SuscripcionIncidenciasKurrentDb } from './suscripcion-incidencias-kurrentdb';
 
@@ -143,6 +144,7 @@ describe('SuscripcionIncidenciasKurrentDb', () => {
     const creada = (id: string) =>
       new IncidenciaCreadaEvent(
         id,
+        TipoIncidencia.AVERIA,
         'gestor-1',
         'bici-1',
         'estacion-1',
