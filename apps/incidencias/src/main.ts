@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { configurarOpenApi, puertoServicio, SERVICIOS } from '@app/contratos';
+import { configurarApp } from './configurar-app';
 import { IncidenciasModule } from './incidencias.module';
 
 /**
@@ -10,6 +11,7 @@ import { IncidenciasModule } from './incidencias.module';
 async function bootstrap() {
   const app = await NestFactory.create(IncidenciasModule);
   app.enableShutdownHooks();
+  configurarApp(app);
   configurarOpenApi(app, SERVICIOS.INCIDENCIAS);
   await app.listen(puertoServicio(SERVICIOS.INCIDENCIAS));
 }

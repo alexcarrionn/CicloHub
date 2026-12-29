@@ -129,9 +129,10 @@ export interface DatosBicicletaDevuelta {
 }
 
 /**
- * Datos del evento que emite estaciones-bici cuando un usuario intenta devolver
- * una bici en una estación sin anclajes libres (E3-72). incidencias lo escucha
- * para avisar al gestor (E3-112).
+ * Datos del evento que emite estaciones-bici cuando una estación se queda sin
+ * anclajes libres, por una devolución o un traslado (E3-112), o cuando un
+ * usuario no puede devolver su bici en ella (E3-72). La bici y el usuario son
+ * los de esa operación. incidencias lo escucha para avisar al gestor.
  */
 export interface DatosEstacionLlena {
   estacionId: string;

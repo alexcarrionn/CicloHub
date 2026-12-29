@@ -24,7 +24,6 @@ Cada PR lo revisa y lo aprueba **otra persona del equipo** distinta de quien lo 
 - La CI (`.github/workflows/ci.yml`) ejecuta: título del PR en formato Conventional Commits → formato y lint → tests con cobertura y e2e → build → imagen Docker con healthcheck, comprobación de usuario no root y prueba de humo. **Antes de entregar, reproduce en local lo que puedas** (`format:check`, `lint`, `test:coverage`, `test:e2e`, `build`).
 - `release.yml` publica la imagen en GHCR al fusionar en `main` y con etiquetas `vX.Y.Z` (SemVer).
 - Los cambios en workflows, en el `Dockerfile` o en `docker-compose.yml` son de tipo `ci` o `build`. No los mezcles con funcionalidad.
-- No toques `ai-summary.yml` sin que se pida: tiene restricciones de seguridad (`pull_request_target`).
 
 ## Historias de usuario
 

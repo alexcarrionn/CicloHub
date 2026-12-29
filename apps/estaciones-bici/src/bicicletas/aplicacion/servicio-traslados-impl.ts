@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
+import { EstacionLlenaEvent } from '../../estaciones/dominio/eventos/estacion-llena.event';
 import { Bicicleta } from '../dominio/bicicleta';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { BicicletaNoEnTransitoError } from '../dominio/errores/bicicleta-no-en-transito.error';
 import { PasoPorEstacion } from '../dominio/paso-por-estacion';
+import { BicicletaEnOtraEstacionError } from '../../estaciones/dominio/errores/bicicleta-en-otra-estacion.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
 import { Reloj } from './reloj';
 import {
@@ -30,6 +32,7 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
   recoger({
     gestorId,
     bicicletaId,
+    estacionId,
   }: SolicitudRecogida): Promise<Either<ErrorRecogida, Bicicleta>> {
     // La bici y la estación cambian juntas, o no cambia ninguna
     return this.transaccion.ejecutar(
@@ -52,6 +55,11 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
         );
         if (estacion === null) {
           return left(BicicletaNoAncladaError.create());
+        }
+        // Quien recoge dice de qué estación: el transportista solo puede
+        // operar en las suyas (E3-89), y la bici tiene que estar ahí
+        if (estacion.id.value !== estacionId) {
+          return left(BicicletaEnOtraEstacionError.create());
         }
 
         // Las comprobaciones de arriba fijan el orden de los errores, pero quien
@@ -77,6 +85,7 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
     gestorId,
     bicicletaId,
     estacionId,
+    usuarioId,
   }: SolicitudEntrega): Promise<Either<ErrorEntrega, Bicicleta>> {
     return this.transaccion.ejecutar(
       async ({ bicicletas, estaciones, historial, outbox }) => {
@@ -121,6 +130,18 @@ export class ServicioTrasladosImpl extends ServicioTraslados {
           }),
         );
         await outbox.guardarEventos(bicicleta.pullDomainEvents());
+        // Ha ocupado el último hueco: se avisa antes de que alguien no pueda devolver.
+        if (estacion.estaLlena()) {
+          await outbox.guardarEventos([
+            new EstacionLlenaEvent(
+              estacionId,
+              gestorId,
+              bicicletaId,
+              usuarioId,
+              ahora,
+            ),
+          ]);
+        }
         return right(bicicleta);
       },
     );

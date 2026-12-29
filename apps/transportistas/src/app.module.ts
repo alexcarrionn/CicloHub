@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { AutenticacionModule } from './autenticacion/autenticacion.module';
 import { EstacionesModule } from './estaciones/estaciones.module';
 import { InformesModule } from './informes/informes.module';
+import { TrasladosModule } from './traslados/traslados.module';
 import { TransportistasModule } from './transportistas/transportistas.module';
 
 @Module({
@@ -16,6 +17,7 @@ import { TransportistasModule } from './transportistas/transportistas.module';
     TransportistasModule,
     InformesModule,
     EstacionesModule,
+    TrasladosModule,
   ],
   controllers: [AppController],
 })

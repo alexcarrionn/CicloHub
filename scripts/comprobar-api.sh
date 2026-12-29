@@ -121,6 +121,11 @@ else
   ok "la activación de una cuenta con código no pide token"
 fi
 
+# Incidencias del gestor (E3-113): en la CI no está el microservicio, así que
+# se comprueba que la pasarela pide token antes de reenviar.
+peticion GET /api/v1/incidencias
+comprobar "listar las incidencias sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
 if [ "$fallos" -gt 0 ]; then
   echo "Han fallado $fallos comprobaciones."
   exit 1
