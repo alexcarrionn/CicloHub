@@ -11,3 +11,23 @@ export interface InscripcionJson {
   transportistaId: string;
   estacionId: string;
 }
+
+/** Bici en tránsito tal como se guarda; json-server asigna el `id`. */
+export interface BiciEnTransitoPersistencia {
+  id: string;
+  transportistaId: string;
+  bicicletaId: string;
+  estacionOrigenId: string;
+  recogidaEn: string;
+}
+
+/** Traslado tal como se guarda: ambas fechas están serializadas como ISO. */
+export interface TrasladoPersistencia {
+  id: string;
+  transportistaId: string;
+  bicicletaId: string;
+  estacionOrigenId: string;
+  estacionDestinoId: string;
+  recogidaEn: string;
+  fecha: string;
+}

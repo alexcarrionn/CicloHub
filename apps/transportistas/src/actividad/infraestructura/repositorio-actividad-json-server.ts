@@ -3,32 +3,17 @@ import { Injectable } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import {
   COLECCIONES,
+  type BiciEnTransitoPersistencia,
   type InscripcionJson,
+  type TrasladoPersistencia,
 } from '../../compartido/infraestructura/colecciones-json-server';
 import type { ActividadTransportista } from '../dominio/actividad-transportista';
 import { ActividadNoDisponibleError } from '../dominio/actividad-no-disponible.error';
 import { RepositorioActividad } from '../dominio/repositorio-actividad';
 import type { Traslado } from '../dominio/traslado';
 
-export interface BiciEnTransitoJson {
-  id: string;
-  transportistaId: string;
-  bicicletaId: string;
-  estacionOrigenId: string;
-  recogidaEn: string;
-}
-
-export interface TrasladoJson {
-  id: string;
-  transportistaId: string;
-  bicicletaId: string;
-  estacionOrigenId: string;
-  estacionDestinoId: string;
-  fecha: string;
-}
-
 /** Mapper del modelo de persistencia (fecha en texto ISO) al de dominio. */
-export function aTraslado(json: TrasladoJson): Traslado {
+export function aTraslado(json: TrasladoPersistencia): Traslado {
   return {
     bicicletaId: json.bicicletaId,
     estacionOrigenId: json.estacionOrigenId,
@@ -52,11 +37,14 @@ export class RepositorioActividadJsonServer extends RepositorioActividad {
           COLECCIONES.INSCRIPCIONES,
           transportistaId,
         ),
-        this.listar<BiciEnTransitoJson>(
+        this.listar<BiciEnTransitoPersistencia>(
           COLECCIONES.BICIS_EN_TRANSITO,
           transportistaId,
         ),
-        this.listar<TrasladoJson>(COLECCIONES.TRASLADOS, transportistaId),
+        this.listar<TrasladoPersistencia>(
+          COLECCIONES.TRASLADOS,
+          transportistaId,
+        ),
       ]);
       return {
         estacionesInscritas: inscripciones.map(

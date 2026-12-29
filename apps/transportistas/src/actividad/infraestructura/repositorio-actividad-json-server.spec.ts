@@ -26,6 +26,7 @@ const DB = {
       bicicletaId: 'bici-1',
       estacionOrigenId: 'estacion-norte',
       estacionDestinoId: 'estacion-sur',
+      recogidaEn: '2026-12-01T09:00:00.000Z',
       fecha: '2026-12-01T10:00:00.000Z',
     },
   ],
