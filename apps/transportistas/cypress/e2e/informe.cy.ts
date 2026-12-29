@@ -13,28 +13,6 @@ interface ConId {
   id: string;
 }
 
-/** Borra de json-server la cuenta de la prueba y todo lo que lleve su id. */
-function borrarDatosDePrueba(): void {
-  cy.request<ConId[]>({
-    url: `${JSON_SERVER}/transportistas`,
-    qs: { email: CUENTA.email },
-  }).then(({ body: cuentas }) => {
-    cuentas.forEach(({ id: transportistaId }) => {
-      ['inscripciones', 'bicisEnTransito', 'traslados'].forEach((coleccion) => {
-        cy.request<ConId[]>({
-          url: `${JSON_SERVER}/${coleccion}`,
-          qs: { transportistaId },
-        }).then(({ body }) => {
-          body.forEach(({ id }) => {
-            cy.request('DELETE', `${JSON_SERVER}/${coleccion}/${id}`);
-          });
-        });
-      });
-      cy.request('DELETE', `${JSON_SERVER}/transportistas/${transportistaId}`);
-    });
-  });
-}
-
 /** Lo que el transportista ha hecho con la app, guardado en json-server. */
 function crearActividad(transportistaId: string): void {
   cy.request('POST', `${JSON_SERVER}/inscripciones`, {
@@ -51,20 +29,19 @@ function crearActividad(transportistaId: string): void {
 }
 
 describe('Generar el informe en PDF', () => {
-  beforeEach(() => {
-    borrarDatosDePrueba();
+  // Solo la prueba con sesión registra la cuenta: la app admite 10 registros
+  // por hora y por IP, y registrar en cada prueba acabaría en 429.
+  after(() => {
+    cy.borrarCuenta(CUENTA.email);
+  });
+
+  it('con sesión, abre el informe en el navegador y lo descarga en su idioma', () => {
+    cy.borrarCuenta(CUENTA.email);
     cy.request('POST', '/registro', CUENTA);
     cy.request<ConId[]>({
       url: `${JSON_SERVER}/transportistas`,
       qs: { email: CUENTA.email },
     }).then(({ body: [cuenta] }) => crearActividad(cuenta.id));
-  });
-
-  after(() => {
-    borrarDatosDePrueba();
-  });
-
-  it('con sesión, abre el informe en el navegador y lo descarga en su idioma', () => {
     cy.iniciarSesion(CUENTA);
 
     cy.request({ url: '/informe?lang=es', encoding: 'binary' }).then(
