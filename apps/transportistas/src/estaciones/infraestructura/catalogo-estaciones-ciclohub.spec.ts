@@ -73,6 +73,13 @@ describe('CatalogoEstacionesCiclohub', () => {
     );
   });
 
+  it('propaga un fallo inesperado al consultar los anclajes', async () => {
+    const fallo = new Error('inesperado');
+    pedir.mockRejectedValue(fallo);
+
+    await expect(catalogo.consultarAnclajes('e1')).rejects.toBe(fallo);
+  });
+
   it('si CicloHub rechaza la cuenta de la app, da 503', async () => {
     pedir.mockRejectedValue(new ErrorCiclohub(403, 'ROL_NO_PERMITIDO'));
 

@@ -79,6 +79,7 @@ export interface TextosAplicacion {
   estacionNoEncontradaDetalle: string;
   estacionOrigen: string;
   estacionDestino: string;
+  estacionTrasladoNoDisponible: string;
   fechaTraslado: string;
   sinAnclajes: string;
   volverEstaciones: string;
@@ -172,7 +173,8 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     estacionNoEncontradaDetalle: 'No se ha encontrado esta estación.',
     estacionOrigen: 'Estación de origen',
     estacionDestino: 'Estación de destino',
-    fechaTraslado: 'Fecha (UTC)',
+    estacionTrasladoNoDisponible: 'Estación no disponible',
+    fechaTraslado: 'Fecha',
     sinAnclajes: 'Esta estación no tiene anclajes.',
     volverEstaciones: 'Volver a mis estaciones',
     capacidad: 'Capacidad total',
@@ -267,7 +269,8 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     estacionNoEncontradaDetalle: 'This station could not be found.',
     estacionOrigen: 'Origin station',
     estacionDestino: 'Destination station',
-    fechaTraslado: 'Date (UTC)',
+    estacionTrasladoNoDisponible: 'Station unavailable',
+    fechaTraslado: 'Date',
     sinAnclajes: 'This station has no docks.',
     volverEstaciones: 'Back to my stations',
     capacidad: 'Total capacity',

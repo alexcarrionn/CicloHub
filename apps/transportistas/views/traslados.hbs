@@ -6,8 +6,8 @@
       {{#each traslados}}
         <li class="tarjeta-actividad rounded-box border border-base-300 p-4" data-cy="traslado">
           <p><span class="font-semibold">{{../textos.bicicleta}}</span><span>{{bicicletaId}}</span></p>
-          <p><span class="font-semibold">{{../textos.estacionOrigen}}</span><span>{{estacionOrigenId}}</span></p>
-          <p><span class="font-semibold">{{../textos.estacionDestino}}</span><span>{{estacionDestinoId}}</span></p>
+          <p><span class="font-semibold">{{../textos.estacionOrigen}}</span><span>{{#if estacionOrigenNombre}}{{estacionOrigenNombre}}{{else}}{{../textos.estacionTrasladoNoDisponible}}{{/if}}</span></p>
+          <p><span class="font-semibold">{{../textos.estacionDestino}}</span><span>{{#if estacionDestinoNombre}}{{estacionDestinoNombre}}{{else}}{{../textos.estacionTrasladoNoDisponible}}{{/if}}</span></p>
           <p><span class="font-semibold">{{../textos.fechaTraslado}}</span><time datetime="{{fechaISO}}">{{fechaTexto}}</time></p>
         </li>
       {{/each}}
