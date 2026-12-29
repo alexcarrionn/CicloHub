@@ -45,6 +45,7 @@ export class EstacionesCacheMiddleware implements NestMiddleware {
       }
       // Con un 304 no llegaría el listado y no habría nada que guardar
       delete req.headers['if-none-match'];
+      res.locals.versionListado = this.cache.version(gestorId);
     }
 
     await this.proxy(req, res, next);
@@ -90,7 +91,11 @@ export class EstacionesCacheMiddleware implements NestMiddleware {
     if (req.method === 'GET') {
       res.setHeader(CABECERA_CACHE, 'MISS');
       if (res.statusCode === Number(HttpStatus.OK)) {
-        await this.cache.guardar(gestorId, cuerpo.toString('utf8'));
+        await this.cache.guardar(
+          gestorId,
+          cuerpo.toString('utf8'),
+          res.locals.versionListado as number,
+        );
       }
       return;
     }

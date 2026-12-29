@@ -185,6 +185,31 @@ describe('Pasarela: caché del listado de estaciones (E3-203, pruebas backend)',
     expect(redis.datos.size).toBe(0);
   });
 
+  it('una consulta que coincide con una edición no deja guardado el listado viejo', async () => {
+    const editado = [{ ...LISTADO[0], nombre: 'Calle Mayor' }];
+    let terminarConsulta = () => {};
+    const consultaEnMarcha = new Promise<void>((resolve) => {
+      // Ya ha leído las estaciones, pero todavía no las ha devuelto
+      responder = (req, res) => {
+        terminarConsulta = () => responderCon(HttpStatus.OK)(req, res);
+        resolve();
+      };
+    });
+
+    const consulta = listar().then((respuesta) => respuesta);
+    await consultaEnMarcha;
+    responder = responderCon(HttpStatus.OK, editado);
+    await request(app.getHttpServer())
+      .patch(`${RUTA}/un-id`)
+      .set('Authorization', autorizacion())
+      .send({ nombre: 'Calle Mayor' })
+      .expect(HttpStatus.OK);
+    terminarConsulta();
+
+    expect((await consulta).body).toEqual(LISTADO);
+    await listar().expect(HttpStatus.OK).expect(editado);
+  });
+
   it('no guarda una respuesta de error', async () => {
     responder = responderCon(HttpStatus.INTERNAL_SERVER_ERROR, {});
 
