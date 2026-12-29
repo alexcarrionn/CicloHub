@@ -130,6 +130,7 @@ describe('TrasladosController', () => {
         gestorId: GESTOR_ID,
         bicicletaId: BICICLETA_ID,
         estacionId: ESTACION_ID,
+        usuarioId: usuarioDe(GESTOR_ID).usuarioId,
       });
       expect(dto).toMatchObject({ estado: EstadoBici.DISPONIBLE });
     });

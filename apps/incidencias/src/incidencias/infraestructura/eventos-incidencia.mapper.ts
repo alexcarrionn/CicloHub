@@ -7,6 +7,7 @@ import {
   EventoIncidencia,
   IncidenciaCreadaEvent,
 } from '../dominio/eventos/incidencia-creada.event';
+import { TipoIncidencia } from '../dominio/tipo-incidencia';
 
 /** Prefijo de los streams de incidencias: uno por agregado. */
 export const PREFIJO_STREAM_INCIDENCIA = 'incidencia-';
@@ -37,6 +38,8 @@ export type DatosIncidenciaCreada = {
   usuarioId: string;
   descripcion: string;
   creadaEn: string;
+  /** Falta en los eventos anteriores a E3-112, que son todos de averías. */
+  tipo?: TipoIncidencia;
 };
 
 /** `IncidenciaCreada` tal como se guarda en KurrentDB. */
@@ -58,6 +61,7 @@ export class EventosIncidenciaMapper {
       type: TIPOS_EVENTO_INCIDENCIA.INCIDENCIA_CREADA,
       data: {
         incidenciaId: evento.incidenciaId,
+        tipo: evento.tipo,
         gestorId: evento.gestorId,
         bicicletaId: evento.bicicletaId,
         estacionId: evento.estacionId,
@@ -79,6 +83,7 @@ export class EventosIncidenciaMapper {
     const creada = datos as DatosIncidenciaCreada;
     return new IncidenciaCreadaEvent(
       creada.incidenciaId,
+      creada.tipo ?? TipoIncidencia.AVERIA,
       creada.gestorId,
       creada.bicicletaId,
       creada.estacionId,

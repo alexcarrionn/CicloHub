@@ -106,6 +106,18 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
           ),
         );
         await outbox.guardarEventos(bicicleta.pullDomainEvents());
+        // Ha ocupado el último hueco: se avisa antes de que alguien no pueda devolver.
+        if (estacion.estaLlena()) {
+          await outbox.guardarEventos([
+            new EstacionLlenaEvent(
+              estacionId,
+              gestorId,
+              bicicletaId,
+              usuarioId,
+              ahora,
+            ),
+          ]);
+        }
         return right(bicicleta);
       },
     );

@@ -12,14 +12,17 @@ import {
   EventoIncidencia,
   IncidenciaCreadaEvent,
 } from './eventos/incidencia-creada.event';
+import { TipoIncidencia } from './tipo-incidencia';
 
 export interface IncidenciaProps {
-  /** Gestor dueño de la bici: la incidencia solo la ve él. */
+  /** Gestor dueño de la bici y de la estación: la incidencia solo la ve él. */
   gestorId: string;
+  tipo: TipoIncidencia;
+  /** Bici averiada, la que llenó la estación o la que no cupo en ella. */
   bicicletaId: string;
-  /** Estación en la que se devolvió la bici averiada. */
+  /** Estación en la que se devolvió la bici averiada, o la que está llena. */
   estacionId: string;
-  /** Usuario que reportó la avería al devolverla. */
+  /** Quien reportó la avería, o quien dejó o intentó dejar la bici en la estación. */
   usuarioId: string;
   descripcion: string;
   estado: EstadoIncidencia;
@@ -32,6 +35,9 @@ export type DatosAveria = Pick<
   'gestorId' | 'bicicletaId' | 'estacionId' | 'usuarioId' | 'descripcion'
 >;
 
+/** Lo que llega de la estación llena: no trae descripción, porque es fija. */
+export type DatosEstacionSinHueco = Omit<DatosAveria, 'descripcion'>;
+
 /** Datos que no pueden venir vacíos, en el orden en que se comprueban. */
 const OBLIGATORIOS = [
   'gestorId',
@@ -41,7 +47,8 @@ const OBLIGATORIOS = [
 ] as const;
 
 /**
- * Incidencia sobre una bici averiada, con Event Sourcing.
+ * Incidencia por una bici averiada o por una estación llena, con Event
+ * Sourcing.
  *
  * En Java/JPA el estado sería la fila de la tabla. Aquí la fuente de verdad
  * es la lista de eventos del stream `incidencia-{id}`: para cargarla se
@@ -50,6 +57,8 @@ const OBLIGATORIOS = [
  */
 export class Incidencia extends AggregateRoot<IncidenciaProps> {
   static readonly MAX_DESCRIPCION = 500;
+
+  static readonly DESCRIPCION_ESTACION_LLENA = 'La estación está llena';
 
   /** Eventos que ya están guardados en el stream (0 si es nueva). */
   private versionGuardada = 0;
@@ -71,7 +80,7 @@ export class Incidencia extends AggregateRoot<IncidenciaProps> {
     datos: DatosAveria,
     ocurridoEn: Date,
   ): Either<DatoObligatorioError | DescripcionNoValidaError, Incidencia> {
-    const campoVacio = OBLIGATORIOS.find((campo) => datos[campo].trim() === '');
+    const campoVacio = Incidencia.campoVacio(datos);
     if (campoVacio !== undefined) {
       return left(DatoObligatorioError.create(campoVacio));
     }
@@ -80,18 +89,34 @@ export class Incidencia extends AggregateRoot<IncidenciaProps> {
       return left(DescripcionNoValidaError.create(Incidencia.MAX_DESCRIPCION));
     }
 
-    const creada = new IncidenciaCreadaEvent(
-      id.value,
-      datos.gestorId.trim(),
-      datos.bicicletaId.trim(),
-      datos.estacionId.trim(),
-      datos.usuarioId.trim(),
-      descripcion,
-      ocurridoEn,
+    return right(
+      Incidencia.crear(id, TipoIncidencia.AVERIA, datos, ocurridoEn),
     );
-    const incidencia = new Incidencia(Incidencia.propsDe(creada), id);
-    incidencia.cambios.push(creada);
-    return right(incidencia);
+  }
+
+  /**
+   * Abre una incidencia nueva, en estado ABIERTA, porque la estación se ha
+   * quedado sin anclajes libres o porque un usuario no ha podido devolver su
+   * bici en ella (E3-112). La descripción es fija: la pone el dominio.
+   */
+  static abrirPorEstacionLlena(
+    id: UniqueEntityID,
+    datos: DatosEstacionSinHueco,
+    ocurridoEn: Date,
+  ): Either<DatoObligatorioError, Incidencia> {
+    const campoVacio = Incidencia.campoVacio(datos);
+    if (campoVacio !== undefined) {
+      return left(DatoObligatorioError.create(campoVacio));
+    }
+
+    return right(
+      Incidencia.crear(
+        id,
+        TipoIncidencia.ESTACION_LLENA,
+        { ...datos, descripcion: Incidencia.DESCRIPCION_ESTACION_LLENA },
+        ocurridoEn,
+      ),
+    );
   }
 
   /**
@@ -125,12 +150,45 @@ export class Incidencia extends AggregateRoot<IncidenciaProps> {
     return {
       gestorId: creada.gestorId,
       bicicletaId: creada.bicicletaId,
+      tipo: creada.tipo,
       estacionId: creada.estacionId,
       usuarioId: creada.usuarioId,
       descripcion: creada.descripcion,
       estado: EstadoIncidencia.ABIERTA,
       creadaEn: creada.occurredOn,
     };
+  }
+
+  /** Primer dato obligatorio que viene vacío, o `undefined` si están todos. */
+  private static campoVacio(
+    datos: DatosEstacionSinHueco,
+  ): (typeof OBLIGATORIOS)[number] | undefined {
+    return OBLIGATORIOS.find((campo) => datos[campo].trim() === '');
+  }
+
+  /**
+   * Crea la incidencia con su `IncidenciaCreada` pendiente de guardar. No
+   * valida nada: eso lo hace antes cada factoría.
+   */
+  private static crear(
+    id: UniqueEntityID,
+    tipo: TipoIncidencia,
+    datos: DatosAveria,
+    ocurridoEn: Date,
+  ): Incidencia {
+    const creada = new IncidenciaCreadaEvent(
+      id.value,
+      tipo,
+      datos.gestorId.trim(),
+      datos.bicicletaId.trim(),
+      datos.estacionId.trim(),
+      datos.usuarioId.trim(),
+      datos.descripcion.trim(),
+      ocurridoEn,
+    );
+    const incidencia = new Incidencia(Incidencia.propsDe(creada), id);
+    incidencia.cambios.push(creada);
+    return incidencia;
   }
 
   /** Eventos que hay que añadir al stream, en orden. */
@@ -178,5 +236,9 @@ export class Incidencia extends AggregateRoot<IncidenciaProps> {
 
   get creadaEn(): Date {
     return this.props.creadaEn;
+  }
+
+  get tipo(): TipoIncidencia {
+    return this.props.tipo;
   }
 }
