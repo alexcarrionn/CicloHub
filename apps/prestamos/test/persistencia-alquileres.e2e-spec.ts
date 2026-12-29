@@ -263,6 +263,11 @@ describe('Persistencia de alquileres (pruebas backend)', () => {
     expect(resultado.isRight()).toBe(true);
     expect(await dataSource.getRepository(AlquilerEntity).count()).toBe(3);
 
+    // Se cierra para que el segundo intento llegue a comprobar el límite.
+    await dataSource
+      .getRepository(AlquilerEntity)
+      .update({ fin: IsNull() }, { fin: () => '"fecha_inicio"' });
+
     await dataSource.getRepository(AlquilerEntity).save({
       id: randomUUID(),
       bicicletaId: randomUUID(),

@@ -1,6 +1,7 @@
 import { Either, left, right } from '@app/shared';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Alquiler } from '../dominio/alquiler';
+import { AlquilerActivoError } from '../dominio/errores/alquiler-activo.error';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import {
   AlquilerDeUsuario,
@@ -18,14 +19,15 @@ export class RepositorioAlquileresTypeorm extends RepositorioAlquileres {
 
   async guardar(
     alquiler: Alquiler,
-  ): Promise<Either<BicicletaNoDisponibleError, void>> {
+  ): Promise<Either<BicicletaNoDisponibleError | AlquilerActivoError, void>> {
     const fila = AlquilerPersistenciaMapper.aPersistencia(alquiler);
-    // ON CONFLICT devuelve cero filas para una bici ya alquilada y no deja
-    // abortada la transacción que también guarda el Outbox.
+    // Sin destino, ON CONFLICT vale para los dos índices: el de la bici y el
+    // del usuario. Devuelve cero filas y no deja abortada la transacción que
+    // también guarda el Outbox.
     const resultado = await this.tabla.query<{ id: string }[]>(
       `INSERT INTO "alquileres" ("id", "bicicleta_id", "usuario_id", "gestor_id", "fecha_inicio", "fecha_fin")
        VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT ("bicicleta_id") WHERE "fecha_fin" IS NULL DO NOTHING
+       ON CONFLICT DO NOTHING
        RETURNING "id"`,
       [
         fila.id,
@@ -38,7 +40,9 @@ export class RepositorioAlquileresTypeorm extends RepositorioAlquileres {
     );
 
     if (resultado.length === 0) {
-      return left(BicicletaNoDisponibleError.create());
+      return (await this.tieneActivo(fila.usuarioId, fila.gestorId))
+        ? left(AlquilerActivoError.create())
+        : left(BicicletaNoDisponibleError.create());
     }
     return right(undefined);
   }
@@ -86,5 +90,9 @@ export class RepositorioAlquileresTypeorm extends RepositorioAlquileres {
         minutosExtra: fila.minutosExtra,
       },
     );
+  }
+
+  tieneActivo(usuarioId: string, gestorId: string): Promise<boolean> {
+    return this.tabla.existsBy({ usuarioId, gestorId, fin: IsNull() });
   }
 }
