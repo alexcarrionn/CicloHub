@@ -6,6 +6,7 @@ import { BicicletaEnOtraEstacionError } from '../../estaciones/dominio/errores/b
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { Estacion } from '../../estaciones/dominio/estacion';
+import { EstacionLlenaEvent } from '../../estaciones/dominio/eventos/estacion-llena.event';
 import { Ubicacion } from '../../estaciones/dominio/ubicacion';
 import { RepositorioEstacionesEnMemoria } from '../../estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { Bicicleta } from '../dominio/bicicleta';
@@ -26,6 +27,7 @@ import { Transaccion } from './transaccion';
 
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
+const USUARIO_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const NO_EXISTE = '0b7e3a1c-2d4f-4e6a-8b9c-1d2e3f4a5b6c';
 const OTRA_BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
 const AHORA = new Date('2026-12-18T09:30:00Z');
@@ -108,7 +110,13 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
     estacionId = destino.id.value,
     bicicletaId = bicicleta.id.value,
     gestorId = GESTOR_ID,
-  ) => servicio.entregar({ gestorId, bicicletaId, estacionId });
+  ) =>
+    servicio.entregar({
+      gestorId,
+      bicicletaId,
+      estacionId,
+      usuarioId: USUARIO_ID,
+    });
 
   describe('recoger', () => {
     it('pone la bici EN_TRANSITO, libera su anclaje y guarda las dos', async () => {
@@ -223,7 +231,6 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
           llegadaEn: AHORA,
         }),
       ]);
-      expect(outbox.eventos).toHaveLength(1);
       expect(outbox.eventos[0]).toBeInstanceOf(EstadoBicicletaCambiadoEvent);
       expect(outbox.eventos[0]).toMatchObject({
         bicicletaId: bicicleta.id.value,
@@ -238,6 +245,29 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
 
       expect(resultado.isRight()).toBe(true);
       expect(origen.anclajes[0].bicicletaId).toBe(bicicleta.id.value);
+    });
+
+    it('si ocupa el último hueco guarda también EstacionLlena', async () => {
+      await entregar();
+
+      expect(outbox.eventos).toEqual([
+        expect.any(EstadoBicicletaCambiadoEvent),
+        new EstacionLlenaEvent(
+          destino.id.value,
+          GESTOR_ID,
+          bicicleta.id.value,
+          USUARIO_ID,
+          AHORA,
+        ),
+      ]);
+    });
+
+    it('si queda algún hueco no guarda EstacionLlena', async () => {
+      await entregar(origen.id.value);
+
+      expect(outbox.eventos).toEqual([
+        expect.any(EstadoBicicletaCambiadoEvent),
+      ]);
     });
 
     it('con la estación llena no guarda nada y la bici sigue EN_TRANSITO', async () => {

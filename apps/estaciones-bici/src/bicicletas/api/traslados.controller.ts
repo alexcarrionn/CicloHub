@@ -120,6 +120,7 @@ export class TrasladosController {
       gestorId: usuario.gestorId ?? '',
       bicicletaId: id,
       estacionId: datos.estacionId,
+      usuarioId: usuario.usuarioId,
     });
     if (resultado.isLeft()) {
       throw ErrorTrasladosHttpMapper.aHttp(resultado.value);

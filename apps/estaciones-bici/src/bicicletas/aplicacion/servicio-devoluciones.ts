@@ -53,8 +53,9 @@ export abstract class ServicioDevoluciones {
   /**
    * Ancla la bici ALQUILADA en el primer anclaje libre de la estación y la
    * deja DISPONIBLE, o NO_DISPONIBLE si está averiada, y apunta qué intento
-   * lo ha hecho. Si la estación está llena no cambia nada y guarda el evento
-   * `EstacionLlena`. Si el intento ya se anuló, lo rechaza.
+   * lo ha hecho. Si ocupa el último hueco guarda también `EstacionLlena`
+   * (E3-112). Si la estación ya estaba llena no cambia nada, pero guarda ese
+   * mismo evento. Si el intento ya se anuló, lo rechaza.
    */
   abstract ocuparAnclaje(
     solicitud: SolicitudOcupacion,

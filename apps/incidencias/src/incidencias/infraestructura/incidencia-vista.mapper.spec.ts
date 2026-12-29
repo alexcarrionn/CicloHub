@@ -1,9 +1,11 @@
 import { ResumenIncidencia } from '../aplicacion/vista-incidencias';
 import { EstadoIncidencia } from '../dominio/estado-incidencia';
+import { TipoIncidencia } from '../dominio/tipo-incidencia';
 import { IncidenciaVistaMapper } from './incidencia-vista.mapper';
 
 const RESUMEN: ResumenIncidencia = {
   id: 'incidencia-1',
+  tipo: TipoIncidencia.ESTACION_LLENA,
   gestorId: 'gestor-1',
   bicicletaId: 'bici-1',
   estacionId: 'estacion-1',
@@ -18,6 +20,7 @@ describe('IncidenciaVistaMapper', () => {
     const { _id: id, ...campos } = IncidenciaVistaMapper.aPersistencia(RESUMEN);
 
     expect(id).toBe('incidencia-1');
+    expect(campos.tipo).toBe(TipoIncidencia.ESTACION_LLENA);
     expect(campos.gestorId).toBe('gestor-1');
     expect(campos.estado).toBe(EstadoIncidencia.ABIERTA);
   });
