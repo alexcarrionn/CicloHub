@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
+import { BicicletaEnOtraEstacionError } from '../../estaciones/dominio/errores/bicicleta-en-otra-estacion.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
 import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estacion-dada-de-baja.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
@@ -25,6 +26,12 @@ export class ErrorTrasladosHttpMapper {
     if (error instanceof BicicletaNoEnTransitoError) {
       return new ConflictException({
         codigo: 'BICICLETA_NO_EN_TRANSITO',
+        mensaje,
+      });
+    }
+    if (error instanceof BicicletaEnOtraEstacionError) {
+      return new ConflictException({
+        codigo: 'BICICLETA_EN_OTRA_ESTACION',
         mensaje,
       });
     }

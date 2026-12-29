@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { left } from '@app/shared';
 import { Capacidad } from '../../estaciones/dominio/capacidad';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
+import { BicicletaEnOtraEstacionError } from '../../estaciones/dominio/errores/bicicleta-en-otra-estacion.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
 import { Estacion } from '../../estaciones/dominio/estacion';
@@ -99,8 +100,11 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
     servicio = modulo.get(ServicioTraslados);
   });
 
-  const recoger = (bicicletaId = bicicleta.id.value, gestorId = GESTOR_ID) =>
-    servicio.recoger({ gestorId, bicicletaId });
+  const recoger = (
+    bicicletaId = bicicleta.id.value,
+    gestorId = GESTOR_ID,
+    estacionId = origen.id.value,
+  ) => servicio.recoger({ gestorId, bicicletaId, estacionId });
 
   const entregar = (
     estacionId = destino.id.value,
@@ -165,6 +169,17 @@ describe('ServicioTrasladosImpl (E3-132)', () => {
       expect(resultado.value).toBeInstanceOf(BicicletaNoAncladaError);
       expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
       expect(guardarBici).not.toHaveBeenCalled();
+    });
+
+    it('no recoge una bici que está anclada en otra estación y no guarda nada', async () => {
+      const resultado = await recoger(undefined, undefined, destino.id.value);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaEnOtraEstacionError);
+      expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
+      expect(origen.anclajes[0].bicicletaId).toBe(bicicleta.id.value);
+      expect(guardarBici).not.toHaveBeenCalled();
+      expect(guardarEstacion).not.toHaveBeenCalled();
+      expect(outbox.eventos).toHaveLength(0);
     });
 
     // Las comprobaciones previas ya lo evitan, pero si el dominio cambia una
