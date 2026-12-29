@@ -1,5 +1,6 @@
 import type { SolicitudOcuparAnclaje } from '@app/contratos';
 import { Either, left, right } from '@app/shared';
+import { Logger } from '@nestjs/common';
 import { Alquiler, MINUTOS_EXTRA_ESTACION_LLENA } from '../dominio/alquiler';
 import { AlquilerActivoNoEncontradoError } from '../dominio/errores/alquiler-activo-no-encontrado.error';
 import { BicicletaNoDevolvibleError } from '../dominio/errores/bicicleta-no-devolvible.error';
@@ -152,12 +153,16 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
 
   it('con la estación llena deja el alquiler abierto con 2 horas extra', async () => {
     ocupacion.respuesta = left(EstacionLlenaError.create());
+    const actualizar = jest.spyOn(alquileres, 'actualizar');
 
     const resultado = await devolver();
 
     expect(resultado.value).toBeInstanceOf(EstacionLlenaError);
     expect(alquiler.estaActivo()).toBe(true);
     expect(alquiler.minutosExtra).toBe(MINUTOS_EXTRA_ESTACION_LLENA);
+    // El repositorio en memoria devuelve el mismo objeto: sin guardarlo, en
+    // PostgreSQL las 2 horas extra se perderían.
+    expect(actualizar).toHaveBeenCalledWith(alquiler);
     expect(transaccion.outbox.eventos).toEqual([]);
   });
 
@@ -192,16 +197,26 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
 
     expect(resultado.value).toBeInstanceOf(BicicletaNoDevolvibleError);
     expect(alquiler.estaActivo()).toBe(true);
+    // Las 2 horas extra son solo para la estación llena.
+    expect(alquiler.minutosExtra).toBe(0);
     expect(transaccion.outbox.eventos).toEqual([]);
   });
 
   it('si estaciones-bici no responde, guarda LiberarAnclaje por si llegó a anclarla', async () => {
     ocupacion.respuesta = left(EstacionesNoDisponiblesError.create());
+    const avisar = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
 
     const resultado = await devolver();
 
     expect(resultado.value).toBeInstanceOf(EstacionesNoDisponiblesError);
     expect(alquiler.estaActivo()).toBe(true);
+    expect(alquiler.minutosExtra).toBe(0);
+    // En el log va el id del alquiler, nunca datos del usuario.
+    expect(avisar).toHaveBeenCalledWith(
+      `Se pide liberar el anclaje del alquiler ${alquiler.id.value}`,
+    );
     expect(transaccion.outbox.eventos).toEqual([
       new LiberarAnclajeEvent(
         ocupacion.llamadas[0].solicitud.intentoId,

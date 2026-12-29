@@ -218,6 +218,10 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
       const resultado = await ocupar({ bicicletaId: OTRA_BICICLETA_ID });
 
       expect(resultado.value).toBeInstanceOf(BicicletaNoAlquiladaError);
+      // Se rechaza antes de tocar la estación.
+      expect(estacion.anclajes.map((a) => a.bicicletaId)).not.toContain(
+        OTRA_BICICLETA_ID,
+      );
     });
 
     it('no encuentra una estación que no existe', async () => {
@@ -299,12 +303,15 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
       await servicio.liberarAnclaje(evento());
       guardarBici.mockClear();
 
+      const guardarDevolucion = jest.spyOn(devoluciones, 'save');
+
       const resultado = await servicio.liberarAnclaje(
         evento({ idEvento: OTRO_EVENTO_ID }),
       );
 
       expect(resultado.value).toBe('SIN_EFECTO');
       expect(guardarBici).not.toHaveBeenCalled();
+      expect(guardarDevolucion).not.toHaveBeenCalled();
     });
 
     it('si la bici ya no está en el anclaje, anula el intento sin tocar la bici', async () => {
@@ -327,10 +334,13 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
     it('es idempotente: el mismo evento dos veces se aplica una', async () => {
       await ocupar();
       await servicio.liberarAnclaje(evento());
+      const bloquear = jest.spyOn(bicicletas, 'findByIdDeGestorParaModificar');
 
       const resultado = await servicio.liberarAnclaje(evento());
 
       expect(resultado.value).toBe('REPETIDO');
+      // Un repetido se descarta sin esperar el bloqueo de la bici.
+      expect(bloquear).not.toHaveBeenCalled();
     });
 
     it('si otra entrega lo registró mientras esperaba, es REPETIDO', async () => {
@@ -365,6 +375,10 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
 
       expect(resultado.value).toBe('SIN_EFECTO');
       expect(bicicleta.estado).toBe(EstadoBici.DISPONIBLE);
+      // Tampoco deja un intento anulado a nombre del otro gestor.
+      expect(
+        await devoluciones.findByIdDeGestor(INTENTO_ID, OTRO_GESTOR_ID),
+      ).toBeNull();
     });
 
     it('no encuentra la estación del intento si ya no existe', async () => {

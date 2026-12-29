@@ -3,6 +3,13 @@
   "packageManager": "npm",
   "mutate": [
     "apps/estaciones-bici/src/estaciones/dominio/**/*.ts",
+    "apps/estaciones-bici/src/bicicletas/aplicacion/servicio-traslados-impl.ts",
+    "apps/usuarios/src/codigos-activacion/dominio/**/*.ts",
+    "apps/usuarios/src/codigos-activacion/aplicacion/*.impl.ts",
+    "apps/incidencias/src/incidencias/dominio/**/*.ts",
+    "apps/incidencias/src/incidencias/aplicacion/*.ts",
+    "apps/estaciones-bici/src/bicicletas/aplicacion/servicio-devoluciones-impl.ts",
+    "apps/prestamos/src/alquileres/aplicacion/servicio-devoluciones-impl.ts",
     "!**/*.spec.ts"
   ],
   "testRunner": "jest",

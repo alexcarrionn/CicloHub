@@ -85,6 +85,8 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
           return left(anclaje.value);
         }
         const devolucion = bicicleta.devolver(ahora, averiada);
+        // Inalcanzable hoy: ya se ha comprobado que la bici está alquilada.
+        // Stryker disable next-line ConditionalExpression,BlockStatement: mutante equivalente, ver comentario
         if (devolucion.isLeft()) {
           return left(devolucion.value);
         }
@@ -187,6 +189,8 @@ export class ServicioDevolucionesImpl extends ServicioDevoluciones {
     bicicleta.deshacerDevolucion(evento.ocurridoEn);
     await bicicletas.save(bicicleta);
     await estaciones.save(estacion);
+    // Un intento APLICADO siempre tiene paso; el null es de los anulados.
+    // Stryker disable next-line ConditionalExpression: mutante equivalente, ver comentario
     if (intento.pasoId !== null) {
       await historial.remove(intento.pasoId);
     }
