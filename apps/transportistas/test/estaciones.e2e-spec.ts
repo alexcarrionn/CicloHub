@@ -122,6 +122,7 @@ describe('Estaciones del transportista (E3-89)', () => {
           numero: 1,
           estado: 'OPERATIVO',
           bicicletaId: 'bici-anclada-1',
+          bicicletaEstado: 'DISPONIBLE',
         },
       ],
     });

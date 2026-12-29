@@ -20,7 +20,12 @@ describe('ServicioDetalleEstacionImpl', () => {
       capacidad: MAYOR.capacidad,
       capacidadUtil: MAYOR.capacidad,
       anclajes: [
-        { numero: 1, estado: 'OPERATIVO', bicicletaId: 'bici-estacion-1' },
+        {
+          numero: 1,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-estacion-1',
+          bicicletaEstado: 'DISPONIBLE',
+        },
       ],
     });
     servicio = new ServicioDetalleEstacionImpl(catalogo, { consultar });
@@ -40,7 +45,12 @@ describe('ServicioDetalleEstacionImpl', () => {
         capacidad: MAYOR.capacidad,
         capacidadUtil: MAYOR.capacidad,
         anclajes: [
-          { numero: 1, estado: 'OPERATIVO', bicicletaId: 'bici-estacion-1' },
+          {
+            numero: 1,
+            estado: 'OPERATIVO',
+            bicicletaId: 'bici-estacion-1',
+            bicicletaEstado: 'DISPONIBLE',
+          },
         ],
       },
       bicisEnTransito: ['bici-en-transito-1'],

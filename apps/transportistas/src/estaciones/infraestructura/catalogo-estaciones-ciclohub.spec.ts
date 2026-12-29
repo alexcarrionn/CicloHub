@@ -34,7 +34,20 @@ describe('CatalogoEstacionesCiclohub', () => {
       estacionId: 'e1',
       capacidad: 10,
       capacidadUtil: 9,
-      anclajes: [],
+      anclajes: [
+        {
+          numero: 1,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-1',
+          bicicletaEstado: 'DISPONIBLE',
+        },
+        {
+          numero: 2,
+          estado: 'OPERATIVO',
+          bicicletaId: null,
+          bicicletaEstado: null,
+        },
+      ],
     };
     pedir.mockResolvedValue(anclajes);
 

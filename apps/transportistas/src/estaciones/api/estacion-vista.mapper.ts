@@ -1,7 +1,10 @@
 import type { TextosAplicacion } from '../../idioma';
 import type { DetalleEstacionTransportista } from '../aplicacion/servicio-detalle-estacion';
 import type { ListadoEstaciones } from '../dominio/listado-estaciones';
-import type { AnclajeEstacion } from '../dominio/anclajes-estacion';
+import type {
+  AnclajeEstacion,
+  EstadoBicicletaAnclada,
+} from '../dominio/anclajes-estacion';
 import type { Estacion } from '../dominio/estacion';
 
 export interface EstacionVista extends Estacion {
@@ -10,7 +13,23 @@ export interface EstacionVista extends Estacion {
 
 export interface AnclajeEstacionVista extends AnclajeEstacion {
   readonly estadoTexto: string;
+  readonly bicicletaEstadoTexto: string | null;
 }
+
+const CLAVES_TEXTO_ESTADO_BICICLETA: Record<
+  EstadoBicicletaAnclada,
+  | 'biciDisponible'
+  | 'biciAlquilada'
+  | 'biciEnTransito'
+  | 'biciNoDisponible'
+  | 'biciBaja'
+> = {
+  DISPONIBLE: 'biciDisponible',
+  ALQUILADA: 'biciAlquilada',
+  EN_TRANSITO: 'biciEnTransito',
+  NO_DISPONIBLE: 'biciNoDisponible',
+  BAJA: 'biciBaja',
+};
 
 export interface DetalleEstacionVista {
   readonly estacion: EstacionVista;
@@ -58,6 +77,10 @@ export class EstacionVistaMapper {
             anclaje.estado === 'OPERATIVO'
               ? textos.anclajeOperativo
               : textos.anclajeAveriado,
+          bicicletaEstadoTexto:
+            anclaje.bicicletaEstado === null
+              ? null
+              : textos[CLAVES_TEXTO_ESTADO_BICICLETA[anclaje.bicicletaEstado]],
         })),
       },
       bicisEnTransito: detalle.bicisEnTransito,

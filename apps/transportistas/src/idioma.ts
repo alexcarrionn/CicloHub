@@ -58,6 +58,11 @@ export interface TextosAplicacion {
   estacionBaja: string;
   anclajeOperativo: string;
   anclajeAveriado: string;
+  biciDisponible: string;
+  biciAlquilada: string;
+  biciEnTransito: string;
+  biciNoDisponible: string;
+  biciBaja: string;
   huecosLibres: string;
   bicisDisponibles: string;
   si: string;
@@ -141,6 +146,11 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     estacionBaja: 'Fuera de servicio',
     anclajeOperativo: 'Operativo',
     anclajeAveriado: 'Averiado',
+    biciDisponible: 'Disponible',
+    biciAlquilada: 'Alquilada',
+    biciEnTransito: 'En tránsito',
+    biciNoDisponible: 'No disponible',
+    biciBaja: 'Dada de baja',
     huecosLibres: 'Tiene huecos libres',
     bicisDisponibles: 'Tiene bicis disponibles',
     si: 'Sí',
@@ -226,6 +236,11 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     estacionBaja: 'Out of service',
     anclajeOperativo: 'Operational',
     anclajeAveriado: 'Faulty',
+    biciDisponible: 'Available',
+    biciAlquilada: 'Rented',
+    biciEnTransito: 'In transit',
+    biciNoDisponible: 'Unavailable',
+    biciBaja: 'Retired',
     huecosLibres: 'Has free docks',
     bicisDisponibles: 'Has bikes available',
     si: 'Yes',

@@ -29,8 +29,42 @@ describe('EstacionVistaMapper', () => {
       capacidad: 2,
       capacidadUtil: 1,
       anclajes: [
-        { numero: 1, estado: 'OPERATIVO', bicicletaId: null },
-        { numero: 2, estado: 'AVERIADO', bicicletaId: null },
+        {
+          numero: 1,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-1',
+          bicicletaEstado: 'DISPONIBLE',
+        },
+        {
+          numero: 2,
+          estado: 'AVERIADO',
+          bicicletaId: null,
+          bicicletaEstado: null,
+        },
+        {
+          numero: 3,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-3',
+          bicicletaEstado: 'ALQUILADA',
+        },
+        {
+          numero: 4,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-4',
+          bicicletaEstado: 'EN_TRANSITO',
+        },
+        {
+          numero: 5,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-5',
+          bicicletaEstado: 'NO_DISPONIBLE',
+        },
+        {
+          numero: 6,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-6',
+          bicicletaEstado: 'BAJA',
+        },
       ],
     });
     const anclajes = catalogo.anclajes.get(MAYOR.id);
@@ -48,6 +82,46 @@ describe('EstacionVistaMapper', () => {
     expect(traducido.estacion.estadoTexto).toBe('Activa');
     expect(
       traducido.anclajes.anclajes.map(({ estadoTexto }) => estadoTexto),
-    ).toEqual(['Operativo', 'Averiado']);
+    ).toEqual([
+      'Operativo',
+      'Averiado',
+      'Operativo',
+      'Operativo',
+      'Operativo',
+      'Operativo',
+    ]);
+    expect(
+      traducido.anclajes.anclajes.map(
+        ({ bicicletaEstadoTexto }) => bicicletaEstadoTexto,
+      ),
+    ).toEqual([
+      'Disponible',
+      null,
+      'Alquilada',
+      'En tránsito',
+      'No disponible',
+      'Dada de baja',
+    ]);
+
+    const ingles = EstacionVistaMapper.detalle(
+      {
+        estacion: MAYOR,
+        anclajes,
+        bicisEnTransito: [],
+      },
+      TEXTOS.en,
+    );
+    expect(
+      ingles.anclajes.anclajes.map(
+        ({ bicicletaEstadoTexto }) => bicicletaEstadoTexto,
+      ),
+    ).toEqual([
+      'Available',
+      null,
+      'Rented',
+      'In transit',
+      'Unavailable',
+      'Retired',
+    ]);
   });
 });
