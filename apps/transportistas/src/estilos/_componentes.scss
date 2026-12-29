@@ -77,6 +77,15 @@
   list-style: none;
 }
 
+.barra-vista-estaciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.lista-estaciones.vista-lista {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .badge {
   min-height: 1.75rem;
   white-space: normal;

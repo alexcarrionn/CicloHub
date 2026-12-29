@@ -19,11 +19,17 @@
     <div id="estaciones" data-error-conexion="{{textos.servidorNoDisponible}}" data-inscrito="{{textos.avisoInscrito}}" data-desinscrito="{{textos.avisoDesinscrito}}" data-detalle="{{textos.detalleEstacion}}">
       <p class="sr-only" id="aviso-estaciones" role="status" data-cy="aviso-estaciones"></p>
       <div class="alert alert-error mb-4" id="error-estaciones" role="alert" data-cy="error-estaciones" hidden></div>
+      <div class="barra-vista-estaciones mb-4">
+        <button class="btn btn-outline min-h-11" id="alternar-vista-estaciones" type="button" aria-label="{{textos.alternarVistaEstaciones}}" aria-pressed="false" aria-controls="mis-estaciones otras-estaciones" data-vista-lista="{{textos.verVistaLista}}" data-vista-cuadricula="{{textos.verVistaCuadricula}}" data-cy="alternar-vista-estaciones">
+          <span data-cy="etiqueta-vista-estaciones">{{textos.verVistaLista}}</span>
+        </button>
+        <span class="sr-only" id="aviso-vista-estaciones" role="status" aria-live="polite" data-vista-lista="{{textos.vistaLista}}" data-vista-cuadricula="{{textos.vistaCuadricula}}" data-cy="aviso-vista-estaciones">{{textos.vistaCuadricula}}</span>
+      </div>
 
       <section class="mb-8" aria-labelledby="titulo-mis-estaciones">
         <h2 class="mb-4 text-lg font-semibold" id="titulo-mis-estaciones" tabindex="-1">{{textos.misEstaciones}}</h2>
         <p data-vacia="mis-estaciones" data-cy="sin-mis-estaciones" {{#if listado.inscritas.length}}hidden{{else if listado.noDisponibles.length}}hidden{{/if}}>{{#if busqueda}}{{textos.ningunaMiaCoincide}}{{else}}{{textos.sinMisEstaciones}}{{/if}}</p>
-        <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" id="mis-estaciones" data-cy="mis-estaciones">
+        <ul class="lista-estaciones grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" id="mis-estaciones" data-cy="mis-estaciones">
           {{#each listado.inscritas}}
             {{> tarjeta-estacion inscrita=true textos=@root.textos}}
           {{/each}}
@@ -36,7 +42,7 @@
       <section class="mb-8" aria-labelledby="titulo-otras-estaciones">
         <h2 class="mb-4 text-lg font-semibold" id="titulo-otras-estaciones">{{textos.otrasEstaciones}}</h2>
         <p data-vacia="otras-estaciones" data-cy="sin-otras-estaciones" {{#if listado.otras.length}}hidden{{/if}}>{{textos.sinOtrasEstaciones}}</p>
-        <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" id="otras-estaciones" data-cy="otras-estaciones">
+        <ul class="lista-estaciones grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" id="otras-estaciones" data-cy="otras-estaciones">
           {{#each listado.otras}}
             {{> tarjeta-estacion inscrita=false textos=@root.textos}}
           {{/each}}

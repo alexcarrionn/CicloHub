@@ -61,9 +61,33 @@ function actualizarEnlaceDetalle(tarjeta, mostrar) {
   tarjeta.querySelector('.card-actions').before(nuevoEnlace);
 }
 
+function alternarVistaEstaciones(boton) {
+  const mostrarLista = boton.getAttribute('aria-pressed') !== 'true';
+  const listas = contenedor.querySelectorAll('.lista-estaciones');
+  const etiqueta = boton.querySelector('[data-cy="etiqueta-vista-estaciones"]');
+  const aviso = document.getElementById('aviso-vista-estaciones');
+
+  listas.forEach((lista) =>
+    lista.classList.toggle('vista-lista', mostrarLista),
+  );
+  boton.setAttribute('aria-pressed', String(mostrarLista));
+  etiqueta.textContent = mostrarLista
+    ? boton.dataset.vistaCuadricula
+    : boton.dataset.vistaLista;
+  aviso.textContent = mostrarLista
+    ? aviso.dataset.vistaLista
+    : aviso.dataset.vistaCuadricula;
+}
+
 // Delegación de eventos: un solo listener para los botones de las dos listas.
 // Sigue valiendo cuando una tarjeta cambia de lista.
 contenedor.addEventListener('click', async (evento) => {
+  const botonVista = evento.target.closest('#alternar-vista-estaciones');
+  if (botonVista) {
+    alternarVistaEstaciones(botonVista);
+    return;
+  }
+
   const boton = evento.target.closest('button[data-accion]');
   if (!boton) return;
 

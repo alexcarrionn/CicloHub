@@ -137,6 +137,35 @@ describe('Vista de estaciones', () => {
     ).toBeNull();
   });
 
+  it('alterna las dos listas con un control accesible y anuncia la vista actual', () => {
+    const alternar = elemento('[data-cy="alternar-vista-estaciones"]');
+    const misEstaciones = elemento('#mis-estaciones');
+    const otrasEstaciones = elemento('#otras-estaciones');
+    const aviso = elemento('#aviso-vista-estaciones');
+
+    expect(alternar).toHaveAccessibleName('Alternar vista de estaciones');
+    expect(alternar).toHaveAttribute('aria-pressed', 'false');
+    expect(alternar).toHaveTextContent('Ver como lista');
+    expect(aviso).toHaveTextContent('Vista de cuadrícula');
+    expect(misEstaciones).not.toHaveClass('vista-lista');
+    expect(otrasEstaciones).not.toHaveClass('vista-lista');
+
+    alternar.click();
+
+    expect(alternar).toHaveAttribute('aria-pressed', 'true');
+    expect(alternar).toHaveTextContent('Ver como cuadrícula');
+    expect(aviso).toHaveTextContent('Vista de lista');
+    expect(misEstaciones).toHaveClass('vista-lista');
+    expect(otrasEstaciones).toHaveClass('vista-lista');
+
+    alternar.click();
+
+    expect(alternar).toHaveAttribute('aria-pressed', 'false');
+    expect(aviso).toHaveTextContent('Vista de cuadrícula');
+    expect(misEstaciones).not.toHaveClass('vista-lista');
+    expect(otrasEstaciones).not.toHaveClass('vista-lista');
+  });
+
   it('al inscribirse pasa solo esa estación a la lista de las mías, en orden', async () => {
     await pulsar(boton(CAMION.id, 'inscribir'));
 
@@ -154,12 +183,15 @@ describe('Vista de estaciones', () => {
 
   // Delegación de eventos: el listener está en el contenedor, no en el botón.
   it('el botón sigue funcionando después de cambiar de lista', async () => {
+    elemento('[data-cy="alternar-vista-estaciones"]').click();
     await pulsar(boton(CAMION.id, 'inscribir'));
     await pulsar(boton(CAMION.id, 'desinscribir'));
 
     expect(axios.delete).toHaveBeenCalledTimes(1);
     expect(idsDe('mis-estaciones')).toEqual([MAYOR.id, DE_BAJA]);
     expect(idsDe('otras-estaciones')).toEqual([CAMPUS.id, CAMION.id]);
+    expect(elemento('#mis-estaciones')).toHaveClass('vista-lista');
+    expect(elemento('#otras-estaciones')).toHaveClass('vista-lista');
   });
 
   it('al desinscribirse de una no disponible, la quita sin pasarla a las demás', async () => {
