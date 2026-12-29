@@ -1,11 +1,24 @@
-# Llevar bicis de una estación a otra (E3-132), a través de la pasarela. Hay que
-# tener en marcha gateway y estaciones-bici, con el mismo JWT_SECRET en
-# .development.env. Por ahora lo hace el gestor; el transportista llega con E3-88.
+# Llevar bicis de una estación a otra (E3-132 y E3-91), a través de la
+# pasarela. Hay que tener en marcha gateway, usuarios y estaciones-bici, con el
+# mismo JWT_SECRET en .development.env. Pueden recoger y entregar el GESTOR y la
+# cuenta TRANSPORTISTA de la app de transportistas (E3-89).
 #
-# Los tokens se generan a mano con el comando de estaciones.rest (no subas
-# ninguno al repo).
+# El token del gestor se genera a mano con el comando de estaciones.rest (no
+# subas ninguno al repo). El del transportista sale de iniciar sesión con la
+# cuenta que crea usuarios al arrancar (TRANSPORTISTA_EMAIL y
+# TRANSPORTISTA_CONTRASENA de tu .env); para que vea estas estaciones, su
+# TRANSPORTISTA_GESTOR_ID tiene que ser el gestorId del token del gestor.
 @baseUrl = http://localhost:3000/api/v1
 @tokenGestor = pega-aqui-el-token
+@tokenTransportista = pega-aqui-el-token
+@emailTransportista = pega-aqui-TRANSPORTISTA_EMAIL
+@contrasenaTransportista = pega-aqui-TRANSPORTISTA_CONTRASENA
+
+### Token del transportista: 200 con el token de rol TRANSPORTISTA (cópialo arriba)
+POST {{baseUrl}}/sesiones
+Content-Type: application/json
+
+{ "email": "{{emailTransportista}}", "contrasena": "{{contrasenaTransportista}}" }
 
 ### Estación de origen, con un anclaje: 201
 POST {{baseUrl}}/estaciones
@@ -107,6 +120,20 @@ Content-Type: application/json
 Authorization: Bearer {{tokenGestor}}
 
 {}
+
+### Como transportista: dejar en el origen la bici que sigue en tránsito: 200 DISPONIBLE
+POST {{baseUrl}}/bicicletas/{{biciId}}/entrega
+Content-Type: application/json
+Authorization: Bearer {{tokenTransportista}}
+
+{ "estacionId": "{{origenId}}" }
+
+### Como transportista: recogerla otra vez del origen: 200 EN_TRANSITO
+POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
+Content-Type: application/json
+Authorization: Bearer {{tokenTransportista}}
+
+{ "estacionId": "{{origenId}}" }
 
 ### Sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
 POST {{baseUrl}}/bicicletas/{{biciId}}/recogida
