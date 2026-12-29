@@ -66,6 +66,20 @@ describe('Inscribirse en estaciones', () => {
     );
     cy.get('[data-cy="estado-estacion"]').should('be.visible');
     cy.get('[data-cy="anclajes-estacion"]').should('be.visible');
+    cy.get('[data-cy="tooltip-bicicleta"]')
+      .first()
+      .should(($tooltip) => {
+        const ayuda = $tooltip.attr('data-tip');
+        expect(ayuda).to.include('Bicicleta');
+        expect(ayuda).to.include(' — ');
+        expect($tooltip.attr('aria-label')).to.equal(ayuda);
+        expect($tooltip.attr('tabindex')).to.equal('0');
+        expect(
+          $tooltip.find('[data-cy="status-estado-bicicleta"]'),
+        ).to.have.class('status');
+      })
+      .trigger('mouseover')
+      .focus();
 
     cy.get('[data-cy="ir-a-bicis-en-transito"]').click();
     cy.get('[data-cy="sin-bicis-en-transito"]').should('be.visible');

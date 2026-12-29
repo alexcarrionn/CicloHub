@@ -117,18 +117,18 @@ describe('EstacionVistaMapper', () => {
     ]);
     expect(
       traducido.anclajes.anclajes.map(
-        ({ bicicletaEstadoBadgeClase, bicicletaIconoClase }) => [
-          bicicletaEstadoBadgeClase,
+        ({ bicicletaEstadoStatusClase, bicicletaIconoClase }) => [
+          bicicletaEstadoStatusClase,
           bicicletaIconoClase,
         ],
       ),
     ).toEqual([
-      ['badge-success', 'text-success'],
-      [null, 'text-neutral'],
-      ['badge-neutral', 'text-neutral'],
-      ['badge-info', 'text-info'],
-      ['badge-error', 'text-error'],
-      ['badge-neutral', 'text-neutral'],
+      ['status-success', 'text-success'],
+      ['status-neutral', 'text-neutral'],
+      ['status-neutral', 'text-neutral'],
+      ['status-info', 'text-info'],
+      ['status-error', 'text-error'],
+      ['status-neutral', 'text-neutral'],
     ]);
 
     const ingles = EstacionVistaMapper.detalle(

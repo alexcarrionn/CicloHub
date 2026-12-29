@@ -20,13 +20,10 @@
           </div>
           {{#if bicicletaId}}
             <div class="bicicleta-anclada" data-cy="bicicleta-anclada">
-              {{> icono-bicicleta clase=bicicletaIconoClase}}
-              {{#if bicicletaEstadoTexto}}
-                <span class="badge {{bicicletaEstadoBadgeClase}}" data-cy="badge-estado-bicicleta">{{bicicletaEstadoTexto}}</span>
-              {{else}}
-                <span class="badge badge-neutral" data-cy="badge-estado-bicicleta">{{../textos.biciEstadoNoDisponible}}</span>
-              {{/if}}
-              <span class="sr-only">{{../textos.bicicleta}} {{bicicletaId}}</span>
+              <span class="tooltip tooltip-right tooltip-bicicleta" role="img" tabindex="0" aria-label="{{../textos.bicicleta}} {{bicicletaId}} — {{#if bicicletaEstadoTexto}}{{bicicletaEstadoTexto}}{{else}}{{../textos.biciEstadoNoDisponible}}{{/if}}" data-tip="{{../textos.bicicleta}} {{bicicletaId}} — {{#if bicicletaEstadoTexto}}{{bicicletaEstadoTexto}}{{else}}{{../textos.biciEstadoNoDisponible}}{{/if}}" data-cy="tooltip-bicicleta">
+                {{> icono-bicicleta clase=bicicletaIconoClase}}
+                <span class="status {{bicicletaEstadoStatusClase}}" aria-hidden="true" data-cy="status-estado-bicicleta"></span>
+              </span>
             </div>
           {{else}}
             <span class="texto-anclaje-vacio" data-cy="anclaje-vacio">{{../textos.sinBicicleta}}</span>

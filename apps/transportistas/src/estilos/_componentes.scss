@@ -119,6 +119,18 @@
   flex: 0 0 auto;
 }
 
+.tooltip-bicicleta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.25rem;
+}
+
+.tooltip-bicicleta:focus-visible {
+  outline: 3px solid variables.$color-primario;
+  outline-offset: 3px;
+}
+
 .texto-anclaje-vacio {
   color: variables.$color-texto;
 }

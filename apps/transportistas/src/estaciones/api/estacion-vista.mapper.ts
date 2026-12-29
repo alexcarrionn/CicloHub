@@ -16,7 +16,7 @@ export interface AnclajeEstacionVista extends AnclajeEstacion {
   readonly estadoTexto: string;
   readonly estadoBadgeClase: string;
   readonly bicicletaEstadoTexto: string | null;
-  readonly bicicletaEstadoBadgeClase: string | null;
+  readonly bicicletaEstadoStatusClase: string;
   readonly bicicletaIconoClase: string;
 }
 
@@ -37,13 +37,13 @@ const CLAVES_TEXTO_ESTADO_BICICLETA: Record<
 
 const ESTILOS_ESTADO_BICICLETA: Record<
   EstadoBicicletaAnclada,
-  { readonly badge: string; readonly icono: string }
+  { readonly status: string; readonly icono: string }
 > = {
-  DISPONIBLE: { badge: 'badge-success', icono: 'text-success' },
-  ALQUILADA: { badge: 'badge-neutral', icono: 'text-neutral' },
-  EN_TRANSITO: { badge: 'badge-info', icono: 'text-info' },
-  NO_DISPONIBLE: { badge: 'badge-error', icono: 'text-error' },
-  BAJA: { badge: 'badge-neutral', icono: 'text-neutral' },
+  DISPONIBLE: { status: 'status-success', icono: 'text-success' },
+  ALQUILADA: { status: 'status-neutral', icono: 'text-neutral' },
+  EN_TRANSITO: { status: 'status-info', icono: 'text-info' },
+  NO_DISPONIBLE: { status: 'status-error', icono: 'text-error' },
+  BAJA: { status: 'status-neutral', icono: 'text-neutral' },
 };
 
 export interface DetalleEstacionVista {
@@ -98,10 +98,10 @@ export class EstacionVistaMapper {
             anclaje.bicicletaEstado === null
               ? null
               : textos[CLAVES_TEXTO_ESTADO_BICICLETA[anclaje.bicicletaEstado]],
-          bicicletaEstadoBadgeClase:
+          bicicletaEstadoStatusClase:
             anclaje.bicicletaEstado === null
-              ? null
-              : ESTILOS_ESTADO_BICICLETA[anclaje.bicicletaEstado].badge,
+              ? 'status-neutral'
+              : ESTILOS_ESTADO_BICICLETA[anclaje.bicicletaEstado].status,
           bicicletaIconoClase:
             anclaje.bicicletaEstado === null
               ? 'text-neutral'
