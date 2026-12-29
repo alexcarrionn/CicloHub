@@ -57,6 +57,7 @@ export interface TextosAplicacion {
   traslados: string;
   sinTraslados: string;
   detalleEstacion: string;
+  verDetalles: string;
   estadoEstacion: string;
   estacionActiva: string;
   estacionBaja: string;
@@ -151,6 +152,7 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     traslados: 'Mis traslados',
     sinTraslados: 'Todavía no has hecho ningún traslado.',
     detalleEstacion: 'Detalle de estación',
+    verDetalles: 'Ver detalles',
     estadoEstacion: 'Estado',
     estacionActiva: 'Activa',
     estacionBaja: 'Fuera de servicio',
@@ -247,6 +249,7 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     traslados: 'My transfers',
     sinTraslados: 'You have not made any transfers yet.',
     detalleEstacion: 'Station details',
+    verDetalles: 'View details',
     estadoEstacion: 'Status',
     estacionActiva: 'Active',
     estacionBaja: 'Out of service',
