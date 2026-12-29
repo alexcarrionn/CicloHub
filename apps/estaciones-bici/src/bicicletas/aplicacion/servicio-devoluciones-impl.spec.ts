@@ -170,6 +170,25 @@ describe('ServicioDevolucionesImpl (E3-72)', () => {
       expect(bicicleta.estado).toBe(EstadoBici.NO_DISPONIBLE);
     });
 
+    it('si ocupa el último hueco guarda también EstacionLlena (E3-112)', async () => {
+      estacion = crearEstacion(1);
+      await estaciones.save(estacion);
+
+      const resultado = await ocupar({ estacionId: estacion.id.value });
+
+      expect(resultado.isRight()).toBe(true);
+      expect(outbox.eventos).toEqual([
+        expect.any(EstadoBicicletaCambiadoEvent),
+        new EstacionLlenaEvent(
+          estacion.id.value,
+          GESTOR_ID,
+          BICICLETA_ID,
+          USUARIO_ID,
+          AHORA,
+        ),
+      ]);
+    });
+
     it('con la estación llena no cambia nada y guarda EstacionLlena', async () => {
       estacion = crearEstacion(1);
       estacion.anclarBicicleta(OTRA_BICICLETA_ID);

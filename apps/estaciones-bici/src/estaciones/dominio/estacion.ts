@@ -133,6 +133,11 @@ export class Estacion extends AggregateRoot<EstacionProps> {
     return this.props.anclajes.every((anclaje) => anclaje.estaLibre());
   }
 
+  /** Si no le queda ningún anclaje operativo y libre. */
+  estaLlena(): boolean {
+    return !this.props.anclajes.some((anclaje) => anclaje.estaDisponible());
+  }
+
   /**
    * Cambia la ubicación de la estación (E3-109). Si se mueve, no puede quedar
    * a menos de la distancia mínima de otra estación del gestor.
