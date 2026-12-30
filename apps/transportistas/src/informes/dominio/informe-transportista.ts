@@ -1,40 +1,19 @@
 import type { ActividadTransportista } from '../../actividad/dominio/actividad-transportista';
-import type { Traslado } from '../../actividad/dominio/traslado';
+import {
+  agruparTrasladosPorMes,
+  type TrasladosDelMes,
+} from '../../compartido/dominio/traslados-por-mes';
 import { ZONA_HORARIA_CICLOHUB } from '../../compartido/zona-horaria';
 
 /** Los meses se cuentan en hora de Madrid, como el resto de CicloHub. */
 export const ZONA_HORARIA_INFORME = ZONA_HORARIA_CICLOHUB;
 
-export interface TrasladosDelMes {
-  /** Mes en formato `AAAA-MM`. */
-  readonly mes: string;
-  readonly total: number;
-}
+export type { TrasladosDelMes };
 
 export interface DatosInforme {
   readonly transportista: { readonly id: string; readonly nombre: string };
   readonly actividad: ActividadTransportista;
   readonly generadoEn: Date;
-}
-
-const formateadorMes = new Intl.DateTimeFormat('en-CA', {
-  timeZone: ZONA_HORARIA_INFORME,
-  year: 'numeric',
-  month: '2-digit',
-});
-
-function mesDe(fecha: Date): string {
-  const partes = formateadorMes.formatToParts(fecha);
-  const anio = partes.find((parte) => parte.type === 'year')?.value;
-  const mes = partes.find((parte) => parte.type === 'month')?.value;
-  return `${anio}-${mes}`;
-}
-
-function mesSiguiente(mes: string): string {
-  const [anio, numeroMes] = mes.split('-').map(Number);
-  return numeroMes === 12
-    ? `${anio + 1}-01`
-    : `${anio}-${String(numeroMes + 1).padStart(2, '0')}`;
 }
 
 /**
@@ -85,22 +64,7 @@ export class InformeTransportista {
    * un mes sin traslados sale con 0 para que la gráfica no se salte meses.
    */
   get trasladosPorMes(): readonly TrasladosDelMes[] {
-    const totales = new Map<string, number>();
-    this.datos.actividad.traslados.forEach((traslado: Traslado) => {
-      const mes = mesDe(traslado.fecha);
-      totales.set(mes, (totales.get(mes) ?? 0) + 1);
-    });
-    if (totales.size === 0) {
-      return [];
-    }
-
-    const meses = [...totales.keys()].sort();
-    const ultimo = meses[meses.length - 1];
-    const resultado: TrasladosDelMes[] = [];
-    for (let mes = meses[0]; mes <= ultimo; mes = mesSiguiente(mes)) {
-      resultado.push({ mes, total: totales.get(mes) ?? 0 });
-    }
-    return resultado;
+    return agruparTrasladosPorMes(this.datos.actividad.traslados);
   }
 
   get sinActividad(): boolean {
