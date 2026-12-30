@@ -7,7 +7,7 @@ import {
   TRANSPORTISTA,
 } from '../../../test/datos/actividad';
 import { textoDelPdf } from '../../../test/utilidades/texto-pdf';
-import type { ActividadTransportista } from '../dominio/actividad-transportista';
+import type { ActividadTransportista } from '../../actividad/dominio/actividad-transportista';
 import { InformeTransportista } from '../dominio/informe-transportista';
 import { GeneradorInformePdfKit } from './generador-informe-pdfkit';
 import type { GraficasInforme } from './graficas-informe';

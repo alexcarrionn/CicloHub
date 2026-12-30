@@ -40,3 +40,124 @@
   outline: 3px solid variables.$color-primario;
   outline-offset: 2px;
 }
+
+.indicadores-estacion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+}
+
+.indicadores-estacion > div,
+.tarjeta-actividad,
+.anclaje-estacion {
+  border: 1px solid variables.$color-borde;
+  border-radius: variables.$radio;
+  background: white;
+  padding: 1rem;
+}
+
+.indicadores-estacion dt,
+.tarjeta-actividad .font-semibold {
+  color: variables.$color-primario;
+}
+
+.indicadores-estacion dd {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+}
+
+.lista-anclajes,
+.lista-bicis-en-transito,
+.lista-traslados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra-vista-estaciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.lista-estaciones.vista-lista {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.badge {
+  min-height: 1.75rem;
+  white-space: normal;
+  text-align: center;
+}
+
+.anclaje-estacion {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.anclaje-cabecera,
+.bicicleta-anclada {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.anclaje-cabecera {
+  justify-content: space-between;
+}
+
+.bicicleta-anclada {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.icono-bicicleta {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+}
+
+.tooltip-bicicleta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.25rem;
+}
+
+.tooltip-bicicleta[data-tip]::before {
+  // DaisyUI centra el tooltip respecto al icono. Al empezar en el icono y no
+  // aplicar el translateX(-50%) se evita que se corte en la primera columna.
+  left: 0;
+  right: auto;
+  transform: translateY(var(--tt-pos, 0.25rem));
+  max-width: min(20rem, calc(100vw - 2rem));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tooltip-bicicleta:focus-visible {
+  outline: 3px solid variables.$color-primario;
+  outline-offset: 3px;
+}
+
+.tooltip-bicicleta:focus[data-tip]::before,
+.tooltip-bicicleta:focus::after {
+  opacity: 1;
+  --tt-pos: 0rem;
+}
+
+.texto-estado-bicicleta {
+  overflow-wrap: anywhere;
+}
+
+.texto-anclaje-vacio {
+  color: variables.$color-texto;
+}
+
+.tarjeta-actividad p {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}

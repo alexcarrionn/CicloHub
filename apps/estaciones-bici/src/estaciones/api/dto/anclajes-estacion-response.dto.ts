@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AnclajeResponseDto } from './anclaje-response.dto';
+import { AnclajeDetalleResponseDto } from './anclaje-detalle-response.dto';
 
 /** Anclajes de una estación, con su capacidad. */
 export class AnclajesEstacionResponseDto {
@@ -15,6 +15,6 @@ export class AnclajesEstacionResponseDto {
   capacidadUtil!: number;
 
   /** Ordenados por número. */
-  @ApiProperty({ type: [AnclajeResponseDto] })
-  anclajes!: AnclajeResponseDto[];
+  @ApiProperty({ type: [AnclajeDetalleResponseDto] })
+  anclajes!: AnclajeDetalleResponseDto[];
 }

@@ -12,7 +12,7 @@ import { crearModeloIdioma } from '../../idioma';
 import type { UsuarioSesion } from '../../autenticacion/api/sesion';
 import { SesionGuard } from '../../autenticacion/api/sesion.guard';
 import { ServicioInformes } from '../aplicacion/servicio-informes';
-import { ActividadNoDisponibleError } from '../dominio/actividad-no-disponible.error';
+import { ActividadNoDisponibleError } from '../../actividad/dominio/actividad-no-disponible.error';
 import { TEXTOS_INFORME } from '../infraestructura/textos-informe';
 
 type Disposicion = 'inline' | 'attachment';

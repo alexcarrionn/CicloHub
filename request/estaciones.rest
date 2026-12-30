@@ -4,11 +4,12 @@
 #
 # Todavía no hay gestores con los que iniciar sesión, así que los tokens se
 # generan a mano y duran una hora. Desde la raíz del repo, cambia el rol por
-# USUARIO para el segundo token (no subas ninguno al repo):
+# USUARIO o TRANSPORTISTA para los demás (no subas ninguno al repo):
 #   node --env-file=.development.env -e "console.log(new (require('@nestjs/jwt').JwtService)().sign({ sub: '3b241101-e2bb-4255-8caf-4136c566a962', rol: 'GESTOR', gestorId: '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10' }, { secret: process.env.JWT_SECRET, algorithm: 'HS256', issuer: 'ciclohub-usuarios', audience: 'ciclohub-api', expiresIn: '1h' }))"
 @baseUrl = http://localhost:3000/api/v1
 @tokenGestor = pega-aqui-el-token
 @tokenUsuario = pega-aqui-el-token
+@tokenTransportista = pega-aqui-el-token
 
 ### Alta correcta: 201 con la estación ACTIVA y la cabecera Location
 POST {{baseUrl}}/estaciones
@@ -17,10 +18,14 @@ Authorization: Bearer {{tokenGestor}}
 
 { "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 10 }
 
-### Listar las estaciones activas del gestor (E3-89): 200, por nombre. También
-### con el token de TRANSPORTISTA
+### Listar estaciones activas (E3-89/E3-90): 200, por nombre, con tieneHuecosLibres
+### y tieneBicisDisponibles. El token de TRANSPORTISTA ve solo su gestor.
 GET {{baseUrl}}/estaciones
 Authorization: Bearer {{tokenGestor}}
+
+### El rol TRANSPORTISTA recibe los mismos indicadores de su gestor: 200
+GET {{baseUrl}}/estaciones
+Authorization: Bearer {{tokenTransportista}}
 
 ### Listar con rol USUARIO: 403 ROL_NO_PERMITIDO
 GET {{baseUrl}}/estaciones
@@ -78,9 +83,13 @@ Content-Type: application/json
 # Copia el id de la estación que devuelve el alta correcta.
 @estacionId = pega-aqui-el-id-de-la-estacion
 
-### Anclajes de la estación: 200 con cada anclaje, su número, su estado y su bici
+### Anclajes de la estación: 200 con estado del anclaje y de la bici (null si está vacío)
 GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
 Authorization: Bearer {{tokenGestor}}
+
+### El TRANSPORTISTA puede consultar los anclajes de su gestor: 200
+GET {{baseUrl}}/estaciones/{{estacionId}}/anclajes
+Authorization: Bearer {{tokenTransportista}}
 
 # --- Estaciones cercanas (E3-83) ---
 

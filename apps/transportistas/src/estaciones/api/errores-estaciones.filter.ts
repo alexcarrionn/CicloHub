@@ -26,8 +26,24 @@ function mensajeDe(error: ErrorEstaciones, textos: TextosAplicacion): string {
 export class ErroresEstacionesFilter implements ExceptionFilter {
   catch(error: ErrorEstaciones, host: ArgumentsHost): void {
     const contexto = host.switchToHttp();
-    const { textos } = crearModeloIdioma(contexto.getRequest<Request>());
+    const peticion = contexto.getRequest<Request>();
+    const { textos, ...modeloIdioma } = crearModeloIdioma(peticion);
     const estado = error.getStatus();
+
+    if (peticion.method === 'GET' && peticion.params.estacionId !== undefined) {
+      contexto
+        .getResponse<Response>()
+        .status(estado)
+        .render('estacion-detalle', {
+          ...modeloIdioma,
+          textos,
+          titulo: textos.detalleEstacion,
+          detalle: null,
+          errorDetalle: mensajeDe(error, textos),
+        });
+      return;
+    }
+
     contexto
       .getResponse<Response>()
       .status(estado)
