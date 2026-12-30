@@ -1,0 +1,45 @@
+<h1 class="mb-4 text-2xl font-bold sm:text-3xl" data-cy="titulo-mis-datos">{{titulo}}</h1>
+
+{{#if datosDisponibles}}
+  <div
+    id="graficas-transportista"
+    data-sin-traslados="{{textos.sinTraslados}}"
+    data-etiqueta-traslados="{{textos.etiquetaTraslados}}"
+    data-eje-meses="{{textos.ejeMeses}}"
+    data-etiqueta-bicicletas="{{textos.bicicletasAncladas}}"
+    data-etiqueta-huecos="{{textos.huecosLibresGrafica}}"
+    data-error-conexion="{{textos.servidorNoDisponible}}"
+  >
+    <div class="alert alert-error mb-4" id="error-graficas" role="alert" data-cy="error-graficas" hidden></div>
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <article class="card bg-base-100 shadow-md" aria-labelledby="titulo-grafica-traslados">
+        <div class="card-body">
+          <h2 class="text-lg font-semibold" id="titulo-grafica-traslados">{{textos.trasladosPorMes}}</h2>
+          <p class="text-sm text-base-content/80">{{textos.descripcionTrasladosPorMes}}</p>
+          <div class="relative h-72 w-full">
+            <canvas id="grafica-traslados" role="img" aria-label="{{textos.descripcionTrasladosPorMes}}" aria-describedby="resumen-traslados" data-cy="grafica-traslados"></canvas>
+          </div>
+          <p class="text-sm text-base-content/80" id="resumen-traslados" data-cy="resumen-traslados">{{resumenTraslados}}</p>
+        </div>
+      </article>
+
+      <article class="card bg-base-100 shadow-md" aria-labelledby="titulo-grafica-ocupacion">
+        <div class="card-body">
+          <h2 class="text-lg font-semibold" id="titulo-grafica-ocupacion">{{textos.ocupacionEstaciones}}</h2>
+          <p class="text-sm text-base-content/80">{{textos.descripcionOcupacionEstaciones}}</p>
+          <div class="relative h-72 w-full" id="contenedor-grafica-ocupacion" data-cy="contenedor-grafica-ocupacion" {{#unless ocupacion}}hidden{{/unless}}>
+            <canvas id="grafica-ocupacion" role="img" aria-label="{{textos.descripcionOcupacionEstaciones}}" aria-describedby="resumen-ocupacion" data-cy="grafica-ocupacion"></canvas>
+          </div>
+          <p class="alert alert-warning" id="aviso-ocupacion" role="status" data-cy="aviso-ocupacion" {{#if ocupacion}}hidden{{/if}}>{{textos.ocupacionNoDisponible}}</p>
+          <p class="text-sm text-base-content/80" id="resumen-ocupacion" data-cy="resumen-ocupacion" {{#unless ocupacion}}hidden{{/unless}}>{{resumenOcupacion}}</p>
+        </div>
+      </article>
+    </div>
+
+    <script id="datos-graficas" type="application/json">{{{datosGraficasJson}}}</script>
+    <script src="/vendor/chart.js/chart.umd.min.js" defer></script>
+    <script src="/js/mis-datos.js" defer></script>
+  </div>
+{{else}}
+  <div class="alert alert-error" role="alert" data-cy="mis-datos-no-disponible">{{textos.servidorNoDisponible}}</div>
+{{/if}}
