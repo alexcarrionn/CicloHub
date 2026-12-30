@@ -67,9 +67,7 @@ export class GraficasController {
 
   @Get('datos')
   @Header('Cache-Control', 'no-store')
-  async datos(
-    @Req() peticion: Request,
-  ): Promise<DatosGraficasResponseDto> {
+  async datos(@Req() peticion: Request): Promise<DatosGraficasResponseDto> {
     const datos = await this.obtenerDatos(transportistaIdDe(peticion));
     if (datos === null) {
       throw new ServiceUnavailableException();

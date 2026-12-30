@@ -74,7 +74,6 @@ describe('Gráficas de actividad del transportista (E3-93)', () => {
   let aplicacion: NestExpressApplication;
   let catalogo: CatalogoEnMemoria;
   let cookiePrimera: string;
-  let cookieSegunda: string;
   let idPrimera: string;
   let idSegunda: string;
   const consultar = jest.fn();
@@ -122,10 +121,7 @@ describe('Gráficas de actividad del transportista (E3-93)', () => {
       servidor(),
       'lucia-graficas@ejemplo.es',
     );
-    cookieSegunda = await registrarYEntrar(
-      servidor(),
-      'marcos-graficas@ejemplo.es',
-    );
+    await registrarYEntrar(servidor(), 'marcos-graficas@ejemplo.es');
     idPrimera = jsonServer.transportistas[0].id;
     idSegunda = jsonServer.transportistas[1].id;
   });
@@ -176,9 +172,7 @@ describe('Gráficas de actividad del transportista (E3-93)', () => {
       document.querySelector('[data-cy="grafica-ocupacion"]'),
     ).not.toBeNull();
     expect(
-      document.querySelector(
-        'script[src="/vendor/chart.js/chart.umd.min.js"]',
-      ),
+      document.querySelector('script[src="/vendor/chart.js/chart.umd.min.js"]'),
     ).not.toBeNull();
     expect(
       document.querySelector('script[src="/js/mis-datos.js"]'),
@@ -280,7 +274,7 @@ describe('Gráficas de actividad del transportista (E3-93)', () => {
     );
     const segunda = await ver('/mis-datos/datos').expect(HttpStatus.OK);
 
-    expect(segunda.body.trasladosPorMes).toEqual([
+    expect((segunda.body as DatosGraficas).trasladosPorMes).toEqual([
       { mes: '2026-11', total: 1 },
       { mes: '2026-12', total: 2 },
     ]);

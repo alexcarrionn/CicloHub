@@ -49,21 +49,37 @@ interface ConfiguracionGrafica {
   };
 }
 
-class GraficaFalsa {
+interface GraficaFalsa {
+  readonly lienzo: Element;
   readonly tipo: string;
   readonly data: ConfiguracionGrafica['data'];
   readonly options: ConfiguracionGrafica['options'];
-  readonly update = jest.fn();
-  readonly destroy = jest.fn();
+  readonly update: jest.Mock;
+  readonly destroy: jest.Mock;
+}
 
-  constructor(
-    readonly lienzo: Element,
-    configuracion: ConfiguracionGrafica,
-  ) {
-    this.tipo = configuracion.type;
-    this.data = configuracion.data;
-    this.options = configuracion.options;
-  }
+function crearClaseGrafica(instancias: GraficaFalsa[]) {
+  return class implements GraficaFalsa {
+    readonly tipo: string;
+
+    readonly data: ConfiguracionGrafica['data'];
+
+    readonly options: ConfiguracionGrafica['options'];
+
+    readonly update = jest.fn();
+
+    readonly destroy = jest.fn();
+
+    constructor(
+      readonly lienzo: Element,
+      configuracion: ConfiguracionGrafica,
+    ) {
+      this.tipo = configuracion.type;
+      this.data = configuracion.data;
+      this.options = configuracion.options;
+      instancias.push(this);
+    }
+  };
 }
 
 const ANCLAJES_MAYOR: AnclajesEstacion = {
@@ -135,12 +151,7 @@ describe('Vista de gráficas de actividad', () => {
     ventana = dom.window;
     documento = ventana.document;
     instancias = [];
-    ventana.Chart = class extends GraficaFalsa {
-      constructor(lienzo: Element, configuracion: ConfiguracionGrafica) {
-        super(lienzo, configuracion);
-        instancias.push(this);
-      }
-    };
+    ventana.Chart = crearClaseGrafica(instancias);
     ventana.axios = axios;
     ventana.eval(guion);
   }
@@ -178,12 +189,11 @@ describe('Vista de gráficas de actividad', () => {
   });
 
   beforeEach(() => {
-    consultar.mockReset().mockResolvedValue(
-      actividadCon([
-        '2026-10-31T23:30:00.000Z',
-        '2026-12-01T10:00:00.000Z',
-      ]),
-    );
+    consultar
+      .mockReset()
+      .mockResolvedValue(
+        actividadCon(['2026-10-31T23:30:00.000Z', '2026-12-01T10:00:00.000Z']),
+      );
     catalogo.anclajes.clear();
     catalogo.anclajes.set(MAYOR.id, ANCLAJES_MAYOR);
     catalogo.fallo = null;

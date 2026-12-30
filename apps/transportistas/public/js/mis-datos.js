@@ -25,8 +25,9 @@ if (contenedorGraficas) {
 
   function configurarChartJs() {
     if (!window.Chart?.defaults) return;
-    window.Chart.defaults.font.family =
-      getComputedStyle(document.body).fontFamily;
+    window.Chart.defaults.font.family = getComputedStyle(
+      document.body,
+    ).fontFamily;
     window.Chart.defaults.font.size = 14;
     window.Chart.defaults.color = '#0e0f0c';
     if (window.Chart.defaults.plugins?.legend?.labels) {
@@ -125,8 +126,7 @@ if (contenedorGraficas) {
   }
 
   function configuracionOcupacion(ocupacion) {
-    const { etiquetaBicicletas, etiquetaHuecos } =
-      contenedorGraficas.dataset;
+    const { etiquetaBicicletas, etiquetaHuecos } = contenedorGraficas.dataset;
     return {
       type: 'doughnut',
       data: {

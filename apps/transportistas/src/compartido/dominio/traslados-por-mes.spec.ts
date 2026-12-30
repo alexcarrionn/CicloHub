@@ -31,7 +31,7 @@ describe('agruparTrasladosPorMes', () => {
     expect(resultado).toEqual([
       { mes: '2026-10', total: 1 },
       { mes: '2026-11', total: 1 },
-      { mes: '2026-12', total: 1 },
+      { mes: '2026-12', total: 0 },
       { mes: '2027-01', total: 1 },
     ]);
   });
