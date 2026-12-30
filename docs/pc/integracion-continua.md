@@ -45,7 +45,7 @@ Antes del commit tenemos un hook `pre-commit`. Este hook se encarga de pasar Pre
 
 | Trabajo | Qué comprueba |
 |---|---|
-| `validate-pr-title` | El título del pull request sigue Conventional Commits. Al fusionar con *squash*, ese título es el mensaje que queda en `main` |
+| `validate-pr-title` | El título del pull request sigue Conventional Commits. Fusionamos con *squash*, así que ese título es el mensaje que queda en `main` |
 | `lint` | Tipos, formato, ESLint con la guía de Airbnb y que TypeDoc genera la documentación |
 | `test` | Pruebas unitarias con cobertura, migraciones y pruebas de API |
 | `transportistas` | Tipos, compilación y pruebas de la aplicación web, que tiene sus propias dependencias |
@@ -69,13 +69,13 @@ npm run test:e2e
 ```
 
 
-Las direcciones están en variables de entorno y los puertos son distintos de los de desarrollo. Además, el código que vacía las tablas se niega a tocar una base cuyo nombre no termine en `_test`. Kafka se sustituye por un bus falso en estas pruebas, por lo que no comprueban la comunicación con un broker real.
+Las direcciones están en variables de entorno y los puertos son distintos de los de desarrollo. Además, las pruebas de PostgreSQL y MongoDB se niegan a usar una base cuyo nombre no termine en `_test`. KurrentDB no tiene esa comprobación, pero en las pruebas guarda los datos en memoria. Kafka se sustituye por un bus falso en estas pruebas, por lo que no comprueban la comunicación con un broker real.
 
 Antes de las pruebas de API se aplican todas las migraciones sobre una base vacía y se deshace la última. Así sabemos que se pueden aplicar desde cero y que la más reciente se puede revertir.
 
 ### 3.4. Pruebas de regresión
 
-En cada pull request se ejecutan todas las pruebas unitarias y de API, no solo las del código cambiado. Se vuelven a ejecutar al fusionar en `main`. La estrategia que se sigue para priorizar los casos está en la memoria de la asignatura de Control de Calidad y Pruebas.
+En cada pull request se ejecutan todas las pruebas unitarias y de API, no solo las del código cambiado. Se vuelven a ejecutar al fusionar en `main`. En local, antes de subir un cambio, se seleccionan solo las pruebas a las que puede afectar. La estrategia está en `docs/ccps/pruebas-regresion.md`.
 
 ### 3.5. Entrega
 
@@ -89,12 +89,12 @@ En la rama `main` se siguió la misma estructura que se vio en clase. Nadie pued
 
 - que todas las comprobaciones de la CI estén en verde;
 - que la rama esté al día con `main`;
-- la aprobación de otra persona del equipo;
+- la aprobación de otra persona del equipo que sea *code owner*;
 - que no queden conversaciones abiertas.
 
 Si se sube un commit después de la aprobación, hay que volver a aprobar.
 
-El cambio que se ha hecho con respecto a la que se vio en clase es la aportación de Codecov, herramienta que se utiliza para poder saber cuál es el porcentaje de líneas nuevas que se han probado a través de pruebas unitarias.
+El cambio que se ha hecho con respecto a la que se vio en clase es la aportación de Codecov, que muestra la cobertura en cada pull request, pero es informativo y no bloquea la fusión. La rama también exige un historial lineal y no permite el push forzado ni borrarla.
 
 ## 5. Herramientas elegidas
 
@@ -121,7 +121,7 @@ De lo visto en la asignatura, hay dos herramientas que no usamos en este pipelin
 |---|---|
 | Con la cobertura del 80 % obligatoria escribíamos pruebas solo para llegar al número | Codecov ahora informa y no bloquea (#23). Lo obligatorio es probar cada criterio de aceptación |
 | La documentación fallaba en `main` después de fusionar, y la CI no lo avisaba. TypeDoc necesitaba un tipo que no estaba exportado | Se exportó el tipo, y el trabajo `lint` genera ahora la documentación en el pull request (#26) |
-| El resumen con IA dejó de arrancar. Usaba `pull_request_target`, que GitHub bloquea por defecto en los repositorios públicos | Primero se pasó a pull_request (#26) y al final se quitó (#44)|
+| El resumen con IA dejó de arrancar. Usaba `pull_request_target`, que GitHub bloquea por defecto en los repositorios públicos | Primero se pasó a `pull_request` (#26) y al final se quitó (#44)|
 | El hook no funcionaba en algunos programas de Git en Windows | Llama directamente a Node en lugar de usar `npx` |
 
 ## 7. Resultados
@@ -134,7 +134,7 @@ De ellas, 45 son del workflow de integración continua:
 | Fallidas | 4 | 0 |
 | Canceladas por un commit posterior | 6 | 0 |
 
-Los cuatro fallos se detectaron en el pull request y ninguno llegó a main. Una ejecución correcta tarda unos 7 minutos y medio de media, y la publicación de las imágenes, unos 2 minutos.
+Los cuatro fallos se detectaron en el pull request y ninguno llegó a `main`. Una ejecución correcta tarda unos 7 minutos y medio de media, y la publicación de las imágenes, unos 2 minutos.
 
 Si bien es verdad que durante la realización del trabajo hemos tenido fallos en `main`, sobre todo en lo referente a `pages`, se consiguió llegar al fondo del error y se consiguió arreglarlo.
 
