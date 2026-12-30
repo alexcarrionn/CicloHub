@@ -3,7 +3,29 @@
   <div class="card-body">
     <h3 class="text-lg font-semibold">{{nombre}}</h3>
     <p class="text-sm text-base-content/80">{{textos.codigoPostal}}: {{codigoPostal}}</p>
-    <p class="text-sm text-base-content/80">{{textos.anclajes}}: {{capacidad}}</p>
+    <dl class="indicadores-estacion" data-cy="indicadores-estacion">
+      <div>
+        <dt>{{textos.estadoEstacion}}</dt>
+        <dd data-cy="estado-estacion"><span class="badge {{estadoBadgeClase}}" data-cy="badge-estado-estacion">{{estadoTexto}}</span></dd>
+      </div>
+      <div>
+        <dt>{{textos.huecosLibres}}</dt>
+        <dd data-cy="tiene-huecos-libres">{{#if tieneHuecosLibres}}{{textos.si}}{{else}}{{textos.no}}{{/if}}</dd>
+      </div>
+      <div>
+        <dt>{{textos.bicisDisponibles}}</dt>
+        <dd data-cy="tiene-bicis-disponibles">{{#if tieneBicisDisponibles}}{{textos.si}}{{else}}{{textos.no}}{{/if}}</dd>
+      </div>
+      <div>
+        <dt>{{textos.anclajes}}</dt>
+        <dd>{{capacidad}}</dd>
+      </div>
+    </dl>
+    {{#if inscrita}}
+      <a class="btn btn-outline min-h-11 w-full sm:w-auto" href="/estaciones/{{id}}" data-cy="ver-detalle-estacion">
+        {{textos.verDetalles}}<span class="sr-only">: {{nombre}}</span>
+      </a>
+    {{/if}}
     <div class="card-actions mt-2">
       <button class="btn btn-secondary min-h-11 w-full sm:w-auto" type="button" data-accion="inscribir" data-cy="inscribir" {{#if inscrita}}hidden{{/if}}>
         {{textos.inscribirme}}<span class="sr-only">{{nombre}}</span>

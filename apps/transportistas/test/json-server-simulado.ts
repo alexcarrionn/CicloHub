@@ -1,5 +1,5 @@
 import { of, throwError } from 'rxjs';
-import type { InscripcionJson } from '../src/informes/infraestructura/repositorio-actividad-json-server';
+import type { InscripcionJson } from '../src/compartido/infraestructura/colecciones-json-server';
 import type { TransportistaPersistencia } from '../src/transportistas/infraestructura/transportista-persistencia.mapper';
 
 type Fila = TransportistaPersistencia | InscripcionJson;

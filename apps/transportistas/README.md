@@ -51,6 +51,9 @@ Para desarrollo, `npm run start:dev` compila los estilos y arranca Nest en modo 
 | `POST` y `DELETE /estaciones/:estacionId/inscripcion`      | Inscribirse y desinscribirse (privada)                          |
 | `POST /estaciones/:estacionId/bicis/:bicicletaId/recogida` | Recoge una bici (privada, JSON)                                 |
 | `POST /estaciones/:estacionId/bicis/:bicicletaId/entrega`  | Deja una bici en tránsito (privada, JSON)                       |
+| `GET /estaciones/:estacionId`                         | Detalle de una estación inscrita (privada)                      |
+| `GET /bicis-en-transito`                              | Bicis pendientes de dejar en una estación (privada)             |
+| `GET /traslados`                                      | Historial de traslados del transportista (privada)              |
 | `GET /informe` y `GET /informe/descarga`                   | Informe en PDF: lo abre en el navegador o lo descarga (privada) |
 
 Cada IP puede hacer 10 intentos de login por minuto y 10 de registro por hora, contando también los correctos. Al pasarse, la app responde 429. Los contadores están en memoria: al reiniciar la app empiezan de cero.
@@ -63,11 +66,13 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 - El PDF se genera en el servidor con PDFKit y lleva las estaciones en las que está inscrito, las bicis que tiene en tránsito, el número de traslados y dos gráficas hechas con chartjs-node-canvas. Sale en el mismo idioma que el resto de la app (`?lang=`, la cookie o el navegador).
 - Los datos se leen de json-server (colecciones `inscripciones`, `bicisEnTransito` y `traslados`, filtradas por `transportistaId`) con el `HttpService` de Nest y la misma `JSON_SERVER_URL`. Si json-server no responde, la ruta devuelve 503 y no un PDF a medias.
 
-## Estaciones (E3-89)
+## Estaciones (E3-89, E3-90)
 
-- `GET /estaciones` enseña las estaciones de CicloHub en dos listas: las del transportista y las demás. `buscar` filtra por calle y código postal, sin distinguir mayúsculas ni tildes.
+- `GET /estaciones` enseña las estaciones de CicloHub en dos listas: las del transportista y las demás. Cada tarjeta muestra el estado, si hay huecos libres y si hay bicis disponibles. `buscar` filtra por calle y código postal, sin distinguir mayúsculas ni tildes.
+- El botón «Ver como lista» / «Show list view» alterna ambas secciones entre cuadrícula y lista. El modo no se guarda: al recargar o volver a la página se inicia en cuadrícula. El control anuncia el modo actual y mantiene búsqueda e inscripción disponibles.
 - Las inscripciones se guardan en json-server (colección `inscripciones`). Los datos de las estaciones no se copian: se piden a CicloHub cada vez.
 - Si una de sus estaciones se da de baja, sale en «Mis estaciones» como no disponible, solo con el botón para desinscribirse.
+- El detalle (`GET /estaciones/:estacionId`) requiere una inscripción activa y consulta los anclajes a través de `ClienteCiclohub`; también incluye las bicis en tránsito propias. Cada anclaje muestra su estado; una bici se representa con icono y un indicador `status` sin texto, acompañado del estado traducido. Al pasar el ratón o enfocar el icono, el tooltip muestra el ID de la bici.
 - `public/js/estaciones.js` usa delegación de eventos: un solo listener para los botones de las dos listas.
 - Solo se puede recoger o dejar una bici en una estación en la que se está inscrito. Lo comprueba `EstacionInscritaGuard`, en rutas con `:estacionId` y detrás de `SesionGuard`: `@UseGuards(SesionGuard, EstacionInscritaGuard)`.
 
@@ -76,6 +81,12 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 - Las dos rutas `POST` de recoger y dejar las llaman con axios los botones del detalle de la estación (E3-90). Responden 200 con la lista de bicis en tránsito actualizada, o con `{ codigo, mensaje }` si no se puede: 403 `NO_INSCRITO`, 404 `BICI_NO_ENCONTRADA` o `ESTACION_NO_ENCONTRADA`, 409 `BICI_NO_DISPONIBLE` (también si la bici está en otra estación), `BICI_NO_EN_TRANSITO` o `ESTACION_LLENA`. El mensaje sale en el idioma del transportista.
 - Solo se opera en estaciones en las que el transportista está inscrito: lo comprueba `EstacionInscritaGuard` (E3-89), y `NoInscritoFilter` convierte su 403 en `NO_INSCRITO`.
 - El estado de la bici lo cambia la API de CicloHub (`POST /bicicletas/:id/recogida` y `/entrega`, E3-132) con `ClienteCiclohub` y la cuenta `TRANSPORTISTA` de la app. Las bicis en tránsito y los traslados se guardan en json-server (`bicisEnTransito` y `traslados`). Si CicloHub o json-server no responden, la ruta devuelve 503. La bici se tiene que dejar en una estación distinta de la de origen (409 `MISMA_ESTACION`). Si json-server falla justo después de recoger, la bici se vuelve a anclar en su estación para que no se quede en tránsito sin nadie que la lleve; si falla justo después de dejarla, se vuelve a recoger para que siga en la lista y se pueda reintentar. Al recoger una bici, sale de la lista de cualquier otro transportista en la que se hubiera quedado por un fallo: solo la puede dejar quien la recogió el último.
+
+## Actividad (E3-90)
+
+- `GET /bicis-en-transito` y `GET /traslados` muestran la actividad asociada al identificador de transportista de la sesión.
+- La lectura se comparte desde `src/actividad/` y json-server filtra las colecciones por `transportistaId`; los datos de las estaciones y bicicletas no se duplican en la app.
+- El endpoint de lectura de anclajes de `estaciones-bici` incluye `bicicletaEstado` (`DISPONIBLE`, `ALQUILADA`, `EN_TRANSITO`, `NO_DISPONIBLE`, `BAJA` o `null` si no hay bici). La consulta se limita al `gestorId` autenticado; el DTO de escritura del `PATCH` no cambia.
 
 ## Conexión con CicloHub (E3-89)
 
@@ -87,7 +98,7 @@ Para llamar a la API, importa `CiclohubModule` y usa `ClienteCiclohub.pedir()`. 
 
 ## Estructura
 
-`src/transportistas/` (cuentas) y `src/autenticacion/` (sesión) siguen las capas del backend: `dominio`, `aplicacion`, `infraestructura` y `api`, con errores mediante `Either`. `src/compartido/` tiene una copia de `Either`, porque la app no importa `libs/`.
+`src/transportistas/` (cuentas) y `src/autenticacion/` (sesión) siguen las capas del backend: `dominio`, `aplicacion`, `infraestructura` y `api`, con errores mediante `Either`. `src/actividad/` contiene el modelo y el puerto compartidos para leer inscripciones, bicis en tránsito y traslados desde json-server; `src/informes/` consume ese puerto para generar el PDF. `src/compartido/` reúne tipos de json-server y una copia de `Either`, porque la app no importa `libs/`.
 
 ## Comprobaciones
 
@@ -107,7 +118,7 @@ npm run test:coverage
 
 `npm run test:mutacion` pasa Stryker por los traslados (E3-91) y el dominio y la aplicación del informe (E3-92). Usa el Stryker de la raíz del repositorio, así que antes hay que hacer `npm ci` también allí. El informe queda en `reports/mutation/index.html`.
 
-`npm run test:browser` ejecuta Cypress en modo headless. Requiere que ya estén en marcha:
+`npm run test:browser` ejecuta Cypress en modo headless. El flujo de inscripción comprueba la alternancia entre lista y cuadrícula tanto en móvil como en escritorio. Requiere que ya estén en marcha:
 
 - CicloHub con los datos de ejemplo y las variables `TRANSPORTISTA_*`, con el gestor Premium: `docker compose --profile ejemplo up -d`.
 - json-server con datos de prueba, que se vacían al arrancar: `npm run api:pruebas`.

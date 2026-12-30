@@ -1,38 +1,17 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
+import {
+  COLECCIONES,
+  type BiciEnTransitoPersistencia,
+  type TrasladoPersistencia,
+} from '../../compartido/infraestructura/colecciones-json-server';
 import { pedir } from '../../transportistas/infraestructura/pedir';
 import type { BiciEnTransito } from '../dominio/bici-en-transito';
 import { RepositorioTraslados } from '../dominio/repositorio-traslados';
 import type { Traslado } from '../dominio/traslado';
 
-/**
- * Colecciones de json-server, las mismas que lee el informe en PDF (E3-92).
- * Las inscripciones son de E3-89 (`RepositorioInscripciones`).
- */
-export const COLECCIONES = {
-  bicisEnTransito: '/bicisEnTransito',
-  traslados: '/traslados',
-} as const;
-
-/** Bici en tránsito tal como se guarda: json-server le pone el `id`. */
-export interface BiciEnTransitoPersistencia {
-  id: string;
-  transportistaId: string;
-  bicicletaId: string;
-  estacionOrigenId: string;
-  recogidaEn: string;
-}
-
-/** Traslado tal como se guarda: con id fijo y las fechas en texto ISO. */
-export interface TrasladoPersistencia {
-  id: string;
-  transportistaId: string;
-  bicicletaId: string;
-  estacionOrigenId: string;
-  estacionDestinoId: string;
-  recogidaEn: string;
-  fecha: string;
-}
+const RUTA_BICIS_EN_TRANSITO = `/${COLECCIONES.BICIS_EN_TRANSITO}`;
+const RUTA_TRASLADOS = `/${COLECCIONES.TRASLADOS}`;
 
 /**
  * Id fijo del traslado: una bici solo se recoge una vez en el mismo instante,
@@ -74,7 +53,7 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
     // es suya: solo la puede dejar quien la acaba de recoger.
     await this.quitarDeTransito({ bicicletaId: bici.bicicletaId });
     await pedir(
-      this.http.post(COLECCIONES.bicisEnTransito, {
+      this.http.post(RUTA_BICIS_EN_TRANSITO, {
         ...bici,
         recogidaEn: bici.recogidaEn.toISOString(),
       }),
@@ -89,7 +68,7 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
       fecha: traslado.fecha.toISOString(),
     };
     try {
-      await pedir(this.http.post(COLECCIONES.traslados, guardado));
+      await pedir(this.http.post(RUTA_TRASLADOS, guardado));
     } catch (error) {
       // json-server rechaza un id repetido. Si ya existe es un reintento: el
       // traslado se guardó, pero falló quitar la bici de la lista. Se
@@ -100,7 +79,7 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
       }
       await pedir(
         this.http.put(
-          `${COLECCIONES.traslados}/${encodeURIComponent(guardado.id)}`,
+          `${RUTA_TRASLADOS}/${encodeURIComponent(guardado.id)}`,
           guardado,
         ),
       );
@@ -113,7 +92,7 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
 
   private async existeTraslado(id: string): Promise<boolean> {
     const guardados = await pedir(
-      this.http.get<TrasladoPersistencia[]>(COLECCIONES.traslados, {
+      this.http.get<TrasladoPersistencia[]>(RUTA_TRASLADOS, {
         params: { id },
       }),
     );
@@ -126,7 +105,7 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
     const guardadas = await this.guardadasDe(filtro);
     await Promise.all(
       guardadas.map(({ id }) =>
-        pedir(this.http.delete(`${COLECCIONES.bicisEnTransito}/${id}`)),
+        pedir(this.http.delete(`${RUTA_BICIS_EN_TRANSITO}/${id}`)),
       ),
     );
   }
@@ -137,7 +116,7 @@ export class RepositorioTrasladosJsonServer extends RepositorioTraslados {
     >,
   ): Promise<BiciEnTransitoPersistencia[]> {
     return pedir(
-      this.http.get<BiciEnTransitoPersistencia[]>(COLECCIONES.bicisEnTransito, {
+      this.http.get<BiciEnTransitoPersistencia[]>(RUTA_BICIS_EN_TRANSITO, {
         params: filtro,
       }),
     );

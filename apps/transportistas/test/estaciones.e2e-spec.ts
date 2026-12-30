@@ -11,16 +11,20 @@ import {
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { JSDOM } from 'jsdom';
+import { throwError } from 'rxjs';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { SesionGuard } from '../src/autenticacion/api/sesion.guard';
+import { ServicioActividadTransportista } from '../src/actividad/aplicacion/servicio-actividad-transportista';
+import { ActividadNoDisponibleError } from '../src/actividad/dominio/actividad-no-disponible.error';
 import { configurarAplicacion } from '../src/configurar-aplicacion';
 import { ErroresEstacionesFilter } from '../src/estaciones/api/errores-estaciones.filter';
 import { EstacionInscritaGuard } from '../src/estaciones/api/estacion-inscrita.guard';
 import { CatalogoEstaciones } from '../src/estaciones/dominio/catalogo-estaciones';
 import { EstacionesModule } from '../src/estaciones/estaciones.module';
 import { CAMION, CAMPUS, CatalogoEnMemoria, MAYOR } from './datos/estaciones';
+import { ACTIVIDAD_CON_DATOS } from './datos/actividad';
 import { crearJsonServerSimulado } from './json-server-simulado';
 import { registrarYEntrar } from './utilidades/entrar';
 
@@ -41,6 +45,7 @@ describe('Estaciones del transportista (E3-89)', () => {
   let aplicacion: NestExpressApplication;
   let catalogo: CatalogoEnMemoria;
   let jsonServer: ReturnType<typeof crearJsonServerSimulado>;
+  const consultarActividad = jest.fn();
   let cookie: string;
 
   const servidor = (): App => aplicacion.getHttpServer();
@@ -73,6 +78,7 @@ describe('Estaciones del transportista (E3-89)', () => {
   beforeEach(async () => {
     catalogo = new CatalogoEnMemoria();
     jsonServer = crearJsonServerSimulado();
+    consultarActividad.mockReset().mockResolvedValue(ACTIVIDAD_CON_DATOS);
     const modulo = await Test.createTestingModule({
       imports: [AppModule, EstacionesModule],
       controllers: [ControladorOperacion],
@@ -81,6 +87,8 @@ describe('Estaciones del transportista (E3-89)', () => {
       .useValue(jsonServer)
       .overrideProvider(CatalogoEstaciones)
       .useValue(catalogo)
+      .overrideProvider(ServicioActividadTransportista)
+      .useValue({ consultar: consultarActividad })
       .compile();
     aplicacion = modulo.createNestApplication<NestExpressApplication>();
     configurarAplicacion(aplicacion);
@@ -102,6 +110,246 @@ describe('Estaciones del transportista (E3-89)', () => {
       CAMPUS.nombre,
       CAMION.nombre,
     ]);
+  });
+
+  it('muestra el estado, los anclajes y mis bicis en tránsito en el detalle', async () => {
+    await inscripcion('post', MAYOR.id);
+    catalogo.anclajes.set(MAYOR.id, {
+      estacionId: MAYOR.id,
+      capacidad: MAYOR.capacidad,
+      capacidadUtil: MAYOR.capacidad,
+      anclajes: [
+        {
+          numero: 1,
+          estado: 'OPERATIVO',
+          bicicletaId: 'bici-anclada-1',
+          bicicletaEstado: 'DISPONIBLE',
+        },
+        {
+          numero: 2,
+          estado: 'AVERIADO',
+          bicicletaId: 'bici-anclada-2',
+          bicicletaEstado: 'NO_DISPONIBLE',
+        },
+        {
+          numero: 3,
+          estado: 'OPERATIVO',
+          bicicletaId: null,
+          bicicletaEstado: null,
+        },
+      ],
+    });
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.OK,
+    );
+
+    expect(respuesta.text).toContain(MAYOR.nombre);
+    expect(respuesta.text).toContain('Activa');
+    expect(respuesta.text).toContain('bici-anclada-1');
+    expect(respuesta.text).toContain('data-estado-bicicleta="DISPONIBLE"');
+    expect(respuesta.text).toContain('data-cy="tooltip-bicicleta"');
+    expect(respuesta.text).toContain('aria-label="Bicicleta bici-anclada-1"');
+    expect(respuesta.text).toContain('data-tip="bici-anclada-1"');
+    expect(respuesta.text).toContain('tabindex="0"');
+    expect(respuesta.text).toContain('data-cy="texto-estado-bicicleta"');
+    expect(respuesta.text).toContain('>Disponible</span>');
+    expect(respuesta.text).toContain('data-cy="status-estado-bicicleta"');
+    expect(respuesta.text).toContain('class="status status-success"');
+    expect(respuesta.text).toContain('aria-hidden="true"');
+    expect(respuesta.text).toContain('data-estado-bicicleta="NO_DISPONIBLE"');
+    expect(respuesta.text).toContain('status-warning');
+    expect(respuesta.text).toContain('>No disponible</span>');
+    expect(respuesta.text).toContain('data-cy="anclaje-vacio"');
+    expect(respuesta.text).toContain('bici-9');
+    expect(respuesta.text).toContain('data-cy="recoger-bicicleta"');
+    expect(respuesta.text).toContain('data-bicicleta-id="bici-anclada-1"');
+    expect(respuesta.text).not.toContain('data-bicicleta-id="bici-anclada-2"');
+    expect(respuesta.text).not.toContain('data-cy="dejar-bicicleta"');
+    expect(consultarActividad).toHaveBeenCalledWith(
+      jsonServer.transportistas[0].id,
+    );
+  });
+
+  it('permite dejar las bicis en tránsito cuando la estación tiene huecos libres', async () => {
+    await inscripcion('post', CAMPUS.id);
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD_CON_DATOS,
+      bicisEnTransito: [
+        {
+          ...ACTIVIDAD_CON_DATOS.bicisEnTransito[0],
+          estacionOrigenId: MAYOR.id,
+        },
+      ],
+    });
+    catalogo.anclajes.set(CAMPUS.id, {
+      estacionId: CAMPUS.id,
+      capacidad: CAMPUS.capacidad,
+      capacidadUtil: CAMPUS.capacidad,
+      anclajes: [],
+    });
+
+    const respuesta = await ver(`/estaciones/${CAMPUS.id}`).expect(
+      HttpStatus.OK,
+    );
+
+    expect(respuesta.text).toContain('data-cy="dejar-bicicleta"');
+    expect(respuesta.text).toContain('data-bicicleta-id="bici-9"');
+    expect(respuesta.text).toContain('data-accion-traslado="entrega"');
+    expect(respuesta.text).toContain(MAYOR.nombre);
+    const { document } = new JSDOM(respuesta.text).window;
+    expect(
+      document.querySelector('[data-cy="bicis-en-transito-estacion"]'),
+    ).toHaveClass('lista-bicis-en-transito');
+    expect(document.querySelector('[data-cy="bici-en-transito"]')).toHaveClass(
+      'tarjeta-actividad',
+      'grid',
+    );
+  });
+
+  it('no ofrece dejar la bici en la estación de origen y enseña su nombre', async () => {
+    await inscripcion('post', CAMPUS.id);
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD_CON_DATOS,
+      bicisEnTransito: [
+        {
+          ...ACTIVIDAD_CON_DATOS.bicisEnTransito[0],
+          estacionOrigenId: CAMPUS.id,
+        },
+      ],
+    });
+    catalogo.anclajes.set(CAMPUS.id, {
+      estacionId: CAMPUS.id,
+      capacidad: CAMPUS.capacidad,
+      capacidadUtil: CAMPUS.capacidad,
+      anclajes: [],
+    });
+
+    const respuesta = await ver(`/estaciones/${CAMPUS.id}`).expect(
+      HttpStatus.OK,
+    );
+    const { document } = new JSDOM(respuesta.text).window;
+    const biciEnTransito = document.querySelector(
+      '[data-cy="bici-en-transito"]',
+    );
+
+    expect(biciEnTransito?.textContent).toContain(CAMPUS.nombre);
+    expect(biciEnTransito?.textContent).not.toContain(CAMPUS.id);
+    expect(
+      biciEnTransito?.querySelector('[data-cy="dejar-bicicleta"]'),
+    ).toBeNull();
+  });
+
+  it('oculta Dejar aquí si la bici sigue en su estación de origen', async () => {
+    await inscripcion('post', CAMPUS.id);
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD_CON_DATOS,
+      bicisEnTransito: [
+        {
+          ...ACTIVIDAD_CON_DATOS.bicisEnTransito[0],
+          estacionOrigenId: CAMPUS.id,
+        },
+      ],
+    });
+    catalogo.anclajes.set(CAMPUS.id, {
+      estacionId: CAMPUS.id,
+      capacidad: CAMPUS.capacidad,
+      capacidadUtil: CAMPUS.capacidad,
+      anclajes: [],
+    });
+
+    const respuesta = await ver(`/estaciones/${CAMPUS.id}`).expect(
+      HttpStatus.OK,
+    );
+    const { document } = new JSDOM(respuesta.text).window;
+    const biciEnTransito = document.querySelector(
+      '[data-cy="bici-en-transito"]',
+    );
+
+    expect(biciEnTransito?.textContent).toContain(CAMPUS.nombre);
+    expect(biciEnTransito?.textContent).not.toContain(CAMPUS.id);
+    expect(
+      biciEnTransito?.querySelector('[data-cy="dejar-bicicleta"]'),
+    ).toBeNull();
+    expect(biciEnTransito?.getAttribute('data-estacion-origen-id')).toBe(
+      CAMPUS.id,
+    );
+  });
+
+  it('no muestra el detalle de una estación en la que no estoy inscrito', async () => {
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.FORBIDDEN,
+    );
+
+    expect(respuesta.type).toBe('text/html');
+    expect(respuesta.text).toContain('data-cy="error-detalle-estacion"');
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
+    expect(respuesta.text).toContain(
+      'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
+    );
+    expect(consultarActividad).not.toHaveBeenCalled();
+  });
+
+  it('renderiza en HTML si json-server falla al comprobar la inscripción', async () => {
+    jest
+      .spyOn(jsonServer, 'get')
+      .mockImplementation(() =>
+        throwError(() => new Error('json-server no disponible')),
+      );
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+
+    expect(respuesta.type).toBe('text/html');
+    expect(respuesta.text).toContain('data-cy="error-detalle-estacion"');
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
+    expect(respuesta.text).toContain('No hemos podido conectar');
+  });
+
+  it('responde 404 cuando CicloHub ya no encuentra la estación', async () => {
+    await inscripcion('post', MAYOR.id);
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.NOT_FOUND,
+    );
+
+    expect(respuesta.text).toContain('No se ha encontrado esta estación.');
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
+  });
+
+  it('responde 503 si la actividad del transportista no está disponible', async () => {
+    await inscripcion('post', MAYOR.id);
+    consultarActividad.mockRejectedValue(new ActividadNoDisponibleError());
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+
+    expect(respuesta.text).toContain('No hemos podido conectar');
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
+  });
+
+  it('responde 503 si CicloHub no puede devolver el catálogo de estaciones', async () => {
+    await inscripcion('post', MAYOR.id);
+    catalogo.fallo = new ServiceUnavailableException();
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+
+    expect(respuesta.text).toContain('data-cy="volver-estaciones"');
+  });
+
+  it('no expone errores inesperados al consultar el detalle', async () => {
+    await inscripcion('post', MAYOR.id);
+    catalogo.fallo = new Error('secreto interno');
+
+    const respuesta = await ver(`/estaciones/${MAYOR.id}`).expect(
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    );
+
+    expect(respuesta.text).not.toContain('secreto interno');
   });
 
   it.each([

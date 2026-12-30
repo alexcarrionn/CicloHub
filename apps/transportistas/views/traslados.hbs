@@ -1,0 +1,20 @@
+<h1 class="mb-4 text-2xl font-bold sm:text-3xl" data-cy="titulo-traslados">{{titulo}}</h1>
+
+{{#if actividadDisponible}}
+  {{#if traslados.length}}
+    <ol class="lista-traslados mt-4" data-cy="traslados">
+      {{#each traslados}}
+        <li class="tarjeta-actividad rounded-box border border-base-300 p-4" data-cy="traslado">
+          <p><span class="font-semibold">{{../textos.bicicleta}}</span><span>{{bicicletaId}}</span></p>
+          <p><span class="font-semibold">{{../textos.estacionOrigen}}</span><span>{{#if estacionOrigenNombre}}{{estacionOrigenNombre}}{{else}}{{../textos.estacionTrasladoNoDisponible}}{{/if}}</span></p>
+          <p><span class="font-semibold">{{../textos.estacionDestino}}</span><span>{{#if estacionDestinoNombre}}{{estacionDestinoNombre}}{{else}}{{../textos.estacionTrasladoNoDisponible}}{{/if}}</span></p>
+          <p><span class="font-semibold">{{../textos.fechaTraslado}}</span><time datetime="{{fechaISO}}">{{fechaTexto}}</time></p>
+        </li>
+      {{/each}}
+    </ol>
+  {{else}}
+    <p class="alert alert-info mt-4" role="status" data-cy="sin-traslados">{{textos.sinTraslados}}</p>
+  {{/if}}
+{{else}}
+  <div class="alert alert-error mt-4" role="alert" data-cy="actividad-no-disponible">{{textos.servidorNoDisponible}}</div>
+{{/if}}

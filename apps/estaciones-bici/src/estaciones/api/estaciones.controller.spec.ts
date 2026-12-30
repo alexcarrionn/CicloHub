@@ -5,7 +5,9 @@ import { left, right } from '@app/shared';
 import type { Request, Response } from 'express';
 import type { UsuarioAutenticado } from '@app/contratos';
 import { ServicioEstaciones } from '../aplicacion/servicio-estaciones';
+import { ConsultaEstadosBicicletasAnclajes } from '../aplicacion/consulta-estados-bicicletas-anclajes';
 import { ServicioEstacionesCercanas } from '../aplicacion/servicio-estaciones-cercanas';
+import { ServicioResumenEstaciones } from '../aplicacion/servicio-resumen-estaciones';
 import { Anclaje } from '../dominio/anclaje';
 import { AnclajeNoEncontradoError } from '../dominio/errores/anclaje-no-encontrado.error';
 import { AnclajeOcupadoError } from '../dominio/errores/anclaje-ocupado.error';
@@ -67,6 +69,8 @@ describe('EstacionesController', () => {
   const editar = jest.fn();
   const darDeBaja = jest.fn();
   const buscarCercanas = jest.fn();
+  const listarResumen = jest.fn();
+  const buscarEstadosBicicletas = jest.fn();
   // Respuesta de Express: cada método devuelve la propia respuesta
   const respuesta = {
     status: jest.fn(),
@@ -102,6 +106,14 @@ describe('EstacionesController', () => {
         {
           provide: ServicioEstacionesCercanas,
           useValue: { buscar: buscarCercanas },
+        },
+        {
+          provide: ServicioResumenEstaciones,
+          useValue: { listar: listarResumen },
+        },
+        {
+          provide: ConsultaEstadosBicicletasAnclajes,
+          useValue: { buscarPorGestor: buscarEstadosBicicletas },
         },
         // Lo necesita AutenticacionGuard, que aquí no se ejecuta
         { provide: JwtService, useValue: {} },
@@ -141,6 +153,34 @@ describe('EstacionesController', () => {
     expect(darDeAlta).toHaveBeenCalledWith({ ...DATOS, gestorId: '' });
   });
 
+  it('lista estaciones con disponibilidad usando el gestor del token', async () => {
+    const estacion = estacionDePrueba();
+    listarResumen.mockResolvedValue([
+      {
+        estacion,
+        tieneHuecosLibres: true,
+        tieneBicisDisponibles: false,
+      },
+    ]);
+
+    const resultado = await controlador.listar(usuarioDe(GESTOR_ID));
+
+    expect(listarResumen).toHaveBeenCalledWith(GESTOR_ID);
+    expect(resultado).toEqual([
+      {
+        id: estacion.id.value,
+        nombre: DATOS.nombre,
+        codigoPostal: DATOS.codigoPostal,
+        latitud: DATOS.latitud,
+        longitud: DATOS.longitud,
+        capacidad: DATOS.capacidad,
+        estado: 'ACTIVA',
+        tieneHuecosLibres: true,
+        tieneBicisDisponibles: false,
+      },
+    ]);
+  });
+
   it.each([
     [DireccionNoValidaError.create(), 'DIRECCION_NO_VALIDA'],
     [CoordenadasNoValidasError.create(), 'COORDENADAS_NO_VALIDAS'],
@@ -166,7 +206,12 @@ describe('EstacionesController', () => {
     it('devuelve los anclajes de la estación del gestor del token', async () => {
       const estacion = estacionDePrueba();
       estacion.cambiarEstadoAnclaje(2, EstadoAnclaje.AVERIADO);
+      const bicicletaId = 'c0a80101-0000-4000-8000-000000000001';
+      estacion.anclajes[0].ocupar(bicicletaId);
       consultarAnclajes.mockResolvedValue(right(estacion));
+      buscarEstadosBicicletas.mockResolvedValue(
+        new Map([[bicicletaId, 'DISPONIBLE']]),
+      );
 
       const respuestaDto = await controlador.consultarAnclajes(
         estacion.id.value,
@@ -177,6 +222,9 @@ describe('EstacionesController', () => {
         estacion.id.value,
         GESTOR_ID,
       );
+      expect(buscarEstadosBicicletas).toHaveBeenCalledWith(GESTOR_ID, [
+        bicicletaId,
+      ]);
       expect(respuestaDto.estacionId).toBe(estacion.id.value);
       expect(respuestaDto.capacidad).toBe(10);
       expect(respuestaDto.capacidadUtil).toBe(9);
@@ -186,6 +234,11 @@ describe('EstacionesController', () => {
         numero: 2,
         estado: 'AVERIADO',
         bicicletaId: null,
+        bicicletaEstado: null,
+      });
+      expect(respuestaDto.anclajes[0]).toMatchObject({
+        bicicletaId,
+        bicicletaEstado: 'DISPONIBLE',
       });
     });
 

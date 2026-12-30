@@ -8,9 +8,9 @@ import { AppModule } from '../src/app.module';
 import { COOKIE_SESION } from '../src/autenticacion/api/sesion';
 import { configurarAplicacion } from '../src/configurar-aplicacion';
 import { Reloj } from '../src/informes/aplicacion/reloj';
-import type { ActividadTransportista } from '../src/informes/dominio/actividad-transportista';
-import { ActividadNoDisponibleError } from '../src/informes/dominio/actividad-no-disponible.error';
-import { RepositorioActividad } from '../src/informes/dominio/repositorio-actividad';
+import type { ActividadTransportista } from '../src/actividad/dominio/actividad-transportista';
+import { ActividadNoDisponibleError } from '../src/actividad/dominio/actividad-no-disponible.error';
+import { RepositorioActividad } from '../src/actividad/dominio/repositorio-actividad';
 import {
   ACTIVIDAD_CON_DATOS,
   ACTIVIDAD_VACIA,

@@ -41,9 +41,54 @@ function mostrarError(mensaje) {
   error.hidden = mensaje === '';
 }
 
+function actualizarEnlaceDetalle(tarjeta, mostrar) {
+  const enlace = tarjeta.querySelector('[data-cy="ver-detalle-estacion"]');
+  if (!mostrar) {
+    enlace?.remove();
+    return;
+  }
+  if (enlace) return;
+
+  const nuevoEnlace = document.createElement('a');
+  nuevoEnlace.className = 'btn btn-outline min-h-11 w-full sm:w-auto';
+  nuevoEnlace.href = `/estaciones/${encodeURIComponent(tarjeta.dataset.estacion)}`;
+  nuevoEnlace.dataset.cy = 'ver-detalle-estacion';
+  nuevoEnlace.textContent = contenedor.dataset.detalle;
+  const nombreAccesible = document.createElement('span');
+  nombreAccesible.className = 'sr-only';
+  nombreAccesible.textContent = `: ${tarjeta.dataset.nombre}`;
+  nuevoEnlace.append(nombreAccesible);
+  tarjeta.querySelector('.card-actions').before(nuevoEnlace);
+}
+
+function alternarVistaEstaciones(boton) {
+  const listas = contenedor.querySelectorAll('.lista-estaciones');
+  const mostrarLista = !document
+    .getElementById('mis-estaciones')
+    .classList.contains('vista-lista');
+  const etiqueta = boton.querySelector('[data-cy="etiqueta-vista-estaciones"]');
+  const aviso = document.getElementById('aviso-vista-estaciones');
+
+  listas.forEach((lista) =>
+    lista.classList.toggle('vista-lista', mostrarLista),
+  );
+  etiqueta.textContent = mostrarLista
+    ? boton.dataset.vistaCuadricula
+    : boton.dataset.vistaLista;
+  aviso.textContent = mostrarLista
+    ? aviso.dataset.vistaLista
+    : aviso.dataset.vistaCuadricula;
+}
+
 // Delegación de eventos: un solo listener para los botones de las dos listas.
 // Sigue valiendo cuando una tarjeta cambia de lista.
 contenedor.addEventListener('click', async (evento) => {
+  const botonVista = evento.target.closest('#alternar-vista-estaciones');
+  if (botonVista) {
+    alternarVistaEstaciones(botonVista);
+    return;
+  }
+
   const boton = evento.target.closest('button[data-accion]');
   if (!boton) return;
 
@@ -68,6 +113,7 @@ contenedor.addEventListener('click', async (evento) => {
       foco = tarjeta.querySelector(`[data-accion="${accion.contraria}"]`);
       boton.hidden = true;
       foco.hidden = false;
+      actualizarEnlaceDetalle(tarjeta, boton.dataset.accion === 'inscribir');
       colocarEnLista(tarjeta, document.getElementById(accion.destino));
     }
     actualizarListasVacias();

@@ -18,19 +18,19 @@ Guía visual de `apps/transportistas`. Síguela al crear o cambiar cualquier vis
 
 ## Colores
 
-| Nombre en el tema | Valor | Uso |
-| --- | --- | --- |
-| `base-100` | `#ffffff` | Tarjetas, formularios y tablas |
-| `base-200` | `#e2f6d5` | Fondo de la página |
-| `base-300` | `#e8ebe6` | Separadores y zonas secundarias |
-| `base-content` | `#0e0f0c` | Texto principal |
-| `primary` | `#163300` | Cabecera, enlaces y foco. Texto blanco encima |
-| `secondary` | `#054d28` | Botones secundarios. Texto blanco encima |
-| `accent` | `#9fe870` | Botón principal. Texto `#163300` encima |
-| `info` | `#0b4c72` | Información y bici en tránsito |
-| `success` | `#166534` | Correcto y disponible |
-| `warning` | `#854d0e` | Avisos y mantenimiento |
-| `error` | `#b91c1c` | Errores y acciones de borrar |
+| Nombre en el tema | Valor     | Uso                                           |
+| ----------------- | --------- | --------------------------------------------- |
+| `base-100`        | `#ffffff` | Tarjetas, formularios y tablas                |
+| `base-200`        | `#e2f6d5` | Fondo de la página                            |
+| `base-300`        | `#e8ebe6` | Separadores y zonas secundarias               |
+| `base-content`    | `#0e0f0c` | Texto principal                               |
+| `primary`         | `#163300` | Cabecera, enlaces y foco. Texto blanco encima |
+| `secondary`       | `#054d28` | Botones secundarios. Texto blanco encima      |
+| `accent`          | `#9fe870` | Botón principal. Texto `#163300` encima       |
+| `info`            | `#0b4c72` | Información y bici en tránsito                |
+| `success`         | `#166534` | Correcto y disponible                         |
+| `warning`         | `#854d0e` | Avisos y mantenimiento                        |
+| `error`           | `#b91c1c` | Errores y acciones de borrar                  |
 
 - Texto secundario: `text-base-content/80`, nunca más claro.
 - La lima (`accent`) es solo fondo de botón. No la uses para texto, iconos o bordes sobre blanco, porque no se lee.
@@ -71,10 +71,10 @@ Guía visual de `apps/transportistas`. Síguela al crear o cambiar cualquier vis
 ### Tarjetas
 
 ```hbs
-<article class="card bg-base-100 shadow-md">
-  <div class="card-body">
-    <h2 class="text-lg font-semibold">{{nombre}}</h2>
-    <p class="text-sm text-base-content/80">{{direccion}}</p>
+<article class='card bg-base-100 shadow-md'>
+  <div class='card-body'>
+    <h2 class='text-lg font-semibold'>{{nombre}}</h2>
+    <p class='text-sm text-base-content/80'>{{direccion}}</p>
   </div>
 </article>
 ```
@@ -102,15 +102,15 @@ Guía visual de `apps/transportistas`. Síguela al crear o cambiar cualquier vis
 
 ### Estados de una bici
 
-| Estado | Clase |
-| --- | --- |
-| DISPONIBLE | `badge badge-success` |
-| EN_TRANSITO | `badge badge-info` |
-| ALQUILADA | `badge badge-neutral` |
-| NO_DISPONIBLE | `badge badge-warning` |
-| BAJA | `badge badge-error` |
+| Estado        | Indicador `status`      |
+| ------------- | ----------------------- |
+| DISPONIBLE    | `status status-success` |
+| EN_TRANSITO   | `status status-info`    |
+| ALQUILADA     | `status status-neutral` |
+| NO_DISPONIBLE | `status status-warning` |
+| BAJA          | `status status-error`   |
 
-Muestra el texto traducido, no el código en mayúsculas.
+El indicador es un punto sin texto; al lado se muestra el estado traducido, no el código en mayúsculas. El tooltip muestra solo el ID de la bici y también se abre al enfocar con teclado.
 
 ### Listas y tablas
 
