@@ -98,4 +98,23 @@ describe('ApiCicloHubHttp', () => {
 
     await expect(api.recoger(BICI, 'e-1')).rejects.toBe(noDisponible);
   });
+
+  // Mata los mutantes de los textos: el log lleva el motivo para poder
+  // diagnosticar la cuenta de la app, y la respuesta no lo enseña.
+  it('con un rechazo desconocido deja el motivo en el log y responde sin detalles', async () => {
+    const registrarError = jest.spyOn(Logger.prototype, 'error');
+    const { pedir, api } = crearApi();
+    pedir.mockRejectedValueOnce(new ErrorCiclohub(403, 'ROL_NO_PERMITIDO'));
+
+    const error = await api
+      .recoger(BICI, 'e-1')
+      .catch((excepcion: unknown) => excepcion);
+
+    expect(registrarError).toHaveBeenCalledWith(
+      'CicloHub rechaza el traslado: CicloHub responde 403 ROL_NO_PERMITIDO',
+    );
+    expect((error as ServiceUnavailableException).message).toBe(
+      'CicloHub no está disponible',
+    );
+  });
 });
