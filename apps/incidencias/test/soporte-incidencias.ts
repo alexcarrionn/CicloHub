@@ -8,7 +8,9 @@ import {
   StreamNotFoundError,
 } from '@kurrent/kurrentdb-client';
 import { Connection } from 'mongoose';
+import { App } from 'supertest/types';
 import { EventBusPort, ManejadorEventoIntegracion } from '@app/shared';
+import { configurarApp } from '../src/configurar-app';
 import { IncidenciasModule } from '../src/incidencias.module';
 import { streamDeIncidencia } from '../src/incidencias/infraestructura/eventos-incidencia.mapper';
 import { IncidenciaEntity } from '../src/incidencias/infraestructura/incidencia.entity';
@@ -17,6 +19,9 @@ import { IncidenciaEntity } from '../src/incidencias/infraestructura/incidencia.
  * Lo común de las pruebas backend de incidencias, contra el KurrentDB y el
  * MongoDB de pruebas (perfil `pruebas` del docker-compose.yml).
  */
+
+/** Con el que se firman los tokens de las pruebas. */
+export const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 
 /** Lee la URL de `.test.env` y comprueba que es de una base de pruebas. */
 function urlDePruebas(variable: string): string {
@@ -53,7 +58,7 @@ function crearBusFalso() {
 }
 
 export interface EntornoIncidencias {
-  app: INestApplication;
+  app: INestApplication<App>;
   mongo: Connection;
   /** Entrega un evento de integración al servicio, como lo haría Kafka. */
   entregar(evento: string, payload: unknown): Promise<void>;
@@ -67,6 +72,7 @@ export interface EntornoIncidencias {
 
 /** Arranca el servicio entero; lo único falso es Kafka. */
 export async function arrancarIncidencias(): Promise<EntornoIncidencias> {
+  process.env.JWT_SECRET = SECRETO;
   process.env.KURRENTDB_URL = urlDePruebas('KURRENTDB_URL_INCIDENCIAS');
   process.env.MONGODB_URI = urlDePruebas('MONGODB_URI_INCIDENCIAS');
   const bus = crearBusFalso();
@@ -76,7 +82,8 @@ export async function arrancarIncidencias(): Promise<EntornoIncidencias> {
     .overrideProvider(EventBusPort)
     .useValue(bus)
     .compile();
-  const app = modulo.createNestApplication();
+  const app = modulo.createNestApplication<INestApplication<App>>();
+  configurarApp(app);
   await app.init();
   const kurrent = app.get(KurrentDBClient);
   const mongo = app.get<Connection>(getConnectionToken());

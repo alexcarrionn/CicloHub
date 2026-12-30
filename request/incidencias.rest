@@ -1,0 +1,42 @@
+# Incidencias del gestor (E3-113), a través de la pasarela. Hay que tener en
+# marcha gateway, usuarios e incidencias. Con los datos de ejemplo
+# (`docker compose --profile ejemplo up`) ya hay incidencias en la lista.
+# Usa request/autenticacion.rest para obtener los tokens.
+@baseUrl = http://localhost:3000/api/v1
+@tokenGestor = pega-aqui-el-token-del-gestor
+@tokenUsuario = pega-aqui-el-token-del-usuario
+
+### Todas las del gestor: 200, de la más reciente a la más antigua
+GET {{baseUrl}}/incidencias
+Authorization: Bearer {{tokenGestor}}
+
+### Solo las abiertas: 200
+GET {{baseUrl}}/incidencias?estado=ABIERTA
+Authorization: Bearer {{tokenGestor}}
+
+### Solo las averías: 200, sin las de estación llena
+GET {{baseUrl}}/incidencias?tipo=AVERIA
+Authorization: Bearer {{tokenGestor}}
+
+### Estaciones llenas que siguen abiertas: 200
+GET {{baseUrl}}/incidencias?tipo=ESTACION_LLENA&estado=ABIERTA
+Authorization: Bearer {{tokenGestor}}
+
+### Tipo que no existe: 400 VALIDACION
+GET {{baseUrl}}/incidencias?tipo=INVENTADO
+Authorization: Bearer {{tokenGestor}}
+
+### Estado que no existe: 400 VALIDACION
+GET {{baseUrl}}/incidencias?estado=INVENTADO
+Authorization: Bearer {{tokenGestor}}
+
+### El gestorId sale del token, no se acepta en la consulta: 400 CAMPO_NO_PERMITIDO
+GET {{baseUrl}}/incidencias?gestorId=9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10
+Authorization: Bearer {{tokenGestor}}
+
+### Con rol USUARIO: 403 ROL_NO_PERMITIDO
+GET {{baseUrl}}/incidencias
+Authorization: Bearer {{tokenUsuario}}
+
+### Sin token: 401 NO_AUTENTICADO (lo responde la pasarela)
+GET {{baseUrl}}/incidencias

@@ -23,6 +23,8 @@ describe('Ubicacion', () => {
     expect(ubicacion.codigoPostal).toBe('03001');
     expect(ubicacion.latitud).toBe(38.34);
     expect(ubicacion.longitud).toBe(-0.48);
+    expect(ubicacion.coordenadas.latitud).toBe(38.34);
+    expect(ubicacion.coordenadas.longitud).toBe(-0.48);
   });
 
   it('quita los espacios de los extremos de la dirección', () => {

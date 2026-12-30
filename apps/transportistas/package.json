@@ -18,6 +18,7 @@
     "test:watch": "jest --config jest.config.cjs --watch",
     "test:coverage": "npm run build:css && jest --config jest.config.cjs --coverage --runInBand",
     "test:e2e": "npm run build:css && jest --config jest.config.cjs --runInBand",
+    "test:mutacion": "node ../../node_modules/@stryker-mutator/core/bin/stryker.js run",
     "test:browser": "cypress run"
   },
   "dependencies": {

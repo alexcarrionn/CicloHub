@@ -3,12 +3,30 @@
   "packageManager": "npm",
   "mutate": [
     "apps/estaciones-bici/src/estaciones/dominio/**/*.ts",
+    "apps/estaciones-bici/src/bicicletas/aplicacion/servicio-traslados-impl.ts",
+    "apps/usuarios/src/codigos-activacion/dominio/**/*.ts",
+    "apps/usuarios/src/codigos-activacion/aplicacion/*.impl.ts",
+    "apps/incidencias/src/incidencias/dominio/**/*.ts",
+    "apps/incidencias/src/incidencias/aplicacion/*.ts",
+    "apps/estaciones-bici/src/bicicletas/aplicacion/servicio-devoluciones-impl.ts",
+    "apps/prestamos/src/alquileres/aplicacion/servicio-devoluciones-impl.ts",
+    "apps/usuarios/src/codigos-activacion/api/*.mapper.ts",
+    "apps/estaciones-bici/src/bicicletas/api/error-traslados-http.mapper.ts",
+    "apps/estaciones-bici/src/bicicletas/api/error-devoluciones-http.mapper.ts",
     "!**/*.spec.ts"
   ],
   "testRunner": "jest",
   "coverageAnalysis": "perTest",
   "reporters": ["html", "clear-text", "progress"],
-  "clearTextReporter": { "reportTests": false },
-  "htmlReporter": { "fileName": "reports/mutation/index.html" },
-  "thresholds": { "high": 90, "low": 80, "break": 80 }
+  "clearTextReporter": {
+    "reportTests": false
+  },
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 80,
+    "break": 80
+  }
 }
