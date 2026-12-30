@@ -1,0 +1,105 @@
+name: Plan de infraestructura
+
+# Enseña en la PR qué cambiaría en AWS. No aplica nada.
+on:
+  pull_request:
+    paths:
+      - 'infra/**'
+      - '!infra/**/*.md'
+      - '.github/workflows/infra-plan.yml'
+
+concurrency:
+  group: infra-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TERRAFORM_VERSION: '1.14.8'
+
+jobs:
+  # No necesita AWS
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - name: Formato
+        run: terraform -chdir=infra fmt -check -recursive -diff
+      - name: Validar
+        run: |
+          for carpeta in infra infra/cuenta; do
+            terraform -chdir=$carpeta init -backend=false -input=false
+            terraform -chdir=$carpeta validate
+          done
+      - name: Pruebas con AWS simulado
+        run: |
+          terraform -chdir=infra test
+          terraform -chdir=infra/cuenta test
+
+  plan:
+    needs: validar
+    # Una PR desde un fork no puede identificarse ante AWS
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # entrar en AWS sin claves
+      pull-requests: write # comentar el plan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_CUENTA }}:role/ciclohub-plan
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Preparar Terraform
+        run: terraform -chdir=infra init -input=false -backend-config="bucket=ciclohub-tfstate-${{ vars.AWS_CUENTA }}"
+      - name: Plan
+        env:
+          COMMIT_BASE: ${{ github.event.pull_request.base.sha }}
+        # Se planifica con la versión ya desplegada, para que en el plan salgan
+        # solo los cambios de infraestructura. Si no hay nada, con la de main.
+        run: |
+          valor() {
+            terraform -chdir=infra output -json | jq -r --arg n "$1" --arg d "$2" \
+              'if has($n) then .[$n].value | tostring else $d end'
+          }
+          commit=$(valor commit "$COMMIT_BASE")
+          datos=$(valor datos_ejemplo true)
+          terraform -chdir=infra plan -input=false -lock=false -no-color \
+            -var "commit=$commit" -var "datos_ejemplo=$datos" -out=pr.tfplan
+          terraform -chdir=infra show -no-color pr.tfplan > plan.txt
+      - name: Publicar el plan en la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          cuenta=$(aws sts get-caller-identity --query Account --output text)
+          resumen=$(grep -E '^(Plan:|No changes)' plan.txt | head -n 1 || true)
+          {
+            echo "### Plan de Terraform"
+            echo
+            echo "**${resumen:-Solo cambian las salidas.}**"
+            echo
+            echo "<details><summary>Ver el plan completo</summary>"
+            echo
+            echo '```'
+            # GitHub no admite comentarios de más de 65536 caracteres
+            sed "s/$cuenta/<cuenta>/g" plan.txt | head -c 60000
+            echo
+            echo '```'
+            echo
+            echo "</details>"
+          } > comentario.md
+          cat comentario.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR" --body-file comentario.md --edit-last --create-if-none
