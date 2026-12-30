@@ -116,6 +116,24 @@ describe('Pasarela: caché del listado de estaciones (E3-203, pruebas backend)',
     expect(recibidas).toHaveLength(1);
   });
 
+  it('la disponibilidad se pide siempre al microservicio y no se guarda', async () => {
+    const ruta = `${RUTA}/disponibilidad`;
+    await listar();
+
+    const primera = await listar(autorizacion('TRANSPORTISTA'), ruta);
+    await listar(autorizacion('TRANSPORTISTA'), ruta);
+
+    expect(primera.headers).not.toHaveProperty('x-cache');
+    expect(recibidas).toEqual([
+      'GET /estaciones',
+      'GET /estaciones/disponibilidad',
+      'GET /estaciones/disponibilidad',
+    ]);
+    expect([...redis.datos.keys()]).toEqual([
+      `gateway:gestor:${GESTOR_ID}:estaciones`,
+    ]);
+  });
+
   it('no mezcla las estaciones de dos gestores', async () => {
     await listar();
     responder = responderCon(HttpStatus.OK, []);

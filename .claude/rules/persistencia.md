@@ -98,6 +98,7 @@ En PostgreSQL, una tabla `outbox` (id del evento, topic, clave, tipo, payload, f
 
 - Vive en la **pasarela** (`apps/gateway/src/cache/`), no en los microservicios: si el dato está, se responde sin llamarlos.
 - Solo guarda la respuesta 200 de `GET /estaciones`. Clave con el gestor del token siempre: `gateway:gestor:{gestorId}:estaciones`.
+- Lo que cambia con cada alquiler va en `GET /estaciones/disponibilidad`, que no se guarda.
 - Antes de responder desde la caché se comprueba el rol (GESTOR o TRANSPORTISTA). A los demás les responde el microservicio.
 - TTL de 10 minutos. **Al escribir** (alta, edición y baja de una estación) se borra la clave.
 - Si Redis no responde, la petición va al microservicio y se registra el fallo. La caché nunca es obligatoria.
