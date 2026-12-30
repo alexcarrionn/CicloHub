@@ -13,6 +13,10 @@
     "apps/usuarios/src/codigos-activacion/api/*.mapper.ts",
     "apps/estaciones-bici/src/bicicletas/api/error-traslados-http.mapper.ts",
     "apps/estaciones-bici/src/bicicletas/api/error-devoluciones-http.mapper.ts",
+    "apps/usuarios/src/gestores/dominio/**/*.ts",
+    "apps/usuarios/src/gestores/aplicacion/*-impl.ts",
+    "apps/usuarios/src/gestores/api/*.mapper.ts",
+    "apps/gateway/src/seguridad/limite-solicitudes-alta.middleware.ts",
     "!**/*.spec.ts"
   ],
   "testRunner": "jest",
