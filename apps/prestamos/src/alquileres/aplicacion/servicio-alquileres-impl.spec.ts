@@ -1,6 +1,7 @@
 import { left, UniqueEntityID } from '@app/shared';
 import { Alquiler } from '../dominio/alquiler';
 import { BicicletaAlquilable } from '../dominio/bicicleta-alquilable';
+import { AlquilerActivoError } from '../dominio/errores/alquiler-activo.error';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { DatosAlquilerNoValidosError } from '../dominio/errores/datos-alquiler-no-validos.error';
@@ -18,6 +19,7 @@ import { ServicioAlquileres } from './servicio-alquileres';
 import { ServicioAlquileresImpl } from './servicio-alquileres-impl';
 
 const BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
+const OTRA_BICICLETA_ID = 'd67b5291-76bb-43fd-8a56-6fe32efd1649';
 const USUARIO_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
 const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
@@ -161,6 +163,39 @@ describe('ServicioAlquileresImpl (caminos, condiciones y límites)', () => {
       expect(alquileres.todas()).toEqual([]);
     },
   );
+
+  describe('otro alquiler activo (E3-69)', () => {
+    async function guardarActivo(usuarioId: string): Promise<Alquiler> {
+      const activo = Alquiler.iniciar({
+        bicicletaId: OTRA_BICICLETA_ID,
+        usuarioId,
+        gestorId: GESTOR_ID,
+        inicio: AHORA,
+      }).value as Alquiler;
+      await alquileres.guardar(activo);
+      return activo;
+    }
+
+    it('rechaza alquilar si el usuario tiene una bici sin devolver', async () => {
+      const activo = await guardarActivo(USUARIO_ID);
+
+      const resultado = await servicio.alquilar(solicitud);
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(AlquilerActivoError);
+      expect(alquileres.todas()).toEqual([activo]);
+      expect(transaccion.outbox.eventos).toEqual([]);
+    });
+
+    it('deja alquilar si el alquiler activo es de otro usuario', async () => {
+      await guardarActivo(OTRO_USUARIO_ID);
+
+      const resultado = await servicio.alquilar(solicitud);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(alquileres.todas()).toHaveLength(2);
+    });
+  });
 
   it('rechaza el siguiente alquiler al alcanzar el límite diario exacto', async () => {
     await configurarLimites(60, 180);
