@@ -1,0 +1,64 @@
+# Cambios sobre docker-compose.yml para el despliegue en AWS: usa las imágenes
+# que publica release.yml en vez de construirlas, sirve la pasarela en el puerto
+# 80 y añade Watchtower para actualizar los contenedores. Lo
+# usa infra/cloud-init.yaml.tftpl. Para probarlo en local:
+#   IMAGEN_ETIQUETA=latest docker compose \
+#     -f docker-compose.yml -f docker-compose.despliegue.yml up --no-build
+#
+# Sin alias de YAML: el Compose de Ubuntu 24.04 (2.40) no aplica !reset a los
+# servicios que los usan.
+
+services:
+  gateway:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/gateway:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    labels: { com.centurylinklabs.watchtower.enable: 'true' }
+    ports: !override ['80:3000']
+
+  usuarios:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/usuarios:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    labels: { com.centurylinklabs.watchtower.enable: 'true' }
+
+  usuarios-outbox:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/usuarios:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    labels: { com.centurylinklabs.watchtower.enable: 'true' }
+
+  estaciones-bici:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/estaciones-bici:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    labels: { com.centurylinklabs.watchtower.enable: 'true' }
+
+  estaciones-bici-outbox:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/estaciones-bici:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    labels: { com.centurylinklabs.watchtower.enable: 'true' }
+
+  prestamos:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/prestamos:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    labels: { com.centurylinklabs.watchtower.enable: 'true' }
+
+  prestamos-outbox:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/prestamos:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    labels: { com.centurylinklabs.watchtower.enable: 'true' }
+
+  incidencias:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/incidencias:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    labels: { com.centurylinklabs.watchtower.enable: 'true' }
+
+  # Cada 5 minutos mira si release.yml ha publicado imágenes nuevas y recrea los
+  # contenedores que las usan. Solo toca los que llevan la etiqueta: las bases
+  # de datos y Kafka no se actualizan solos.
+  # Es la continuación mantenida de containrrr/watchtower, que está archivado. Va
+  # fijada por su huella porque quien controla el socket de Docker controla la
+  # máquina.
+  watchtower:
+    image: nickfedor/watchtower:1.27.0@sha256:76381e88c66cfd3b79ea0878b4728f47400273d07d001a0eba39d74c126fa4d0
+    restart: unless-stopped
+    command: ['--label-enable', '--cleanup', '--interval', '300']
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

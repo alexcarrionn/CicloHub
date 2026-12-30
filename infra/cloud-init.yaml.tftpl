@@ -1,0 +1,41 @@
+#cloud-config
+# Prepara la instancia en su primer arranque: instala Docker, descarga el
+# repositorio en el commit desplegado y levanta el Docker Compose del proyecto.
+package_update: true
+packages: [docker.io, docker-compose-v2, git]
+
+write_files:
+  - path: /usr/local/sbin/desplegar-ciclohub
+    permissions: '0750'
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+
+      git clone --quiet "https://github.com/${repositorio}.git" /opt/ciclohub
+      cd /opt/ciclohub
+      git checkout --quiet "${commit}"
+
+      # Las contraseñas se generan aquí y no salen de la instancia: así no
+      # quedan en el estado de Terraform, ni en GitHub, ni en este log.
+      umask 077
+      secreto() { openssl rand -hex 32; }
+      {
+        echo "POSTGRES_PASSWORD=$(secreto)"
+        echo "POSTGRES_USUARIOS_PASSWORD=$(secreto)"
+        echo "POSTGRES_ESTACIONES_BICI_PASSWORD=$(secreto)"
+        echo "POSTGRES_PRESTAMOS_PASSWORD=$(secreto)"
+        echo "JWT_SECRET=$(secreto)"
+        echo "ADMIN_EMAIL=admin@ciclohub.local"
+        echo "ADMIN_CONTRASENA=$(openssl rand -hex 12)"
+        echo "DATOS_EJEMPLO_CONTRASENA=$(openssl rand -hex 12)"
+        echo "IMAGEN_ETIQUETA=${etiqueta}"
+        echo "COMPOSE_FILE=docker-compose.yml:docker-compose.despliegue.yml"
+        echo "COMPOSE_PROFILES=${datos_ejemplo ? "ejemplo" : ""}"
+      } > .env
+
+      docker compose pull --quiet
+      docker compose up --detach --no-build
+      echo "CicloHub desplegado"
+
+runcmd:
+  - [/usr/local/sbin/desplegar-ciclohub]
