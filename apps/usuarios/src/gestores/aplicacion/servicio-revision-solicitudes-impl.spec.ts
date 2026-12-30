@@ -1,5 +1,7 @@
 import { Test } from '@nestjs/testing';
+import { left } from '@app/shared';
 import { Email } from '../../autenticacion/dominio/email';
+import { EmailYaRegistradoError } from '../../autenticacion/dominio/errores/email-ya-registrado.error';
 import { EstadoUsuario } from '../../autenticacion/dominio/estado-usuario';
 import { Rol } from '../../autenticacion/dominio/rol';
 import { Usuario } from '../../autenticacion/dominio/usuario';
@@ -222,6 +224,24 @@ describe('ServicioRevisionSolicitudesImpl', () => {
       expect(outbox.eventos).toHaveLength(0);
       const guardada = await solicitudes.findById(solicitud.id.toString());
       expect(guardada?.estado).toBe(EstadoSolicitud.PENDIENTE);
+    });
+  });
+
+  // Rama del camino básico que falta: la cuenta no existe al comprobarlo, pero
+  // sí al guardar, porque otra petición la ha creado entre medias.
+  describe('autorizar mientras otra petición crea una cuenta con ese email', () => {
+    it('devuelve SolicitudDuplicadaError y no crea el gestor ni el evento', async () => {
+      const solicitud = await guardarPendiente();
+      jest
+        .spyOn(usuarios, 'guardarNuevo')
+        .mockResolvedValue(left(EmailYaRegistradoError.create()));
+
+      const resultado = await servicio.autorizar(solicitud.id.toString());
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(SolicitudDuplicadaError);
+      expect(gestores.todas()).toHaveLength(0);
+      expect(outbox.eventos).toHaveLength(0);
     });
   });
 

@@ -13,12 +13,14 @@ const OTRA_IP = '203.0.113.8';
 describe('LimiteSolicitudesAltaMiddleware', () => {
   let middleware: LimiteSolicitudesAltaMiddleware;
 
-  /** Envía una solicitud y dice si ha pasado o con qué código se ha rechazado. */
-  async function solicitar(ip = IP): Promise<'pasa' | number> {
+  /** Envía una solicitud y devuelve los dobles con los que se ha llamado. */
+  async function enviar(ip = IP) {
     const next = jest.fn();
     const status = jest.fn().mockReturnThis();
     const req = { ip, headers: {}, app: { get: () => false } };
-    const res = { setHeader: jest.fn(), send: jest.fn(), status };
+    const setHeader = jest.fn<void, [string, unknown]>();
+    const send = jest.fn();
+    const res = { setHeader, send, status };
 
     await middleware.use(
       req as unknown as Request,
@@ -26,6 +28,12 @@ describe('LimiteSolicitudesAltaMiddleware', () => {
       next,
     );
 
+    return { next, status, setHeader, send };
+  }
+
+  /** Envía una solicitud y dice si ha pasado o con qué código se ha rechazado. */
+  async function solicitar(ip = IP): Promise<'pasa' | number> {
+    const { next, status } = await enviar(ip);
     if (next.mock.calls.length > 0) return 'pasa';
     return (status.mock.calls as [number][])[0][0];
   }
@@ -50,6 +58,21 @@ describe('LimiteSolicitudesAltaMiddleware', () => {
 
     expect(await solicitar()).toBe('pasa');
     expect(await solicitar()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+  });
+
+  it('al rechazar explica el motivo y manda solo las cabeceras estándar', async () => {
+    await gastarSolicitudes();
+
+    const { send, setHeader } = await enviar();
+
+    expect(send).toHaveBeenCalledWith({
+      codigo: 'DEMASIADAS_SOLICITUDES',
+      mensaje: 'Demasiadas solicitudes de alta. Vuelve a probar más tarde',
+    });
+    const cabeceras = setHeader.mock.calls.map(([nombre]) => nombre);
+    expect(cabeceras).toContain('RateLimit');
+    expect(cabeceras).toContain('Retry-After');
+    expect(cabeceras).not.toContain('X-RateLimit-Limit');
   });
 
   it('cuenta las solicitudes de cada IP por separado', async () => {
