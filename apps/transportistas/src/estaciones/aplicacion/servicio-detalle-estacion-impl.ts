@@ -33,7 +33,12 @@ export class ServicioDetalleEstacionImpl extends ServicioDetalleEstacion {
     return {
       estacion,
       anclajes,
-      bicisEnTransito: actividad.bicisEnTransito,
+      bicisEnTransito: actividad.bicisEnTransito.map((bici) => ({
+        ...bici,
+        estacionOrigenNombre:
+          estaciones.find((candidata) => candidata.id === bici.estacionOrigenId)
+            ?.nombre ?? null,
+      })),
     };
   }
 }

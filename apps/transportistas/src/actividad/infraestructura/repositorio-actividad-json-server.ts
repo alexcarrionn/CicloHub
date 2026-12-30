@@ -50,7 +50,11 @@ export class RepositorioActividadJsonServer extends RepositorioActividad {
         estacionesInscritas: inscripciones.map(
           (inscripcion) => inscripcion.estacionId,
         ),
-        bicisEnTransito: bicisEnTransito.map((bici) => bici.bicicletaId),
+        bicisEnTransito: bicisEnTransito.map((bici) => ({
+          bicicletaId: bici.bicicletaId,
+          estacionOrigenId: bici.estacionOrigenId,
+          recogidaEn: new Date(bici.recogidaEn),
+        })),
         traslados: traslados.map(aTraslado),
       };
     } catch (error) {

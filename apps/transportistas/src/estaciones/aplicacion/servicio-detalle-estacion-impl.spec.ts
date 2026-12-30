@@ -3,7 +3,13 @@ import { ServicioDetalleEstacionImpl } from './servicio-detalle-estacion-impl';
 
 const ACTIVIDAD = {
   estacionesInscritas: [MAYOR.id],
-  bicisEnTransito: ['bici-en-transito-1'],
+  bicisEnTransito: [
+    {
+      bicicletaId: 'bici-en-transito-1',
+      estacionOrigenId: MAYOR.id,
+      recogidaEn: new Date('2026-12-20T09:00:00.000Z'),
+    },
+  ],
   traslados: [],
 };
 
@@ -53,7 +59,14 @@ describe('ServicioDetalleEstacionImpl', () => {
           },
         ],
       },
-      bicisEnTransito: ['bici-en-transito-1'],
+      bicisEnTransito: [
+        {
+          bicicletaId: 'bici-en-transito-1',
+          estacionOrigenId: MAYOR.id,
+          recogidaEn: new Date('2026-12-20T09:00:00.000Z'),
+          estacionOrigenNombre: MAYOR.nombre,
+        },
+      ],
     });
     expect(consultar).toHaveBeenCalledWith('transportista-1');
   });

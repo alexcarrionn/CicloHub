@@ -39,7 +39,8 @@ export class ActividadController {
       ...modelo,
       titulo: modelo.textos.bicisEnTransito,
       actividadDisponible: actividad !== null,
-      bicisEnTransito: actividad?.bicisEnTransito ?? [],
+      bicisEnTransito:
+        actividad?.bicisEnTransito.map(({ bicicletaId }) => bicicletaId) ?? [],
     };
   }
 

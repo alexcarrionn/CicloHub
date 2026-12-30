@@ -43,7 +43,19 @@ describe('InformeTransportista', () => {
 
   it.each([
     ['solo inscripciones', { ...ACTIVIDAD_VACIA, estacionesInscritas: ['e'] }],
-    ['solo bicis en tránsito', { ...ACTIVIDAD_VACIA, bicisEnTransito: ['b'] }],
+    [
+      'solo bicis en tránsito',
+      {
+        ...ACTIVIDAD_VACIA,
+        bicisEnTransito: [
+          {
+            bicicletaId: 'b',
+            estacionOrigenId: 'e',
+            recogidaEn: FECHA_INFORME,
+          },
+        ],
+      },
+    ],
     [
       'solo traslados',
       { ...ACTIVIDAD_VACIA, traslados: [traslado('2026-12-01T10:00:00Z')] },

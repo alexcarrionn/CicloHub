@@ -49,7 +49,10 @@ export class InformeTransportista {
       ...datos,
       actividad: {
         estacionesInscritas: [...datos.actividad.estacionesInscritas],
-        bicisEnTransito: [...datos.actividad.bicisEnTransito],
+        bicisEnTransito: datos.actividad.bicisEnTransito.map((bici) => ({
+          ...bici,
+          recogidaEn: new Date(bici.recogidaEn.getTime()),
+        })),
         traslados: [...datos.actividad.traslados],
       },
     });
@@ -68,7 +71,9 @@ export class InformeTransportista {
   }
 
   get bicisEnTransito(): readonly string[] {
-    return this.datos.actividad.bicisEnTransito;
+    return this.datos.actividad.bicisEnTransito.map(
+      ({ bicicletaId }) => bicicletaId,
+    );
   }
 
   get totalTraslados(): number {

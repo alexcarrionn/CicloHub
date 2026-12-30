@@ -3,7 +3,13 @@ import { ServicioActividadTransportistaImpl } from './servicio-actividad-transpo
 
 const ACTIVIDAD = {
   estacionesInscritas: ['estacion-1'],
-  bicisEnTransito: ['bici-1'],
+  bicisEnTransito: [
+    {
+      bicicletaId: 'bici-1',
+      estacionOrigenId: 'estacion-1',
+      recogidaEn: new Date('2026-12-20T09:00:00.000Z'),
+    },
+  ],
   traslados: [],
 };
 

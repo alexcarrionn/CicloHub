@@ -47,20 +47,21 @@
   <section class="seccion-detalle mt-8" aria-labelledby="titulo-bicis-transito">
     <h2 class="text-xl font-semibold" id="titulo-bicis-transito">{{textos.misBicisEnTransito}}</h2>
     {{#if detalle.bicisEnTransito.length}}
-      <ul class="mt-3 list-disc pl-6" data-cy="bicis-en-transito-estacion">
+      <ul class="lista-bicis-en-transito mt-3" data-cy="bicis-en-transito-estacion">
         {{#each detalle.bicisEnTransito}}
-          <li data-cy="bici-en-transito" data-bicicleta-id="{{this}}">
-            <span>{{this}}</span>
-            {{#if @root.detalle.estacion.tieneHuecosLibres}}
-              <button class="btn btn-outline min-h-11" type="button" data-accion-traslado="entrega" data-bicicleta-id="{{this}}" data-cy="dejar-bicicleta">
-                {{../textos.dejarBicicleta}}<span class="sr-only">: {{../textos.bicicleta}} {{this}}</span>
+          <li class="tarjeta-actividad grid gap-3 rounded-box border border-base-300 p-4" data-cy="bici-en-transito" data-bicicleta-id="{{bicicletaId}}" data-estacion-origen-id="{{estacionOrigenId}}">
+            <p><span class="font-semibold">{{../textos.bicicleta}}</span> <span>{{bicicletaId}}</span></p>
+            <p><span class="font-semibold">{{../textos.estacionOrigen}}</span> <span data-cy="origen-bici-en-transito">{{estacionOrigenTexto}}</span></p>
+            {{#if puedeDejar}}
+              <button class="btn btn-outline min-h-11 w-full sm:w-auto" type="button" data-accion-traslado="entrega" data-bicicleta-id="{{bicicletaId}}" data-cy="dejar-bicicleta">
+                {{../textos.dejarBicicleta}}<span class="sr-only">: {{../textos.bicicleta}} {{bicicletaId}}</span>
               </button>
             {{/if}}
           </li>
         {{/each}}
       </ul>
     {{else}}
-      <p class="mt-3" role="status">{{textos.sinBicisEnTransito}}</p>
+      <p class="alert alert-info mt-3" role="status">{{textos.sinBicisEnTransito}}</p>
     {{/if}}
   </section>
   </div>

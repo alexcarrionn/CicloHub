@@ -173,6 +173,15 @@ describe('Estaciones del transportista (E3-89)', () => {
 
   it('permite dejar las bicis en tránsito cuando la estación tiene huecos libres', async () => {
     await inscripcion('post', CAMPUS.id);
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD_CON_DATOS,
+      bicisEnTransito: [
+        {
+          ...ACTIVIDAD_CON_DATOS.bicisEnTransito[0],
+          estacionOrigenId: MAYOR.id,
+        },
+      ],
+    });
     catalogo.anclajes.set(CAMPUS.id, {
       estacionId: CAMPUS.id,
       capacidad: CAMPUS.capacidad,
@@ -187,6 +196,84 @@ describe('Estaciones del transportista (E3-89)', () => {
     expect(respuesta.text).toContain('data-cy="dejar-bicicleta"');
     expect(respuesta.text).toContain('data-bicicleta-id="bici-9"');
     expect(respuesta.text).toContain('data-accion-traslado="entrega"');
+    expect(respuesta.text).toContain(MAYOR.nombre);
+    const { document } = new JSDOM(respuesta.text).window;
+    expect(
+      document.querySelector('[data-cy="bicis-en-transito-estacion"]'),
+    ).toHaveClass('lista-bicis-en-transito');
+    expect(document.querySelector('[data-cy="bici-en-transito"]')).toHaveClass(
+      'tarjeta-actividad',
+      'grid',
+    );
+  });
+
+  it('no ofrece dejar la bici en la estación de origen y enseña su nombre', async () => {
+    await inscripcion('post', CAMPUS.id);
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD_CON_DATOS,
+      bicisEnTransito: [
+        {
+          ...ACTIVIDAD_CON_DATOS.bicisEnTransito[0],
+          estacionOrigenId: CAMPUS.id,
+        },
+      ],
+    });
+    catalogo.anclajes.set(CAMPUS.id, {
+      estacionId: CAMPUS.id,
+      capacidad: CAMPUS.capacidad,
+      capacidadUtil: CAMPUS.capacidad,
+      anclajes: [],
+    });
+
+    const respuesta = await ver(`/estaciones/${CAMPUS.id}`).expect(
+      HttpStatus.OK,
+    );
+    const { document } = new JSDOM(respuesta.text).window;
+    const biciEnTransito = document.querySelector(
+      '[data-cy="bici-en-transito"]',
+    );
+
+    expect(biciEnTransito?.textContent).toContain(CAMPUS.nombre);
+    expect(biciEnTransito?.textContent).not.toContain(CAMPUS.id);
+    expect(
+      biciEnTransito?.querySelector('[data-cy="dejar-bicicleta"]'),
+    ).toBeNull();
+  });
+
+  it('oculta Dejar aquí si la bici sigue en su estación de origen', async () => {
+    await inscripcion('post', CAMPUS.id);
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD_CON_DATOS,
+      bicisEnTransito: [
+        {
+          ...ACTIVIDAD_CON_DATOS.bicisEnTransito[0],
+          estacionOrigenId: CAMPUS.id,
+        },
+      ],
+    });
+    catalogo.anclajes.set(CAMPUS.id, {
+      estacionId: CAMPUS.id,
+      capacidad: CAMPUS.capacidad,
+      capacidadUtil: CAMPUS.capacidad,
+      anclajes: [],
+    });
+
+    const respuesta = await ver(`/estaciones/${CAMPUS.id}`).expect(
+      HttpStatus.OK,
+    );
+    const { document } = new JSDOM(respuesta.text).window;
+    const biciEnTransito = document.querySelector(
+      '[data-cy="bici-en-transito"]',
+    );
+
+    expect(biciEnTransito?.textContent).toContain(CAMPUS.nombre);
+    expect(biciEnTransito?.textContent).not.toContain(CAMPUS.id);
+    expect(
+      biciEnTransito?.querySelector('[data-cy="dejar-bicicleta"]'),
+    ).toBeNull();
+    expect(biciEnTransito?.getAttribute('data-estacion-origen-id')).toBe(
+      CAMPUS.id,
+    );
   });
 
   it('no muestra el detalle de una estación en la que no estoy inscrito', async () => {

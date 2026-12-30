@@ -54,7 +54,12 @@ export interface DetalleEstacionVista {
     readonly capacidadUtil: number;
     readonly anclajes: readonly AnclajeEstacionVista[];
   };
-  readonly bicisEnTransito: readonly string[];
+  readonly bicisEnTransito: readonly {
+    readonly bicicletaId: string;
+    readonly estacionOrigenId: string;
+    readonly estacionOrigenTexto: string;
+    readonly puedeDejar: boolean;
+  }[];
 }
 
 /** Prepara los estados de CicloHub con la traducción del idioma de la vista. */
@@ -113,7 +118,15 @@ export class EstacionVistaMapper {
               : ESTILOS_ESTADO_BICICLETA[anclaje.bicicletaEstado].icono,
         })),
       },
-      bicisEnTransito: detalle.bicisEnTransito,
+      bicisEnTransito: detalle.bicisEnTransito.map((bici) => ({
+        bicicletaId: bici.bicicletaId,
+        estacionOrigenId: bici.estacionOrigenId,
+        estacionOrigenTexto:
+          bici.estacionOrigenNombre ?? textos.estacionTrasladoNoDisponible,
+        puedeDejar:
+          detalle.estacion.tieneHuecosLibres &&
+          detalle.estacion.id !== bici.estacionOrigenId,
+      })),
     };
   }
 

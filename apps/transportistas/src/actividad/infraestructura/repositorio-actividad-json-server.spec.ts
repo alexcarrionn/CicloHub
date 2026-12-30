@@ -47,7 +47,13 @@ describe('RepositorioActividadJsonServer', () => {
 
     expect(actividad).toEqual({
       estacionesInscritas: ['estacion-norte'],
-      bicisEnTransito: ['bici-9'],
+      bicisEnTransito: [
+        {
+          bicicletaId: 'bici-9',
+          estacionOrigenId: 'estacion-norte',
+          recogidaEn: new Date('2026-12-20T09:00:00.000Z'),
+        },
+      ],
       traslados: [
         {
           bicicletaId: 'bici-1',

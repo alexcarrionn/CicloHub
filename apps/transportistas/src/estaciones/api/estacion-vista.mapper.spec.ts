@@ -37,7 +37,14 @@ describe('EstacionVistaMapper', () => {
             },
           ],
         },
-        bicisEnTransito: [],
+        bicisEnTransito: [
+          {
+            bicicletaId: 'bici-transito-1',
+            estacionOrigenId: MAYOR.id,
+            recogidaEn: new Date('2026-12-20T09:00:00.000Z'),
+            estacionOrigenNombre: MAYOR.nombre,
+          },
+        ],
       },
       TEXTOS.es,
     );
@@ -45,6 +52,10 @@ describe('EstacionVistaMapper', () => {
     expect(
       traducido.anclajes.anclajes.map(({ puedeRecoger }) => puedeRecoger),
     ).toEqual([true, false, false]);
+    expect(traducido.bicisEnTransito[0]).toMatchObject({
+      estacionOrigenTexto: MAYOR.nombre,
+      puedeDejar: false,
+    });
   });
 
   it('traduce el estado de estaciones y conserva indicadores de disponibilidad', () => {
