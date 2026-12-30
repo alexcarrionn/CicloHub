@@ -244,6 +244,14 @@ describe('Vista de gráficas de actividad', () => {
     expect(documento.getElementById('resumen-traslados')).toHaveTextContent(
       '1',
     );
+    expect(documento.getElementById('resumen-traslados')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
+    expect(documento.getElementById('resumen-ocupacion')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
 
     expect(donut.tipo).toBe('doughnut');
     expect(donut.data.labels).toEqual(['Bicicletas', 'Huecos libres']);
@@ -298,7 +306,9 @@ describe('Vista de gráficas de actividad', () => {
 
     await volverALaVista();
 
-    expect(axios.get).toHaveBeenCalledWith('/mis-datos/datos');
+    expect(axios.get).toHaveBeenCalledWith('/mis-datos/datos', {
+      headers: { Accept: 'application/json' },
+    });
     expect(instancias).toHaveLength(2);
     expect(barras.data.datasets[0].data).toEqual([1, 2]);
     expect(barras.update).toHaveBeenCalledTimes(1);
@@ -338,9 +348,26 @@ describe('Vista de gráficas de actividad', () => {
     );
   });
 
-  it('si falla la actualización muestra el error y conserva las gráficas', async () => {
+  it('si falla la actualización por conexión muestra el error y conserva las gráficas', async () => {
     await abrirVista();
     axios.get.mockRejectedValue(new Error('conexión interrumpida'));
+
+    await volverALaVista();
+
+    const error = documento.querySelector('[data-cy="error-graficas"]');
+    expect(error).toHaveProperty('hidden', false);
+    expect(error).toHaveTextContent(
+      'No hemos podido conectar. Espera un momento y vuelve a intentarlo.',
+    );
+    expect(instancias).toHaveLength(2);
+    expect(instancias[0].data.datasets[0].data).toEqual([1, 1]);
+  });
+
+  it('si la actualización devuelve una forma inesperada muestra el error y conserva las gráficas', async () => {
+    await abrirVista();
+    axios.get.mockResolvedValue({
+      data: { trasladosPorMes: 'no es una lista' },
+    });
 
     await volverALaVista();
 

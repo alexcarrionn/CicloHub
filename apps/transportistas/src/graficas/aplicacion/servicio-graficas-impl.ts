@@ -1,7 +1,6 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ServicioActividadTransportista } from '../../actividad/aplicacion/servicio-actividad-transportista';
 import { agruparTrasladosPorMes } from '../../compartido/dominio/traslados-por-mes';
-import { ServicioEstaciones } from '../../estaciones/aplicacion/servicio-estaciones';
 import type { AnclajesEstacion } from '../../estaciones/dominio/anclajes-estacion';
 import { CatalogoEstaciones } from '../../estaciones/dominio/catalogo-estaciones';
 import {
@@ -15,17 +14,16 @@ import { ServicioGraficas } from './servicio-graficas';
 export class ServicioGraficasImpl extends ServicioGraficas {
   constructor(
     private readonly actividad: ServicioActividadTransportista,
-    private readonly estaciones: ServicioEstaciones,
     private readonly catalogo: CatalogoEstaciones,
   ) {
     super();
   }
 
   async consultar(transportistaId: string): Promise<DatosGraficas> {
-    const [actividad, ocupacion] = await Promise.all([
-      this.actividad.consultar(transportistaId),
-      this.consultarOcupacion(transportistaId),
-    ]);
+    const actividad = await this.actividad.consultar(transportistaId);
+    const ocupacion = await this.consultarOcupacion(
+      actividad.estacionesInscritas,
+    );
     return {
       trasladosPorMes: agruparTrasladosPorMes(actividad.traslados),
       ocupacion,
@@ -33,12 +31,13 @@ export class ServicioGraficasImpl extends ServicioGraficas {
   }
 
   private async consultarOcupacion(
-    transportistaId: string,
+    estacionesInscritas: readonly string[],
   ): Promise<OcupacionEstaciones | null> {
     try {
-      const { inscritas } = await this.estaciones.listar(transportistaId, '');
       const resultados = await Promise.all(
-        inscritas.map(({ id }) => this.catalogo.consultarAnclajes(id)),
+        estacionesInscritas.map((estacionId) =>
+          this.catalogo.consultarAnclajes(estacionId),
+        ),
       );
       const anclajes = resultados.filter(
         (resultado): resultado is AnclajesEstacion => resultado !== null,

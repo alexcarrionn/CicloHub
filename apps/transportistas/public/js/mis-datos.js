@@ -34,6 +34,31 @@ if (contenedorGraficas) {
     }
   }
 
+  function crearGrafica(lienzo, configuracion) {
+    window.Chart.getChart?.(lienzo)?.destroy();
+    return new window.Chart(lienzo, configuracion);
+  }
+
+  function esDatosValidos(datos) {
+    if (datos === null || typeof datos !== 'object') return false;
+    if (!Array.isArray(datos.trasladosPorMes)) return false;
+    const trasladosValidos = datos.trasladosPorMes.every(
+      (elemento) =>
+        elemento !== null &&
+        typeof elemento === 'object' &&
+        typeof elemento.mes === 'string' &&
+        typeof elemento.total === 'number',
+    );
+    if (!trasladosValidos) return false;
+    return (
+      datos.ocupacion === null ||
+      (datos.ocupacion !== null &&
+        typeof datos.ocupacion === 'object' &&
+        typeof datos.ocupacion.bicicletas === 'number' &&
+        typeof datos.ocupacion.huecosLibres === 'number')
+    );
+  }
+
   function etiquetaMes(mes) {
     return formateadorMes.format(new Date(`${mes}-01T00:00:00Z`));
   }
@@ -134,7 +159,7 @@ if (contenedorGraficas) {
   function actualizarTraslados(datos) {
     resumenTraslados.textContent = resumenDeTraslados(datos.trasladosPorMes);
     if (!graficaTraslados) {
-      graficaTraslados = new window.Chart(
+      graficaTraslados = crearGrafica(
         canvasTraslados,
         configuracionTraslados(datos),
       );
@@ -163,7 +188,7 @@ if (contenedorGraficas) {
     }
     resumenOcupacion.textContent = resumenDeOcupacion(ocupacion);
     if (!graficaOcupacion) {
-      graficaOcupacion = new window.Chart(
+      graficaOcupacion = crearGrafica(
         canvasOcupacion,
         configuracionOcupacion(ocupacion),
       );
@@ -183,7 +208,12 @@ if (contenedorGraficas) {
 
   async function actualizarDesdeServidor() {
     try {
-      const { data } = await axios.get('/mis-datos/datos');
+      const { data } = await axios.get('/mis-datos/datos', {
+        headers: { Accept: 'application/json' },
+      });
+      if (!esDatosValidos(data)) {
+        throw new Error('Respuesta inesperada del servidor');
+      }
       actualizarDatos(data);
       errorGraficas.hidden = true;
     } catch (error) {

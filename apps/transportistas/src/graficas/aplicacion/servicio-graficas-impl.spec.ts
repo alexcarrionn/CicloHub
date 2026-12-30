@@ -1,13 +1,11 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ACTIVIDAD_VACIA, traslado } from '../../../test/datos/actividad';
 import { CAMION, CAMPUS, MAYOR } from '../../../test/datos/estaciones';
+import type { ServicioActividadTransportista } from '../../actividad/aplicacion/servicio-actividad-transportista';
 import type { ActividadTransportista } from '../../actividad/dominio/actividad-transportista';
 import { ActividadNoDisponibleError } from '../../actividad/dominio/actividad-no-disponible.error';
-import type { ServicioActividadTransportista } from '../../actividad/aplicacion/servicio-actividad-transportista';
-import type { ServicioEstaciones } from '../../estaciones/aplicacion/servicio-estaciones';
 import type { AnclajesEstacion } from '../../estaciones/dominio/anclajes-estacion';
 import type { CatalogoEstaciones } from '../../estaciones/dominio/catalogo-estaciones';
-import { ListadoEstaciones } from '../../estaciones/dominio/listado-estaciones';
 import { ServicioGraficasImpl } from './servicio-graficas-impl';
 
 const ANCLAJES_MAYOR: AnclajesEstacion = {
@@ -53,26 +51,19 @@ const ACTIVIDAD: ActividadTransportista = {
 
 describe('ServicioGraficasImpl', () => {
   let consultarActividad: jest.Mock;
-  let listarEstaciones: jest.Mock;
   let consultarAnclajes: jest.Mock;
   let servicio: ServicioGraficasImpl;
 
   beforeEach(() => {
     consultarActividad = jest.fn().mockResolvedValue(ACTIVIDAD);
-    listarEstaciones = jest.fn().mockResolvedValue(
-      ListadoEstaciones.crear([CAMPUS, CAMION, MAYOR], [MAYOR.id]),
-    );
     consultarAnclajes = jest.fn().mockResolvedValue(ANCLAJES_MAYOR);
     const actividad: ServicioActividadTransportista = {
       consultar: consultarActividad,
     };
-    const estaciones = {
-      listar: listarEstaciones,
-    } as unknown as ServicioEstaciones;
     const catalogo = {
       consultarAnclajes,
     } as unknown as CatalogoEstaciones;
-    servicio = new ServicioGraficasImpl(actividad, estaciones, catalogo);
+    servicio = new ServicioGraficasImpl(actividad, catalogo);
   });
 
   it('combina los traslados mensuales y la ocupación de las estaciones inscritas', async () => {
@@ -86,15 +77,15 @@ describe('ServicioGraficasImpl', () => {
       ocupacion: { bicicletas: 2, huecosLibres: 1 },
     });
     expect(consultarActividad).toHaveBeenCalledWith('transportista-1');
-    expect(listarEstaciones).toHaveBeenCalledWith('transportista-1', '');
     expect(consultarAnclajes).toHaveBeenCalledTimes(1);
     expect(consultarAnclajes).toHaveBeenCalledWith(MAYOR.id);
   });
 
-  it('no consulta anclajes de estaciones ajenas ni de inscripciones sin estación activa', async () => {
-    listarEstaciones.mockResolvedValue(
-      ListadoEstaciones.crear([CAMPUS, MAYOR], [CAMPUS.id, CAMION.id]),
-    );
+  it('sin estaciones inscritas no consulta anclajes y devuelve la ocupación a cero', async () => {
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD_VACIA,
+      estacionesInscritas: [],
+    });
 
     const datos = await servicio.consultar('transportista-1');
 
@@ -102,16 +93,18 @@ describe('ServicioGraficasImpl', () => {
     expect(consultarAnclajes).not.toHaveBeenCalled();
   });
 
-  it('si falla el catálogo de CicloHub conserva los traslados y omite la ocupación', async () => {
-    listarEstaciones.mockRejectedValue(new ServiceUnavailableException());
+  it('consulta todas las estaciones inscritas, aunque no estén en el catálogo activo', async () => {
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD,
+      estacionesInscritas: [CAMPUS.id, MAYOR.id, CAMION.id],
+    });
 
-    const datos = await servicio.consultar('transportista-1');
+    await servicio.consultar('transportista-1');
 
-    expect(datos.trasladosPorMes).toEqual([
-      { mes: '2026-11', total: 1 },
-      { mes: '2026-12', total: 1 },
-    ]);
-    expect(datos.ocupacion).toBeNull();
+    expect(consultarAnclajes).toHaveBeenCalledTimes(3);
+    expect(consultarAnclajes).toHaveBeenCalledWith(CAMPUS.id);
+    expect(consultarAnclajes).toHaveBeenCalledWith(MAYOR.id);
+    expect(consultarAnclajes).toHaveBeenCalledWith(CAMION.id);
   });
 
   it('si falla una consulta de anclajes conserva los traslados y omite la ocupación', async () => {
@@ -124,9 +117,10 @@ describe('ServicioGraficasImpl', () => {
   });
 
   it('si falta una estación inscrita en CicloHub devuelve la ocupación como no disponible', async () => {
-    listarEstaciones.mockResolvedValue(
-      ListadoEstaciones.crear([CAMPUS, MAYOR], [CAMPUS.id, MAYOR.id]),
-    );
+    consultarActividad.mockResolvedValue({
+      ...ACTIVIDAD,
+      estacionesInscritas: [CAMPUS.id, MAYOR.id],
+    });
     consultarAnclajes.mockImplementation((estacionId: string) =>
       Promise.resolve(estacionId === MAYOR.id ? ANCLAJES_MAYOR : null),
     );

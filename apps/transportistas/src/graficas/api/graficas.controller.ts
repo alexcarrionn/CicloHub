@@ -16,6 +16,10 @@ import { ActividadNoDisponibleError } from '../../actividad/dominio/actividad-no
 import { crearModeloIdioma } from '../../idioma';
 import { ServicioGraficas } from '../aplicacion/servicio-graficas';
 import type { DatosGraficas } from '../dominio/datos-graficas';
+import {
+  aDatosGraficasResponseDto,
+  type DatosGraficasResponseDto,
+} from './datos-graficas-response.dto';
 import { prepararGraficasVista } from './graficas-vista.mapper';
 
 function transportistaIdDe(peticion: Request): string {
@@ -63,12 +67,14 @@ export class GraficasController {
 
   @Get('datos')
   @Header('Cache-Control', 'no-store')
-  async datos(@Req() peticion: Request): Promise<DatosGraficas> {
+  async datos(
+    @Req() peticion: Request,
+  ): Promise<DatosGraficasResponseDto> {
     const datos = await this.obtenerDatos(transportistaIdDe(peticion));
     if (datos === null) {
       throw new ServiceUnavailableException();
     }
-    return datos;
+    return aDatosGraficasResponseDto(datos);
   }
 
   private async obtenerDatos(

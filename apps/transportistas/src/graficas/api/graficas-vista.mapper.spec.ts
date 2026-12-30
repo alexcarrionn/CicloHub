@@ -27,6 +27,20 @@ describe('prepararGraficasVista', () => {
     expect(vista.resumenOcupacion).toBe('Bikes: 5. Free docks: 3.');
   });
 
+  it('escapa caracteres peligrosos en el JSON embebido en HTML', () => {
+    const datos = {
+      ...DATOS,
+      nota: '</script><script>alert(1)</script>\u2028\u2029',
+    };
+
+    const vista = prepararGraficasVista(datos, 'es', TEXTOS.es);
+
+    expect(vista.datosJson).not.toContain('<');
+    expect(vista.datosJson).not.toContain('\u2028');
+    expect(vista.datosJson).not.toContain('\u2029');
+    expect(JSON.parse(vista.datosJson)).toEqual(datos);
+  });
+
   it('sin traslados ni ocupación usa los textos de estado vacío', () => {
     const vista = prepararGraficasVista(
       { trasladosPorMes: [], ocupacion: null },

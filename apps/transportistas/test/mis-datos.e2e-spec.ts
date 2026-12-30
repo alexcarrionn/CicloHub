@@ -141,15 +141,24 @@ describe('Gráficas de actividad del transportista (E3-93)', () => {
     await aplicacion.close();
   });
 
-  it.each(['/mis-datos?lang=es', '/mis-datos/datos?lang=es'])(
-    'sin sesión redirige al login en %s',
-    async (ruta) => {
-      await request(servidor())
-        .get(ruta)
-        .expect(HttpStatus.SEE_OTHER)
-        .expect('Location', '/login');
-    },
-  );
+  it('sin sesión redirige al login al pedir la vista', async () => {
+    await request(servidor())
+      .get('/mis-datos?lang=es')
+      .expect(HttpStatus.SEE_OTHER)
+      .expect('Location', '/login');
+  });
+
+  it('sin sesión responde 401 en JSON al pedir los datos', async () => {
+    const respuesta = await request(servidor())
+      .get('/mis-datos/datos?lang=es')
+      .set('Accept', 'application/json')
+      .expect(HttpStatus.UNAUTHORIZED);
+
+    expect(respuesta.body).toEqual({
+      statusCode: HttpStatus.UNAUTHORIZED,
+      message: 'Inicia sesión para continuar.',
+    });
+  });
 
   it('con sesión muestra las gráficas y solo los datos del transportista autenticado', async () => {
     prepararDatos();

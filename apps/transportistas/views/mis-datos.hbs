@@ -19,7 +19,7 @@
           <div class="relative h-72 w-full">
             <canvas id="grafica-traslados" role="img" aria-label="{{textos.descripcionTrasladosPorMes}}" aria-describedby="resumen-traslados" data-cy="grafica-traslados"></canvas>
           </div>
-          <p class="text-sm text-base-content/80" id="resumen-traslados" data-cy="resumen-traslados">{{resumenTraslados}}</p>
+          <p class="text-sm text-base-content/80" id="resumen-traslados" aria-live="polite" aria-atomic="true" data-cy="resumen-traslados">{{resumenTraslados}}</p>
         </div>
       </article>
 
@@ -31,7 +31,7 @@
             <canvas id="grafica-ocupacion" role="img" aria-label="{{textos.descripcionOcupacionEstaciones}}" aria-describedby="resumen-ocupacion" data-cy="grafica-ocupacion"></canvas>
           </div>
           <p class="alert alert-warning" id="aviso-ocupacion" role="status" data-cy="aviso-ocupacion" {{#if ocupacion}}hidden{{/if}}>{{textos.ocupacionNoDisponible}}</p>
-          <p class="text-sm text-base-content/80" id="resumen-ocupacion" data-cy="resumen-ocupacion" {{#unless ocupacion}}hidden{{/unless}}>{{resumenOcupacion}}</p>
+          <p class="text-sm text-base-content/80" id="resumen-ocupacion" aria-live="polite" aria-atomic="true" data-cy="resumen-ocupacion" {{#unless ocupacion}}hidden{{/unless}}>{{resumenOcupacion}}</p>
         </div>
       </article>
     </div>

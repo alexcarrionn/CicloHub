@@ -50,6 +50,8 @@ export class CatalogoEnMemoria extends CatalogoEstaciones {
   }
 
   consultarAnclajes(estacionId: string): Promise<AnclajesEstacion | null> {
-    return Promise.resolve(this.anclajes.get(estacionId) ?? null);
+    return this.fallo === null
+      ? Promise.resolve(this.anclajes.get(estacionId) ?? null)
+      : Promise.reject(this.fallo);
   }
 }
