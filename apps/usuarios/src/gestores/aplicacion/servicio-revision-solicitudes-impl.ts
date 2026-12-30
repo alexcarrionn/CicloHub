@@ -121,11 +121,13 @@ export class ServicioRevisionSolicitudesImpl extends ServicioRevisionSolicitudes
     });
     // Con rol GESTOR y gestorId nunca falla: si pasa, es un fallo del código
     // y la excepción deshace la transacción.
+    // Stryker disable ConditionalExpression,BlockStatement,CallExpression,StringLiteral: ninguna solicitud puede llegar a esta rama
     if (resultado.isLeft()) {
       throw new Error(
         `No se ha podido crear el usuario del gestor: ${resultado.value.errorMessage}`,
       );
     }
+    // Stryker restore all
     return resultado.value;
   }
 }

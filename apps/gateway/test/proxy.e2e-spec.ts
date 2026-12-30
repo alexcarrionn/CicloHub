@@ -104,6 +104,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     // La misma máquina con otra ruta, para distinguir a qué servicio se reenvía
     process.env.ESTACIONES_BICI_URL = `http://localhost:${port}/estaciones-bici`;
     process.env.PRESTAMOS_URL = `http://localhost:${port}`;
+    process.env.INCIDENCIAS_URL = `http://localhost:${port}/incidencias-ms`;
 
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
@@ -122,6 +123,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     delete process.env.USUARIOS_URL;
     delete process.env.ESTACIONES_BICI_URL;
     delete process.env.PRESTAMOS_URL;
+    delete process.env.INCIDENCIAS_URL;
     delete process.env.JWT_SECRET;
     await app.close();
     await new Promise((resolve) => {
@@ -301,6 +303,22 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     ]);
   });
 
+  it('reenvía GET /incidencias a incidencias, con sus filtros y su token', async () => {
+    const autorizacion = `Bearer ${firmar()}`;
+
+    await request(app.getHttpServer())
+      .get('/api/v1/incidencias?estado=ABIERTA')
+      .set('Authorization', autorizacion);
+
+    expect(recibidas).toMatchObject([
+      {
+        metodo: 'GET',
+        url: '/incidencias-ms/incidencias?estado=ABIERTA',
+        autorizacion,
+      },
+    ]);
+  });
+
   it.each(['/codigos-activacion', '/codigos-activacion/un-id'])(
     'reenvía %s a usuarios, con su cuerpo y su token',
     async (ruta) => {
@@ -356,6 +374,7 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     ['sin token a estaciones', '/api/v1/estaciones', ''],
     ['sin token a bicicletas', '/api/v1/bicicletas', ''],
     ['sin token a alquileres', '/api/v1/alquileres', ''],
+    ['sin token a incidencias', '/api/v1/incidencias', ''],
     ['con un token caducado', '/api/v1/sesiones', `Bearer ${firmar(-1)}`],
     ['sin token en un recurso desconocido', '/api/v1/no-existe', ''],
   ])('responde 401 y no reenvía %s', async (_caso, ruta, autorizacion) => {

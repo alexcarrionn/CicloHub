@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { AnclajeNoDisponibleError } from '../../estaciones/dominio/errores/anclaje-no-disponible.error';
+import { BicicletaEnOtraEstacionError } from '../../estaciones/dominio/errores/bicicleta-en-otra-estacion.error';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
 import { EstacionDadaDeBajaError } from '../../estaciones/dominio/errores/estacion-dada-de-baja.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
@@ -28,6 +29,12 @@ describe('ErrorTrasladosHttpMapper', () => {
       BicicletaNoEnTransitoError.create(),
       HttpStatus.CONFLICT,
       'BICICLETA_NO_EN_TRANSITO',
+    ],
+    [
+      'bici anclada en otra estación',
+      BicicletaEnOtraEstacionError.create(),
+      HttpStatus.CONFLICT,
+      'BICICLETA_EN_OTRA_ESTACION',
     ],
     [
       'bici sin anclar',

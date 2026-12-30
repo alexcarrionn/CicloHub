@@ -84,7 +84,7 @@ export class AlquileresController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'BICICLETA_NO_DISPONIBLE, LIMITE_USO_DIARIO o LIMITE_USO_SEMANAL',
+      'ALQUILER_ACTIVO, BICICLETA_NO_DISPONIBLE, LIMITE_USO_DIARIO o LIMITE_USO_SEMANAL',
   })
   async crear(
     @Body() datos: CrearAlquilerRequestDto,

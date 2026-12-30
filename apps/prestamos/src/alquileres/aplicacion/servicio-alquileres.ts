@@ -1,5 +1,6 @@
 import { Either } from '@app/shared';
 import { Alquiler } from '../dominio/alquiler';
+import { AlquilerActivoError } from '../dominio/errores/alquiler-activo.error';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { DatosAlquilerNoValidosError } from '../dominio/errores/datos-alquiler-no-validos.error';
@@ -18,14 +19,14 @@ export type ErrorAlquilar =
   | BicicletaNoDisponibleError
   | LimiteUsoDiarioSuperadoError
   | LimiteUsoSemanalSuperadoError
-  | DatosAlquilerNoValidosError;
+  | DatosAlquilerNoValidosError
+  | AlquilerActivoError;
 
 /** Puerto de aplicación para iniciar alquileres. */
 export abstract class ServicioAlquileres {
   /**
-   * Inicia un alquiler si la bicicleta está disponible y no se ha alcanzado
-   * ningún límite de uso. La restricción de otro alquiler activo corresponde
-   * a E3-69.
+   * Inicia un alquiler si el usuario no tiene otro sin devolver, la bicicleta
+   * está disponible y no se ha alcanzado ningún límite de uso.
    */
   abstract alquilar(
     solicitud: SolicitudAlquiler,

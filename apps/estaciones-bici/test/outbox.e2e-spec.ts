@@ -118,10 +118,11 @@ describe('Transactional Outbox de estaciones-bici (pruebas backend)', () => {
       .expect(HttpStatus.CREATED);
   }
 
-  async function recoger(bicicletaId: string) {
+  async function recoger(bicicletaId: string, estacionId: string) {
     return request(app.getHttpServer())
       .post(`/bicicletas/${bicicletaId}/recogida`)
       .set('Authorization', `Bearer ${await tokenGestor()}`)
+      .send({ estacionId })
       .expect(HttpStatus.OK);
   }
 
@@ -214,7 +215,7 @@ describe('Transactional Outbox de estaciones-bici (pruebas backend)', () => {
     const alta = await darDeAltaBicicleta(estacionId);
     const bicicletaId = (alta.body as { id: string }).id;
 
-    await recoger(bicicletaId);
+    await recoger(bicicletaId, estacionId);
 
     const bicicleta = await dataSource
       .getRepository(BicicletaEntity)
@@ -243,7 +244,7 @@ describe('Transactional Outbox de estaciones-bici (pruebas backend)', () => {
     const destino = await darDeAltaEstacion(2);
     const alta = await darDeAltaBicicleta(origen);
     const bicicletaId = (alta.body as { id: string }).id;
-    await recoger(bicicletaId);
+    await recoger(bicicletaId, origen);
     await entregar(bicicletaId, destino);
 
     const mensajesAntes = await mensajesDe(
@@ -402,7 +403,7 @@ describe('Transactional Outbox de estaciones-bici (pruebas backend)', () => {
     const destino = await darDeAltaEstacion(2);
     const alta = await darDeAltaBicicleta(origen);
     const bicicletaId = (alta.body as { id: string }).id;
-    await recoger(bicicletaId);
+    await recoger(bicicletaId, origen);
     const historialAntes = await dataSource.query<{ cantidad: string }[]>(
       'SELECT COUNT(*) AS cantidad FROM "historial_bicicletas" WHERE "bicicleta_id" = $1',
       [bicicletaId],

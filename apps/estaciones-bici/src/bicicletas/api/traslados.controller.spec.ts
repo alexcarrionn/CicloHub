@@ -74,12 +74,17 @@ describe('TrasladosController', () => {
     it('delega en el servicio con el gestor del token y devuelve la bici', async () => {
       recoger.mockResolvedValue(right(biciDePrueba(EstadoBici.EN_TRANSITO)));
 
-      const dto = await controlador.recoger(BICICLETA_ID, usuarioDe(GESTOR_ID));
+      const dto = await controlador.recoger(
+        BICICLETA_ID,
+        { estacionId: ESTACION_ID },
+        usuarioDe(GESTOR_ID),
+      );
 
       expect(recoger).toHaveBeenCalledTimes(1);
       expect(recoger).toHaveBeenCalledWith({
         gestorId: GESTOR_ID,
         bicicletaId: BICICLETA_ID,
+        estacionId: ESTACION_ID,
       });
       expect(dto).toMatchObject({
         id: BICICLETA_ID,
@@ -91,12 +96,13 @@ describe('TrasladosController', () => {
       recoger.mockResolvedValue(left(BicicletaNoEncontradaError.create()));
 
       const excepcion = await controlador
-        .recoger(BICICLETA_ID, usuarioDe())
+        .recoger(BICICLETA_ID, { estacionId: ESTACION_ID }, usuarioDe())
         .catch((lanzada: unknown) => lanzada);
 
       expect(recoger).toHaveBeenCalledWith({
         gestorId: '',
         bicicletaId: BICICLETA_ID,
+        estacionId: ESTACION_ID,
       });
       expect(excepcion).toBeInstanceOf(HttpException);
       expect((excepcion as HttpException).getStatus()).toBe(
@@ -108,7 +114,11 @@ describe('TrasladosController', () => {
       recoger.mockResolvedValue(left(BicicletaNoDisponibleError.create()));
 
       const excepcion = await controlador
-        .recoger(BICICLETA_ID, usuarioDe(GESTOR_ID))
+        .recoger(
+          BICICLETA_ID,
+          { estacionId: ESTACION_ID },
+          usuarioDe(GESTOR_ID),
+        )
         .catch((lanzada: unknown) => lanzada);
 
       expect(codigoDe(excepcion)).toBe('BICICLETA_NO_DISPONIBLE');
@@ -130,6 +140,7 @@ describe('TrasladosController', () => {
         gestorId: GESTOR_ID,
         bicicletaId: BICICLETA_ID,
         estacionId: ESTACION_ID,
+        usuarioId: usuarioDe(GESTOR_ID).usuarioId,
       });
       expect(dto).toMatchObject({ estado: EstadoBici.DISPONIBLE });
     });

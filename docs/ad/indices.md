@@ -40,12 +40,13 @@ Toda consulta de un gestor filtra por `gestor_id`, así que cada tabla que tiene
 | `bicicletas` | `codigo_bicicleta`, único | Que no haya códigos repetidos |
 | `historial_bicicletas` | `(gestor_id, bicicleta_id, llegada_en)` | Histórico de una bici: filtra y además devuelve las filas ya ordenadas |
 | `alquileres` | `bicicleta_id`, único y parcial (`fecha_fin IS NULL`) | Que una bici no tenga dos alquileres abiertos, y saber quién la tiene. Solo contiene los abiertos |
+| `alquileres` | `usuario_id`, único y parcial (`fecha_fin IS NULL`) | Que un usuario no tenga dos alquileres abiertos (E3-69), aunque lleguen dos peticiones a la vez |
 | `alquileres` | `(gestor_id, usuario_id, fecha_inicio)` | Uso de un usuario hoy y esta semana, para los límites, y su histórico ya ordenado |
 | `bicicletas_alquilables` | `(gestor_id, id)` | Copia de las bicis de un gestor |
 | `limites_uso` | `gestor_id`, clave primaria | Límites de un gestor |
 | `outbox` | `(clave, secuencia)`, único, y otro parcial (`publicado_en IS NULL`) | Orden de los eventos de cada agregado. El parcial solo contiene los pendientes, así que no crece con los ya publicados |
 
-La revisión no ha encontrado ninguno que falte, así que no hay migración nueva.
+La revisión de E3-195 no encontró ninguno que faltara. El índice por usuario de `alquileres` se añadió después, con la migración de E3-69.
 
 ### Medición con EXPLAIN ANALYZE
 
@@ -81,5 +82,4 @@ La proyección `incidencias` tiene el índice compuesto `{ gestorId: 1, creadaEn
 
 ## Pendiente
 
-- **Un solo alquiler abierto por usuario:** su índice único parcial va con E3-69, que añade también el error de dominio. Sin él, el segundo alquiler respondería 500.
-- **Particionado mensual de `alquileres`:** el equipo todavía no lo ha decidido. En una tabla particionada, un índice único tiene que incluir la columna de partición, así que dejaría de impedir dos alquileres abiertos de la misma bici si empezaron en meses distintos.
+- **Particionado mensual de `alquileres`:** el equipo todavía no lo ha decidido. En una tabla particionada, un índice único tiene que incluir la columna de partición, así que dejaría de impedir dos alquileres abiertos de la misma bici o del mismo usuario si empezaron en meses distintos.

@@ -97,6 +97,7 @@ describe('Baja y cambio de estado de bicis (E3-111, pruebas backend)', () => {
     await request(app.getHttpServer())
       .post(`/bicicletas/${bicicletaId}/recogida`)
       .set('Authorization', `Bearer ${await tokenGestor()}`)
+      .send({ estacionId })
       .expect(HttpStatus.OK);
   }
 

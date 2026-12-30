@@ -1,5 +1,6 @@
 import { Either, left, right } from '@app/shared';
 import { Alquiler } from '../dominio/alquiler';
+import { AlquilerActivoError } from '../dominio/errores/alquiler-activo.error';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import {
   AlquilerDeUsuario,
@@ -11,19 +12,25 @@ import {
 export class RepositorioAlquileresEnMemoria extends RepositorioAlquileres {
   private readonly alquileres = new Map<string, Alquiler>();
 
-  guardar(
+  async guardar(
     alquiler: Alquiler,
-  ): Promise<Either<BicicletaNoDisponibleError, void>> {
+  ): Promise<Either<BicicletaNoDisponibleError | AlquilerActivoError, void>> {
+    if (
+      alquiler.estaActivo() &&
+      (await this.tieneActivo(alquiler.usuarioId, alquiler.gestorId))
+    ) {
+      return left(AlquilerActivoError.create());
+    }
     const biciActiva = [...this.alquileres.values()].some(
       (existente) =>
         existente.bicicletaId === alquiler.bicicletaId &&
         existente.fin === null,
     );
     if (biciActiva) {
-      return Promise.resolve(left(BicicletaNoDisponibleError.create()));
+      return left(BicicletaNoDisponibleError.create());
     }
     this.alquileres.set(alquiler.id.value, alquiler);
-    return Promise.resolve(right(undefined));
+    return right(undefined);
   }
 
   findFinalizadosDeUsuarioEnPeriodo({
@@ -69,5 +76,16 @@ export class RepositorioAlquileresEnMemoria extends RepositorioAlquileres {
 
   todas(): Alquiler[] {
     return [...this.alquileres.values()];
+  }
+
+  tieneActivo(usuarioId: string, gestorId: string): Promise<boolean> {
+    return Promise.resolve(
+      [...this.alquileres.values()].some(
+        (existente) =>
+          existente.usuarioId === usuarioId &&
+          existente.gestorId === gestorId &&
+          existente.estaActivo(),
+      ),
+    );
   }
 }

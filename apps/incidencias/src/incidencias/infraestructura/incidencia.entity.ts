@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { EstadoIncidencia } from '../dominio/estado-incidencia';
+import { TipoIncidencia } from '../dominio/tipo-incidencia';
 
 /**
  * Documento de la colección `incidencias` de MongoDB: el modelo de lectura
@@ -11,6 +12,9 @@ import { EstadoIncidencia } from '../dominio/estado-incidencia';
 export class IncidenciaEntity {
   @Prop({ type: String, required: true })
   _id!: string;
+
+  @Prop({ type: String, required: true, enum: Object.values(TipoIncidencia) })
+  tipo!: TipoIncidencia;
 
   @Prop({ required: true })
   gestorId!: string;

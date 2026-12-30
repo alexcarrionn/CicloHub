@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
+import { DatoObligatorioError } from '../dominio/errores/dato-obligatorio.error';
 import { Incidencia } from '../dominio/incidencia';
 import { RepositorioIncidencias } from '../dominio/repositorio-incidencias';
-import { idIncidenciaDeAveria } from './id-incidencia';
+import {
+  idIncidenciaDeAveria,
+  idIncidenciaDeEstacionLlena,
+} from './id-incidencia';
 import {
   AveriaRecibida,
   ErrorRegistroAveria,
-  ResultadoRegistroAveria,
+  EstacionLlenaRecibida,
+  ResultadoRegistro,
   ServicioIncidencias,
 } from './servicio-incidencias';
 
@@ -20,9 +25,7 @@ export class ServicioIncidenciasImpl extends ServicioIncidencias {
     idEvento,
     ocurridoEn,
     datos,
-  }: AveriaRecibida): Promise<
-    Either<ErrorRegistroAveria, ResultadoRegistroAveria>
-  > {
+  }: AveriaRecibida): Promise<Either<ErrorRegistroAveria, ResultadoRegistro>> {
     const abierta = Incidencia.abrirPorAveria(
       idIncidenciaDeAveria(idEvento),
       datos,
@@ -33,6 +36,26 @@ export class ServicioIncidenciasImpl extends ServicioIncidencias {
     }
 
     // Si ya existe es que el evento ha llegado repetido: no es un error.
+    const guardada = await this.repositorio.guardar(abierta.value);
+    return right(guardada.isLeft() ? 'YA_REGISTRADA' : 'CREADA');
+  }
+
+  async registrarEstacionLlena({
+    ocurridoEn,
+    datos,
+  }: EstacionLlenaRecibida): Promise<
+    Either<DatoObligatorioError, ResultadoRegistro>
+  > {
+    const abierta = Incidencia.abrirPorEstacionLlena(
+      idIncidenciaDeEstacionLlena(datos.estacionId),
+      datos,
+      ocurridoEn,
+    );
+    if (abierta.isLeft()) {
+      return left(abierta.value);
+    }
+
+    // Si ya existe es que la estación ya tenía su incidencia: no es un error.
     const guardada = await this.repositorio.guardar(abierta.value);
     return right(guardada.isLeft() ? 'YA_REGISTRADA' : 'CREADA');
   }
