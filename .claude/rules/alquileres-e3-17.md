@@ -31,7 +31,7 @@ Esta nota complementa las reglas generales; Jira y las decisiones de dominio sig
 - Las bicicletas `ALQUILADA`, `EN_TRANSITO`, `NO_DISPONIBLE` y `BAJA` no se alquilan. El modelo de dominio vigente no tiene `AVERIADA`: el criterio de Jira se interpreta con `NO_DISPONIBLE`; no añadas un estado nuevo sin una decisión explícita.
 - El día natural y la semana de lunes a domingo se calculan en `Europe/Madrid`. El alquiler cuenta en la fecha local en que empieza. La implementación acumula duración real en milisegundos, sin redondeo.
 - Si no hay fila local de límites, se interpreta como «sin límite», conforme a E3-17/E3-86.
-- E3-17 no implementa el rechazo de un segundo alquiler activo del mismo usuario; esa regla, el índice parcial por usuario y sus pruebas pertenecen a E3-69. La unicidad por bici sí es responsabilidad de E3-17.
+- Un usuario con un alquiler sin devolver no puede iniciar otro (E3-69): 409 `ALQUILER_ACTIVO`. El servicio lo comprueba lo primero, antes de bloquear la bici, y el índice único parcial `UQ_alquileres_usuario_activo` lo garantiza si llegan dos peticiones a la vez.
 - Devolución, reparación/avería, `BicicletaDevuelta`, `LiberarAnclaje`, reservas y bloqueo/reactivación de usuarios quedan fuera de esta historia.
 
 ## Persistencia y eventos
