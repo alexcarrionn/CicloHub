@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { AlquilerActivoError } from '../dominio/errores/alquiler-activo.error';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { DatosAlquilerNoValidosError } from '../dominio/errores/datos-alquiler-no-validos.error';
@@ -28,6 +29,18 @@ describe('ErrorAlquilerHttpMapper', () => {
     expect(respuesta.getResponse()).toEqual({
       codigo: 'BICICLETA_NO_DISPONIBLE',
       mensaje: 'La bicicleta no está disponible',
+    });
+  });
+
+  it('traduce otro alquiler activo al 409 literal de Jira', () => {
+    const respuesta = ErrorAlquilerHttpMapper.aHttp(
+      AlquilerActivoError.create(),
+    );
+
+    expect(respuesta.getStatus()).toBe(HttpStatus.CONFLICT);
+    expect(respuesta.getResponse()).toEqual({
+      codigo: 'ALQUILER_ACTIVO',
+      mensaje: 'Ya tienes un alquiler activo',
     });
   });
 
