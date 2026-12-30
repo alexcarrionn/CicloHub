@@ -84,6 +84,23 @@ locals {
       Condition = { StringEquals = { "aws:RequestedRegion" = "us-east-1" } }
     },
     {
+      # Instalar versiones en la instancia de CicloHub, y solo en ella
+      Effect    = "Allow"
+      Action    = "ssm:SendCommand"
+      Resource  = "arn:aws:ec2:us-east-1:${data.aws_caller_identity.actual.account_id}:instance/*"
+      Condition = { StringEquals = { "ssm:resourceTag/Proyecto" = "CicloHub" } }
+    },
+    {
+      Effect   = "Allow"
+      Action   = "ssm:SendCommand"
+      Resource = "arn:aws:ssm:us-east-1::document/AWS-RunShellScript"
+    },
+    {
+      Effect   = "Allow"
+      Action   = ["ssm:DescribeInstanceInformation", "ssm:GetCommandInvocation"]
+      Resource = "*"
+    },
+    {
       Effect   = "Allow"
       Action   = "s3:PutObject"
       Resource = local.estado

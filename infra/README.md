@@ -1,6 +1,6 @@
 # Infraestructura de CicloHub en AWS
 
-Terraform crea una red, un grupo de seguridad, una IP fija y una instancia EC2. En su primer arranque, `cloud-init` instala Docker, descarga este repositorio y levanta el `docker-compose.yml` del proyecto con las imágenes de GHCR. Después, Watchtower actualiza los contenedores cada vez que `main` publica imágenes nuevas. El porqué de cada decisión está en [`docs/pc/despliegue.md`](../docs/pc/despliegue.md).
+Terraform crea una red, un grupo de seguridad, una IP fija y una instancia EC2. En su primer arranque, `cloud-init` instala Docker, descarga este repositorio y genera las contraseñas. Después, el pipeline levanta con Systems Manager el `docker-compose.yml` del proyecto con las imágenes de GHCR, y lo actualiza con cada cambio en `main`. El porqué de cada decisión está en [`docs/pc/despliegue.md`](../docs/pc/despliegue.md).
 
 | Carpeta | Qué crea | Cuándo se aplica |
 |---|---|---|
@@ -40,7 +40,7 @@ Se entra en `https://<número de cuenta>.signin.aws.amazon.com/console`. No cree
 
 En **Actions > Despliegue en AWS > Run workflow**, sobre `main`:
 
-- **deploy** crea la infraestructura o aplica sus cambios. Termina cuando responden los cuatro microservicios, y deja la dirección en el resumen.
+- **deploy** crea la infraestructura o aplica sus cambios, e instala el último commit de `main`. Termina cuando responden los cuatro microservicios, y deja la dirección en el resumen.
 - **destroy** la borra entera, con sus datos. Quedan el bucket del estado, los roles y los usuarios, que no cuestan casi nada.
 
 Los créditos duran algo más de un mes con la instancia encendida, así que conviene destruirla cuando no se use.
@@ -49,9 +49,10 @@ Los créditos duran algo más de un mes con la instancia encendida, así que con
 
 | Cambio en `main` | Qué pasa |
 |---|---|
-| Código de un servicio | Watchtower lo actualiza en unos 5 minutos desde que termina Release. Los datos se conservan |
-| `docker-compose.yml`, `docker-compose.despliegue.yml`, `db/` o `scripts/crear-topics.sh` | Hay que lanzar `deploy`. **Crea otra instancia y se pierden los datos** |
-| `infra/` | Hay que lanzar `deploy`. El plan de la PR dice si la instancia se reemplaza (`must be replaced`) |
+| Código, Compose, `db/` o topics de Kafka | Se instala solo al terminar Release. Los datos se conservan |
+| `infra/` | Hay que lanzar `deploy`. El plan de la PR dice si la instancia se reemplaza (`must be replaced`). **Si se reemplaza, se pierden los datos** |
+
+Una excepción: `db/postgres/` solo se ejecuta con la base vacía. Si ahí se añade una base de datos, hay que crearla a mano o volver a crear la instancia.
 
 ## Entrar en la instancia
 
@@ -61,7 +62,7 @@ No hay SSH. Se entra desde la consola de AWS, en **EC2 > Conectar > Session Mana
 sudo grep -E 'ADMIN|EJEMPLO' /opt/ciclohub/.env     # cuentas para probar
 sudo tail -n 50 /var/log/cloud-init-output.log      # si algo no arranca
 cd /opt/ciclohub && sudo docker compose ps
-sudo docker compose logs watchtower                 # qué se ha actualizado
+sudo grep IMAGEN .env                               # qué versión hay
 ```
 
 ## Desde tu ordenador
@@ -71,10 +72,14 @@ Con la sesión de AWS iniciada como arriba:
 ```bash
 CUENTA=$(aws sts get-caller-identity --query Account --output text)
 terraform -chdir=infra init -backend-config="bucket=ciclohub-tfstate-$CUENTA"
-terraform -chdir=infra plan -var "commit=$(git rev-parse HEAD)"
+terraform -chdir=infra plan
 ```
 
-Para probar una rama antes de fusionarla hay que subirla, porque la instancia descarga ese commit de GitHub. Con `apply` en lugar de `plan` se despliega su infraestructura, con las imágenes de `main`.
+Para probar una rama antes de fusionarla, súbela, aplica su infraestructura con `terraform -chdir=infra apply` e instala su commit con las imágenes de `main`, porque las ramas no publican las suyas:
+
+```bash
+sh scripts/desplegar-version.sh "$(git rev-parse HEAD)" latest
+```
 
 Las comprobaciones que no necesitan AWS:
 

@@ -95,14 +95,11 @@ resource "aws_instance" "ciclohub" {
   iam_instance_profile   = var.perfil_instancia
 
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
-    commit        = var.commit
-    repositorio   = var.repositorio
-    etiqueta      = var.etiqueta_imagenes
-    datos_ejemplo = var.datos_ejemplo
+    repositorio = var.repositorio
   })
   # cloud-init solo se ejecuta en el primer arranque: si cambia, hay que crear
-  # otra instancia, y los datos de la anterior se pierden. Las imágenes nuevas
-  # no pasan por aquí: las actualiza Watchtower.
+  # otra instancia, y los datos de la anterior se pierden. Las versiones nuevas
+  # no pasan por aquí: las instala el pipeline con Systems Manager.
   user_data_replace_on_change = true
 
   root_block_device {

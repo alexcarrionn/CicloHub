@@ -1,6 +1,7 @@
 name: Despliegue en AWS
 
-# Solo a mano: Actions > Despliegue en AWS > Run workflow.
+# Solo a mano: Actions > Despliegue en AWS > Run workflow. Crea o borra la
+# infraestructura. Las versiones nuevas las instala release.yml.
 on:
   workflow_dispatch:
     inputs:
@@ -9,10 +10,6 @@ on:
         type: choice
         options: [deploy, destroy]
         default: deploy
-      datos_ejemplo:
-        description: 'Cargar los datos de ejemplo (solo deploy)'
-        type: boolean
-        default: true
 
 # Nunca dos a la vez, y sin cancelar: dejaría la infraestructura a medias.
 concurrency:
@@ -31,11 +28,8 @@ jobs:
     timeout-minutes: 40
     env:
       TF_IN_AUTOMATION: 'true'
-      TF_VAR_datos_ejemplo: ${{ inputs.datos_ejemplo }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # para buscar el último cambio del Compose
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: '1.14.8'
@@ -60,55 +54,21 @@ jobs:
       - name: Preparar Terraform
         run: terraform -chdir=infra init -input=false -backend-config="bucket=ciclohub-tfstate-${{ vars.AWS_CUENTA }}"
 
-      # Las imágenes las actualiza Watchtower. La instancia solo se reemplaza,
-      # con pérdida de datos, si cambia algo que se copia al crearla.
-      - name: Elegir el commit de la instancia
-        run: |
-          commit=$(git log -1 --format=%H -- docker-compose.yml docker-compose.despliegue.yml db scripts/crear-topics.sh)
-          echo "TF_VAR_commit=$commit" >> "$GITHUB_ENV"
-
-      - name: Desplegar
+      - name: Aplicar la infraestructura
         if: inputs.accion == 'deploy'
         run: |
           terraform -chdir=infra plan -input=false -out=deploy.tfplan
           terraform -chdir=infra apply -input=false deploy.tfplan
-          echo "URL=$(terraform -chdir=infra output -raw url)" >> "$GITHUB_ENV"
 
-      # Terraform termina cuando existe la instancia, pero cloud-init sigue
-      # instalando Docker y arrancando los contenedores.
-      - name: Esperar a que respondan los cuatro microservicios
+      - name: Instalar la versión y comprobarla
         if: inputs.accion == 'deploy'
-        run: |
-          for i in $(seq 1 80); do
-            if curl -sf -m 10 "$URL/salud/servicios"; then
-              echo
-              exit 0
-            fi
-            echo "Intento $i: todavía no responde"
-            sleep 15
-          done
-          echo "::error::CicloHub no ha respondido en 20 minutos"
-          exit 1
-
-      - name: Prueba de humo
-        if: inputs.accion == 'deploy'
-        run: sh scripts/comprobar-api.sh "$URL"
+        run: sh scripts/desplegar-version.sh "$GITHUB_SHA"
 
       - name: Log de arranque de la instancia
         if: failure() && inputs.accion == 'deploy'
         run: |
           id=$(terraform -chdir=infra output -raw instancia)
           aws ec2 get-console-output --instance-id "$id" --latest --output text | tail -n 150
-
-      - name: Resumen
-        if: inputs.accion == 'deploy'
-        run: |
-          {
-            echo "### CicloHub desplegado"
-            echo "- Pasarela: $URL"
-            echo "- Documentación de la API: $URL/api"
-            echo "- Commit del Compose: \`$TF_VAR_commit\`"
-          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Destruir
         if: inputs.accion == 'destroy'

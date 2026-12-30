@@ -65,19 +65,8 @@ jobs:
       - name: Preparar Terraform
         run: terraform -chdir=infra init -input=false -backend-config="bucket=ciclohub-tfstate-${{ vars.AWS_CUENTA }}"
       - name: Plan
-        env:
-          COMMIT_BASE: ${{ github.event.pull_request.base.sha }}
-        # Se planifica con la versión ya desplegada, para que en el plan salgan
-        # solo los cambios de infraestructura. Si no hay nada, con la de main.
         run: |
-          valor() {
-            terraform -chdir=infra output -json | jq -r --arg n "$1" --arg d "$2" \
-              'if has($n) then .[$n].value | tostring else $d end'
-          }
-          commit=$(valor commit "$COMMIT_BASE")
-          datos=$(valor datos_ejemplo true)
-          terraform -chdir=infra plan -input=false -lock=false -no-color \
-            -var "commit=$commit" -var "datos_ejemplo=$datos" -out=pr.tfplan
+          terraform -chdir=infra plan -input=false -lock=false -no-color -out=pr.tfplan
           terraform -chdir=infra show -no-color pr.tfplan > plan.txt
       - name: Publicar el plan en la PR
         env:

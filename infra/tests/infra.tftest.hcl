@@ -7,10 +7,6 @@ mock_provider "aws" {
   }
 }
 
-variables {
-  commit = "0123456789abcdef0123456789abcdef01234567"
-}
-
 run "solo_expone_la_pasarela" {
   command = plan
 
@@ -25,39 +21,11 @@ run "solo_expone_la_pasarela" {
   }
 }
 
-run "sigue_las_imagenes_de_main" {
+run "cloud_init_prepara_la_instancia" {
   command = plan
-
-  assert {
-    condition     = strcontains(aws_instance.ciclohub.user_data, "IMAGEN_ETIQUETA=latest\"")
-    error_message = "Por defecto se usa latest, que es lo que actualiza Watchtower."
-  }
 
   assert {
     condition     = yamldecode(aws_instance.ciclohub.user_data).runcmd[0][0] == yamldecode(aws_instance.ciclohub.user_data).write_files[0].path
     error_message = "cloud-init tiene que ejecutar el script que escribe."
   }
-}
-
-run "sin_datos_de_ejemplo" {
-  command = plan
-
-  variables {
-    datos_ejemplo = false
-  }
-
-  assert {
-    condition     = strcontains(aws_instance.ciclohub.user_data, "COMPOSE_PROFILES=\"")
-    error_message = "Sin datos de ejemplo no se activa ningún perfil."
-  }
-}
-
-run "rechaza_un_commit_abreviado" {
-  command = plan
-
-  variables {
-    commit = "0123456"
-  }
-
-  expect_failures = [var.commit]
 }
