@@ -16,6 +16,7 @@ import {
   PERSISTENCIA_ESTACIONES_BICI,
 } from '../src/estaciones-bici.module';
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
+import { ConsultaEstadosBicicletasAnclajes } from '../src/estaciones/aplicacion/consulta-estados-bicicletas-anclajes';
 import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
 import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { TransaccionEstaciones } from '../src/estaciones/aplicacion/transaccion-estaciones';
@@ -100,6 +101,8 @@ describe('Anclajes de una estación (E3-110, pruebas backend)', () => {
       // El cambio de estado guarda dentro de una transacción (E3-109)
       .overrideProvider(TransaccionEstaciones)
       .useValue(new TransaccionEstacionesEnMemoria(repositorio))
+      .overrideProvider(ConsultaEstadosBicicletasAnclajes)
+      .useValue({ buscarPorGestor: () => Promise.resolve(new Map()) })
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
@@ -139,6 +142,7 @@ describe('Anclajes de una estación (E3-110, pruebas backend)', () => {
 
     expect(cambio.status).toBe(HttpStatus.OK);
     expect(cambio.body).toMatchObject({ numero: 2, estado: 'AVERIADO' });
+    expect(cambio.body).not.toHaveProperty('bicicletaEstado');
     const cuerpo = (await consultar(estacionId))
       .body as AnclajesEstacionResponseDto;
     expect(cuerpo.capacidadUtil).toBe(2);

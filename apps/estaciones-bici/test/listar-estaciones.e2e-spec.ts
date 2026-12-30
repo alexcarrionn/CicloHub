@@ -20,6 +20,10 @@ import { EventBusPort } from '@app/shared';
 import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { EstacionResponseDto } from '../src/estaciones/api/dto/estacion-response.dto';
+import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
+import { BicicletaEntity } from '../src/bicicletas/infraestructura/bicicleta.entity';
+import { AnclajeEntity } from '../src/estaciones/infraestructura/anclaje.entity';
+import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
@@ -53,6 +57,7 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
     nombre: string,
     latitud: number,
     gestorId = GESTOR_ID,
+    capacidad = 2,
   ): Promise<string> {
     const respuesta = await request(app.getHttpServer())
       .post('/estaciones')
@@ -62,10 +67,22 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
         codigoPostal: '30001',
         latitud,
         longitud: -1.13,
-        capacidad: 2,
+        capacidad,
       })
       .expect(HttpStatus.CREATED);
     return (respuesta.body as EstacionResponseDto).id;
+  }
+
+  async function darDeAltaBicicleta(
+    estacionId: string,
+    gestorId = GESTOR_ID,
+  ): Promise<string> {
+    const respuesta = await request(app.getHttpServer())
+      .post('/bicicletas')
+      .set('Authorization', `Bearer ${await firmar('GESTOR', gestorId)}`)
+      .send({ estacionId, modelo: 'Urbana 3' })
+      .expect(HttpStatus.CREATED);
+    return (respuesta.body as { id: string }).id;
   }
 
   const listar = async (rol: RolToken, gestorId = GESTOR_ID) =>
@@ -127,9 +144,170 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
         longitud: -1.13,
         capacidad: 2,
         estado: 'ACTIVA',
+        tieneHuecosLibres: true,
+        tieneBicisDisponibles: false,
       });
     },
   );
+
+  it('devuelve los indicadores de huecos y bicis DISPONIBLES', async () => {
+    const estacionConHueco = await darDeAlta('Con hueco', 37.97);
+    const estacionLlena = await darDeAlta('Llena', 38.1, GESTOR_ID, 1);
+    const bicicletaId = await darDeAltaBicicleta(estacionLlena);
+
+    const conBiciDisponible = await listar('TRANSPORTISTA');
+
+    expect(conBiciDisponible.status).toBe(HttpStatus.OK);
+    expect(conBiciDisponible.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: estacionConHueco,
+          tieneHuecosLibres: true,
+          tieneBicisDisponibles: false,
+        }),
+        expect.objectContaining({
+          id: estacionLlena,
+          tieneHuecosLibres: false,
+          tieneBicisDisponibles: true,
+        }),
+      ]),
+    );
+
+    await dataSource
+      .getRepository(BicicletaEntity)
+      .update({ id: bicicletaId }, { estado: EstadoBici.NO_DISPONIBLE });
+
+    const sinBiciDisponible = await listar('TRANSPORTISTA');
+
+    expect(sinBiciDisponible.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: estacionLlena,
+          tieneHuecosLibres: false,
+          tieneBicisDisponibles: false,
+        }),
+      ]),
+    );
+  });
+
+  it('un TRANSPORTISTA consulta anclajes de su gestor, pero no de otro gestor', async () => {
+    const estacionId = await darDeAlta('Estación del gestor', 37.97);
+    const otraEstacionId = await darDeAlta(
+      'Estación de otro gestor',
+      38.1,
+      OTRO_GESTOR_ID,
+    );
+
+    const propia = await request(app.getHttpServer())
+      .get(`/estaciones/${estacionId}/anclajes`)
+      .set(
+        'Authorization',
+        `Bearer ${await firmar('TRANSPORTISTA', GESTOR_ID)}`,
+      )
+      .expect(HttpStatus.OK);
+    const ajena = await request(app.getHttpServer())
+      .get(`/estaciones/${otraEstacionId}/anclajes`)
+      .set(
+        'Authorization',
+        `Bearer ${await firmar('TRANSPORTISTA', GESTOR_ID)}`,
+      )
+      .expect(HttpStatus.NOT_FOUND);
+
+    const anclajesPropios = propia.body as AnclajesEstacionResponseDto;
+    expect(anclajesPropios).toMatchObject({ estacionId, capacidad: 2 });
+    expect(anclajesPropios.anclajes).toHaveLength(2);
+    expect(anclajesPropios.anclajes[0]).toMatchObject({
+      estado: 'OPERATIVO',
+      bicicletaId: null,
+      bicicletaEstado: null,
+    });
+    expect(ajena.body).toMatchObject({ codigo: 'ESTACION_NO_ENCONTRADA' });
+  });
+
+  it('devuelve el estado individual de las bicis ancladas sin filtrar estados', async () => {
+    const estacionId = await darDeAlta(
+      'Estación con bicicletas',
+      37.97,
+      GESTOR_ID,
+      5,
+    );
+    const bicicletaIds = await Promise.all(
+      Array.from({ length: 5 }, () => darDeAltaBicicleta(estacionId)),
+    );
+    const estados = Object.values(EstadoBici);
+    const repositorioBicicletas = dataSource.getRepository(BicicletaEntity);
+    await Promise.all(
+      bicicletaIds.map((id, indice) =>
+        repositorioBicicletas.update({ id }, { estado: estados[indice] }),
+      ),
+    );
+    const transportista = await firmar('TRANSPORTISTA', GESTOR_ID);
+
+    const respuesta = await request(app.getHttpServer())
+      .get(`/estaciones/${estacionId}/anclajes`)
+      .set('Authorization', `Bearer ${transportista}`)
+      .expect(HttpStatus.OK);
+
+    const { anclajes } = respuesta.body as AnclajesEstacionResponseDto;
+    expect(
+      new Map(
+        anclajes.map(({ bicicletaId, bicicletaEstado }) => [
+          bicicletaId,
+          bicicletaEstado,
+        ]),
+      ),
+    ).toEqual(new Map(bicicletaIds.map((id, indice) => [id, estados[indice]])));
+  });
+
+  it('no expone el estado de una bicicleta perteneciente a otro gestor', async () => {
+    const estacionId = await darDeAlta('Estación', 37.97, GESTOR_ID, 1);
+    const otraEstacionId = await darDeAlta(
+      'Estación ajena',
+      38.1,
+      OTRO_GESTOR_ID,
+      1,
+    );
+    const bicicletaAjena = await darDeAltaBicicleta(
+      otraEstacionId,
+      OTRO_GESTOR_ID,
+    );
+    const anclaje = await dataSource
+      .getRepository(AnclajeEntity)
+      .findOneByOrFail({ estacion: { id: estacionId }, numero: 1 });
+    await dataSource
+      .getRepository(AnclajeEntity)
+      .update({ bicicletaId: bicicletaAjena }, { bicicletaId: null });
+    await dataSource
+      .getRepository(AnclajeEntity)
+      .update({ id: anclaje.id }, { bicicletaId: bicicletaAjena });
+
+    const respuesta = await request(app.getHttpServer())
+      .get(`/estaciones/${estacionId}/anclajes`)
+      .set(
+        'Authorization',
+        `Bearer ${await firmar('TRANSPORTISTA', GESTOR_ID)}`,
+      )
+      .expect(HttpStatus.OK);
+
+    const cuerpo = respuesta.body as AnclajesEstacionResponseDto;
+    expect(cuerpo.anclajes[0]).toMatchObject({
+      bicicletaId: bicicletaAjena,
+      bicicletaEstado: null,
+    });
+  });
+
+  it('un TRANSPORTISTA puede leer anclajes, pero no modificarlos', async () => {
+    const estacionId = await darDeAlta('Estación de prueba', 37.97);
+
+    await request(app.getHttpServer())
+      .patch(`/estaciones/${estacionId}/anclajes/1`)
+      .set(
+        'Authorization',
+        `Bearer ${await firmar('TRANSPORTISTA', GESTOR_ID)}`,
+      )
+      .send({ estado: 'AVERIADO' })
+      .expect(HttpStatus.FORBIDDEN);
+  });
 
   it('sin estaciones devuelve una lista vacía', async () => {
     const respuesta = await listar('TRANSPORTISTA');

@@ -1,0 +1,18 @@
+<h1 class="mb-4 text-2xl font-bold sm:text-3xl" data-cy="titulo-bicis-en-transito">{{titulo}}</h1>
+
+{{#if actividadDisponible}}
+  {{#if bicisEnTransito.length}}
+    <ul class="lista-bicis-en-transito mt-4" data-cy="bicis-en-transito">
+      {{#each bicisEnTransito}}
+        <li class="tarjeta-actividad rounded-box border border-base-300 p-4" data-cy="bici-en-transito">
+          <span class="font-semibold">{{../textos.bicicleta}}</span>
+          <span>{{this}}</span>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="alert alert-info mt-4" role="status" data-cy="sin-bicis-en-transito">{{textos.sinBicisEnTransito}}</p>
+  {{/if}}
+{{else}}
+  <div class="alert alert-error mt-4" role="alert" data-cy="actividad-no-disponible">{{textos.servidorNoDisponible}}</div>
+{{/if}}

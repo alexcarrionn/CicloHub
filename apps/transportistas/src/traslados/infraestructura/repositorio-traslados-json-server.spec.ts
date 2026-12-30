@@ -1,10 +1,7 @@
 import type { HttpService } from '@nestjs/axios';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { Observable, of, throwError } from 'rxjs';
-import {
-  COLECCIONES,
-  RepositorioTrasladosJsonServer,
-} from './repositorio-traslados-json-server';
+import { RepositorioTrasladosJsonServer } from './repositorio-traslados-json-server';
 
 const RECOGIDA = new Date('2026-12-28T09:00:00Z');
 const ENTREGA = new Date('2026-12-28T09:40:00Z');
@@ -48,7 +45,7 @@ describe('RepositorioTrasladosJsonServer', () => {
         recogidaEn: RECOGIDA,
       },
     ]);
-    expect(http.get).toHaveBeenCalledWith(COLECCIONES.bicisEnTransito, {
+    expect(http.get).toHaveBeenCalledWith('/bicisEnTransito', {
       params: { transportistaId: 't-1' },
     });
   });
@@ -63,7 +60,7 @@ describe('RepositorioTrasladosJsonServer', () => {
       recogidaEn: RECOGIDA,
     });
 
-    expect(http.post).toHaveBeenCalledWith(COLECCIONES.bicisEnTransito, {
+    expect(http.post).toHaveBeenCalledWith('/bicisEnTransito', {
       transportistaId: 't-1',
       bicicletaId: 'bici-1',
       estacionOrigenId: 'e-1',
@@ -92,17 +89,12 @@ describe('RepositorioTrasladosJsonServer', () => {
 
     await repositorio.guardarEntrega(TRASLADO);
 
-    expect(http.post).toHaveBeenCalledWith(
-      COLECCIONES.traslados,
-      TRASLADO_GUARDADO,
-    );
+    expect(http.post).toHaveBeenCalledWith('/traslados', TRASLADO_GUARDADO);
     expect(http.put).not.toHaveBeenCalled();
-    expect(http.get).toHaveBeenCalledWith(COLECCIONES.bicisEnTransito, {
+    expect(http.get).toHaveBeenCalledWith('/bicisEnTransito', {
       params: { transportistaId: 't-1', bicicletaId: 'bici-1' },
     });
-    expect(http.delete).toHaveBeenCalledWith(
-      `${COLECCIONES.bicisEnTransito}/7`,
-    );
+    expect(http.delete).toHaveBeenCalledWith('/bicisEnTransito/7');
   });
 
   describe('guardarEntrega cuando json-server rechaza el traslado', () => {
@@ -113,25 +105,20 @@ describe('RepositorioTrasladosJsonServer', () => {
       http.post.mockReturnValue(rechazado());
       http.get.mockImplementation((ruta: string) =>
         of({
-          data:
-            ruta === COLECCIONES.traslados
-              ? [TRASLADO_GUARDADO]
-              : [{ id: '7' }],
+          data: ruta === '/traslados' ? [TRASLADO_GUARDADO] : [{ id: '7' }],
         }),
       );
 
       await repositorio.guardarEntrega(TRASLADO);
 
-      expect(http.get).toHaveBeenCalledWith(COLECCIONES.traslados, {
+      expect(http.get).toHaveBeenCalledWith('/traslados', {
         params: { id: ID_TRASLADO },
       });
       expect(http.put).toHaveBeenCalledWith(
-        `${COLECCIONES.traslados}/${encodeURIComponent(ID_TRASLADO)}`,
+        `/traslados/${encodeURIComponent(ID_TRASLADO)}`,
         TRASLADO_GUARDADO,
       );
-      expect(http.delete).toHaveBeenCalledWith(
-        `${COLECCIONES.bicisEnTransito}/7`,
-      );
+      expect(http.delete).toHaveBeenCalledWith('/bicisEnTransito/7');
     });
 
     it('si no existe, es que json-server ha fallado: lanza 503 y no quita la bici', async () => {
@@ -156,12 +143,10 @@ describe('RepositorioTrasladosJsonServer', () => {
       recogidaEn: RECOGIDA,
     });
 
-    expect(http.get).toHaveBeenCalledWith(COLECCIONES.bicisEnTransito, {
+    expect(http.get).toHaveBeenCalledWith('/bicisEnTransito', {
       params: { bicicletaId: 'bici-1' },
     });
-    expect(http.delete).toHaveBeenCalledWith(
-      `${COLECCIONES.bicisEnTransito}/9`,
-    );
+    expect(http.delete).toHaveBeenCalledWith('/bicisEnTransito/9');
     expect(http.post).toHaveBeenCalledTimes(1);
   });
 

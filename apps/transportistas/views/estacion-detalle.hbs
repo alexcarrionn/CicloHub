@@ -1,0 +1,78 @@
+<a class="link inline-flex min-h-11 items-center" href="/estaciones" data-cy="volver-estaciones">{{textos.volverEstaciones}}</a>
+
+{{#if detalle}}
+  <div id="detalle-estacion-acciones" data-estacion-id="{{detalle.estacion.id}}" data-error-conexion="{{textos.servidorNoDisponible}}">
+  <h1 class="mt-2 text-2xl font-bold sm:text-3xl" data-cy="titulo-detalle-estacion">{{detalle.estacion.nombre}}</h1>
+  <p class="alert alert-error mt-4" id="error-traslado" role="alert" data-cy="error-traslado" hidden></p>
+  <dl class="indicadores-estacion mt-4" data-cy="indicadores-estacion">
+    <div><dt>{{textos.estadoEstacion}}</dt><dd data-cy="estado-estacion"><span class="badge {{detalle.estacion.estadoBadgeClase}}" data-cy="badge-estado-estacion">{{detalle.estacion.estadoTexto}}</span></dd></div>
+    <div><dt>{{textos.huecosLibres}}</dt><dd data-cy="tiene-huecos-libres">{{#if detalle.estacion.tieneHuecosLibres}}{{textos.si}}{{else}}{{textos.no}}{{/if}}</dd></div>
+    <div><dt>{{textos.bicisDisponibles}}</dt><dd data-cy="tiene-bicis-disponibles">{{#if detalle.estacion.tieneBicisDisponibles}}{{textos.si}}{{else}}{{textos.no}}{{/if}}</dd></div>
+    <div><dt>{{textos.capacidad}}</dt><dd>{{detalle.anclajes.capacidad}}</dd></div>
+    <div><dt>{{textos.capacidadUtil}}</dt><dd>{{detalle.anclajes.capacidadUtil}}</dd></div>
+  </dl>
+
+  <section class="seccion-detalle mt-8" aria-labelledby="titulo-anclajes">
+    <h2 class="text-xl font-semibold" id="titulo-anclajes">{{textos.anclajes}}</h2>
+    <ul class="lista-anclajes mt-3" data-cy="anclajes-estacion">
+      {{#each detalle.anclajes.anclajes}}
+        <li class="anclaje-estacion rounded-box border border-base-300 p-3" data-cy="anclaje" data-estado-anclaje="{{estado}}" data-estado-bicicleta="{{bicicletaEstado}}">
+          <div class="anclaje-cabecera">
+            <span class="font-semibold">{{../textos.anclaje}} {{numero}}</span>
+            <span class="badge {{estadoBadgeClase}}" data-cy="badge-estado-anclaje">{{estadoTexto}}</span>
+          </div>
+          {{#if bicicletaId}}
+            <div class="bicicleta-anclada" data-cy="bicicleta-anclada">
+              <span class="tooltip tooltip-top tooltip-bicicleta" role="img" tabindex="0" aria-label="{{../textos.bicicleta}} {{bicicletaId}}" data-tip="{{bicicletaId}}" data-cy="tooltip-bicicleta">
+                {{> icono-bicicleta clase=bicicletaIconoClase}}
+              </span>
+              <span class="status {{bicicletaEstadoStatusClase}}" aria-hidden="true" data-cy="status-estado-bicicleta"></span>
+              <span class="texto-estado-bicicleta" data-cy="texto-estado-bicicleta">{{#if bicicletaEstadoTexto}}{{bicicletaEstadoTexto}}{{else}}{{../textos.biciEstadoNoDisponible}}{{/if}}</span>
+              {{#if puedeRecoger}}
+                <button class="btn btn-primary min-h-11" type="button" data-accion-traslado="recogida" data-bicicleta-id="{{bicicletaId}}" data-cy="recoger-bicicleta">
+                  {{../textos.recogerBicicleta}}<span class="sr-only">: {{../textos.bicicleta}} {{bicicletaId}}</span>
+                </button>
+              {{/if}}
+            </div>
+          {{else}}
+            <span class="texto-anclaje-vacio" data-cy="anclaje-vacio">{{../textos.sinBicicleta}}</span>
+          {{/if}}
+        </li>
+      {{else}}
+        <li>{{textos.sinAnclajes}}</li>
+      {{/each}}
+    </ul>
+  </section>
+
+  <section class="seccion-detalle mt-8" aria-labelledby="titulo-bicis-transito">
+    <h2 class="text-xl font-semibold" id="titulo-bicis-transito">{{textos.misBicisEnTransito}}</h2>
+    {{#if detalle.bicisEnTransito.length}}
+      <ul class="lista-bicis-en-transito mt-3" data-cy="bicis-en-transito-estacion">
+        {{#each detalle.bicisEnTransito}}
+          <li class="tarjeta-actividad grid gap-3 rounded-box border border-base-300 p-4" data-cy="bici-en-transito" data-bicicleta-id="{{bicicletaId}}" data-estacion-origen-id="{{estacionOrigenId}}">
+            <p><span class="font-semibold">{{../textos.bicicleta}}</span> <span>{{bicicletaId}}</span></p>
+            <p><span class="font-semibold">{{../textos.estacionOrigen}}</span> <span data-cy="origen-bici-en-transito">{{estacionOrigenTexto}}</span></p>
+            {{#if puedeDejar}}
+              <button class="btn btn-outline min-h-11 w-full sm:w-auto" type="button" data-accion-traslado="entrega" data-bicicleta-id="{{bicicletaId}}" data-cy="dejar-bicicleta">
+                {{../textos.dejarBicicleta}}<span class="sr-only">: {{../textos.bicicleta}} {{bicicletaId}}</span>
+              </button>
+            {{/if}}
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p class="alert alert-info mt-3" role="status">{{textos.sinBicisEnTransito}}</p>
+    {{/if}}
+  </section>
+  </div>
+{{else if errorDetalle}}
+  <div class="alert alert-error mt-4" role="alert" data-cy="error-detalle-estacion">{{errorDetalle}}</div>
+{{else if actividadDisponible}}
+  <p class="alert alert-error" role="alert" data-cy="estacion-no-encontrada">{{textos.estacionNoEncontradaDetalle}}</p>
+{{else}}
+  <p class="alert alert-error" role="alert" data-cy="detalle-no-disponible">{{textos.servidorNoDisponible}}</p>
+{{/if}}
+
+{{#if detalle}}
+  <script src="/js/traslados-estacion.js" defer></script>
+{{/if}}

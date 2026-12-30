@@ -22,6 +22,7 @@ import {
   PERSISTENCIA_ESTACIONES_BICI,
 } from '../src/estaciones-bici.module';
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
+import { ConsultaEstadosBicicletasAnclajes } from '../src/estaciones/aplicacion/consulta-estados-bicicletas-anclajes';
 import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
 import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
@@ -102,6 +103,17 @@ describe('Alta de bicicleta (E3-21, pruebas backend)', () => {
       .useModule(SinBaseDeDatosModule)
       .overrideProvider(RepositorioEstaciones)
       .useValue(estaciones)
+      .overrideProvider(ConsultaEstadosBicicletasAnclajes)
+      .useValue({
+        buscarPorGestor: async (gestorId: string, bicicletaIds: string[]) => {
+          const propias = await bicicletas.findByGestor(gestorId);
+          return new Map(
+            propias
+              .filter((bicicleta) => bicicletaIds.includes(bicicleta.id.value))
+              .map((bicicleta) => [bicicleta.id.value, bicicleta.estado]),
+          );
+        },
+      })
       .overrideProvider(Transaccion)
       .useValue(new TransaccionEnMemoria({ bicicletas, estaciones }))
       .overrideProvider(LimitesGestor)
