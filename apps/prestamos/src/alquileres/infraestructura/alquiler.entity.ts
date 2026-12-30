@@ -6,6 +6,10 @@ import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
   unique: true,
   where: '"fecha_fin" IS NULL',
 })
+@Index('UQ_alquileres_usuario_activo', ['usuarioId'], {
+  unique: true,
+  where: '"fecha_fin" IS NULL',
+})
 @Index('IDX_alquileres_gestor_usuario_inicio', [
   'gestorId',
   'usuarioId',

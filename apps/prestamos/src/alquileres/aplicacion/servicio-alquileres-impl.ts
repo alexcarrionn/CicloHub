@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
 import { Alquiler } from '../dominio/alquiler';
+import { AlquilerActivoError } from '../dominio/errores/alquiler-activo.error';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { LimiteUsoDiarioSuperadoError } from '../dominio/errores/limite-uso-diario-superado.error';
@@ -30,6 +31,12 @@ export class ServicioAlquileresImpl extends ServicioAlquileres {
   ): Promise<Either<ErrorAlquilar, Alquiler>> {
     return this.transaccion.ejecutar(
       async ({ alquileres, bicicletas, limitesUso, outbox }) => {
+        if (
+          await alquileres.tieneActivo(solicitud.usuarioId, solicitud.gestorId)
+        ) {
+          return left(AlquilerActivoError.create());
+        }
+
         const bicicleta = await bicicletas.findByIdDeGestorParaModificar(
           solicitud.bicicletaId,
           solicitud.gestorId,
