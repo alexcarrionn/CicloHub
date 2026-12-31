@@ -77,12 +77,17 @@ describe('ClienteRedis', () => {
         connectTimeout: number;
         reconnectStrategy: (reintentos: number) => number;
       };
+      commandOptions: { timeout: number; rejectInFlight: boolean };
     };
 
     expect(instancia).toBeInstanceOf(ClienteRedis);
     expect(opciones.url).toBe('redis://redis-pruebas:6379');
     expect(opciones.socket.connectTimeout).toBe(1000);
     expect(opciones.socket.reconnectStrategy(10)).toBe(2000);
+    expect(opciones.commandOptions).toEqual({
+      timeout: 500,
+      rejectInFlight: true,
+    });
     expect(clienteRedis.on).toHaveBeenCalledWith('error', expect.any(Function));
   });
 
@@ -127,7 +132,7 @@ describe('ClienteRedis', () => {
 
     expect(aviso).toHaveBeenCalledTimes(1);
     expect(aviso).toHaveBeenCalledWith(
-      'Redis no disponible; se consultará PostgreSQL',
+      'Redis no disponible; se consultará a los microservicios',
     );
   });
 

@@ -6,8 +6,6 @@ import {
   PERSISTENCIA_ESTACIONES_BICI,
 } from './estaciones-bici.module';
 import { SinBaseDeDatosModule } from '../test/sin-base-de-datos.module';
-import { ClienteRedisPort } from './estaciones/infraestructura/cliente-redis.port';
-import { ClienteRedisDePrueba } from '../test/cliente-redis-de-prueba';
 import { BusEventosEnMemoria } from '../test/bus-eventos-en-memoria';
 
 describe('SaludController de estaciones y bicicletas', () => {
@@ -26,8 +24,6 @@ describe('SaludController de estaciones y bicicletas', () => {
     })
       .overrideModule(PERSISTENCIA_ESTACIONES_BICI)
       .useModule(SinBaseDeDatosModule)
-      .overrideProvider(ClienteRedisPort)
-      .useValue(new ClienteRedisDePrueba())
       .overrideProvider(EventBusPort)
       .useValue(new BusEventosEnMemoria())
       .compile();

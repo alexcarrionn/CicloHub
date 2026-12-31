@@ -20,7 +20,6 @@ import { EventBusPort } from '@app/shared';
 import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { EstacionResponseDto } from '../src/estaciones/api/dto/estacion-response.dto';
-import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { EstacionEntity } from '../src/estaciones/infraestructura/estacion.entity';
 import { AnclajeEntity } from '../src/estaciones/infraestructura/anclaje.entity';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
@@ -39,20 +38,6 @@ const TABLAS = [
   'bicicletas',
   'estaciones',
 ];
-
-/** Redis en memoria: así se ve si la baja borra el catálogo de cercanas. */
-const cacheRedis = new Map<string, string>();
-const clienteRedisPruebas: ClienteRedisPort = {
-  get: (clave) => Promise.resolve(cacheRedis.get(clave) ?? null),
-  set: (clave, valor) => {
-    cacheRedis.set(clave, valor);
-    return Promise.resolve();
-  },
-  del: (clave) => {
-    cacheRedis.delete(clave);
-    return Promise.resolve();
-  },
-};
 
 /**
  * Editar y dar de baja estaciones (E3-109), contra la base de datos de
@@ -131,8 +116,6 @@ describe('Edición y baja de estaciones (E3-109, pruebas backend)', () => {
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
     })
-      .overrideProvider(ClienteRedisPort)
-      .useValue(clienteRedisPruebas)
       .overrideProvider(EventBusPort)
       .useValue(new BusEventosEnMemoria())
       .compile();
@@ -147,7 +130,6 @@ describe('Edición y baja de estaciones (E3-109, pruebas backend)', () => {
   });
 
   beforeEach(async () => {
-    cacheRedis.clear();
     await vaciarTablas(dataSource, TABLAS);
   });
 
@@ -239,9 +221,8 @@ describe('Edición y baja de estaciones (E3-109, pruebas backend)', () => {
       expect((await filaEstacion(estacion.id)).estado).toBe('BAJA');
     });
 
-    it('deja de aparecer en las estaciones cercanas, aunque estuvieran en la caché', async () => {
+    it('deja de aparecer en las estaciones cercanas', async () => {
       const estacion = await darDeAltaEstacion();
-      // La primera consulta guarda el catálogo del gestor en Redis
       expect(await cercanas()).toEqual([estacion.id]);
 
       await darDeBaja(estacion.id).expect(HttpStatus.OK);

@@ -5,7 +5,7 @@ import type { AnclajesEstacion } from '../dominio/anclajes-estacion';
 import { CatalogoEstaciones } from '../dominio/catalogo-estaciones';
 import type { Estacion } from '../dominio/estacion';
 
-/** Lo que devuelve `GET /estaciones` y usa esta app. */
+/** Lo que devuelve `GET /estaciones/disponibilidad` y usa esta app. */
 export interface EstacionCiclohub {
   id: string;
   nombre: string;
@@ -66,7 +66,7 @@ export class CatalogoEstacionesCiclohub extends CatalogoEstaciones {
   private async pedirEstaciones(): Promise<EstacionCiclohub[]> {
     try {
       return await this.ciclohub.pedir<EstacionCiclohub[]>({
-        url: '/estaciones',
+        url: '/estaciones/disponibilidad',
       });
     } catch (error) {
       // Un listado no tiene errores de negocio: si lo rechaza, la cuenta de la
