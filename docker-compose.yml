@@ -35,7 +35,9 @@ services:
       ESTACIONES_BICI_URL: http://estaciones-bici:3000
       PRESTAMOS_URL: http://prestamos:3000
       INCIDENCIAS_URL: http://incidencias:3000
+      REDIS_URL: redis://redis:6379
     depends_on:
+      redis: { condition: service_healthy }
       usuarios: { condition: service_healthy }
       estaciones-bici: { condition: service_healthy }
       prestamos: { condition: service_healthy }
@@ -80,10 +82,8 @@ services:
     environment:
       <<: *entorno-microservicio
       DATABASE_URL: postgres://estaciones_bici:${POSTGRES_ESTACIONES_BICI_PASSWORD}@postgres:5432/estaciones_bici
-      REDIS_URL: redis://redis:6379
     depends_on:
       postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
       kafka-topics: { condition: service_completed_successfully }
 
   # Relay independiente: reutiliza la imagen y la base de estaciones-bici.
@@ -310,7 +310,7 @@ services:
       mongo-2: { condition: service_healthy }
       mongo-3: { condition: service_healthy }
 
-  # ---- Redis: solo caché cache-aside de estaciones-bici ----
+  # ---- Redis: solo caché cache-aside de la pasarela ----
   redis:
     image: redis:7.4
     restart: unless-stopped

@@ -64,6 +64,7 @@ function estacionDePrueba(): Estacion {
 
 describe('EstacionesController', () => {
   const darDeAlta = jest.fn();
+  const listar = jest.fn();
   const consultarAnclajes = jest.fn();
   const cambiarEstadoAnclaje = jest.fn();
   const editar = jest.fn();
@@ -97,6 +98,7 @@ describe('EstacionesController', () => {
           provide: ServicioEstaciones,
           useValue: {
             darDeAlta,
+            listar,
             consultarAnclajes,
             cambiarEstadoAnclaje,
             editar,
@@ -153,6 +155,18 @@ describe('EstacionesController', () => {
     expect(darDeAlta).toHaveBeenCalledWith({ ...DATOS, gestorId: '' });
   });
 
+  it('lista las estaciones del gestor del token, sin la disponibilidad', async () => {
+    const estacion = estacionDePrueba();
+    listar.mockResolvedValue([estacion]);
+
+    const resultado = await controlador.listar(usuarioDe(GESTOR_ID));
+
+    expect(listar).toHaveBeenCalledWith(GESTOR_ID);
+    expect(resultado).toEqual([
+      { ...DATOS, id: estacion.id.value, estado: 'ACTIVA' },
+    ]);
+  });
+
   it('lista estaciones con disponibilidad usando el gestor del token', async () => {
     const estacion = estacionDePrueba();
     listarResumen.mockResolvedValue([
@@ -163,7 +177,9 @@ describe('EstacionesController', () => {
       },
     ]);
 
-    const resultado = await controlador.listar(usuarioDe(GESTOR_ID));
+    const resultado = await controlador.listarDisponibilidad(
+      usuarioDe(GESTOR_ID),
+    );
 
     expect(listarResumen).toHaveBeenCalledWith(GESTOR_ID);
     expect(resultado).toEqual([

@@ -47,7 +47,6 @@ describe('ServicioEstacionesCercanasImpl (caminos básicos y límites)', () => {
     servicio = new ServicioEstacionesCercanasImpl({
       buscarCatalogoPorGestor,
       contarBicicletasDisponibles,
-      invalidarCatalogo: jest.fn(),
     });
   });
 
