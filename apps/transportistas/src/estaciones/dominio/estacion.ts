@@ -9,4 +9,7 @@ export interface Estacion {
   readonly codigoPostal: string;
   /** Número de anclajes. */
   readonly capacidad: number;
+  readonly estado: 'ACTIVA' | 'BAJA';
+  readonly tieneHuecosLibres: boolean;
+  readonly tieneBicisDisponibles: boolean;
 }

@@ -1,8 +1,9 @@
-import type { ActividadTransportista } from './actividad-transportista';
-import type { Traslado } from './traslado';
+import type { ActividadTransportista } from '../../actividad/dominio/actividad-transportista';
+import type { Traslado } from '../../actividad/dominio/traslado';
+import { ZONA_HORARIA_CICLOHUB } from '../../compartido/zona-horaria';
 
 /** Los meses se cuentan en hora de Madrid, como el resto de CicloHub. */
-export const ZONA_HORARIA_INFORME = 'Europe/Madrid';
+export const ZONA_HORARIA_INFORME = ZONA_HORARIA_CICLOHUB;
 
 export interface TrasladosDelMes {
   /** Mes en formato `AAAA-MM`. */
@@ -48,7 +49,10 @@ export class InformeTransportista {
       ...datos,
       actividad: {
         estacionesInscritas: [...datos.actividad.estacionesInscritas],
-        bicisEnTransito: [...datos.actividad.bicisEnTransito],
+        bicisEnTransito: datos.actividad.bicisEnTransito.map((bici) => ({
+          ...bici,
+          recogidaEn: new Date(bici.recogidaEn.getTime()),
+        })),
         traslados: [...datos.actividad.traslados],
       },
     });
@@ -67,7 +71,9 @@ export class InformeTransportista {
   }
 
   get bicisEnTransito(): readonly string[] {
-    return this.datos.actividad.bicisEnTransito;
+    return this.datos.actividad.bicisEnTransito.map(
+      ({ bicicletaId }) => bicicletaId,
+    );
   }
 
   get totalTraslados(): number {

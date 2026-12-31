@@ -22,11 +22,13 @@ import {
   urlBaseDePruebas,
   vaciarTablas,
 } from '@app/persistencia/pruebas';
-import { DataSource } from 'typeorm';
+import { DataSource, IsNull } from 'typeorm';
 import { DevolucionResponseDto } from '../src/alquileres/api/dto/devolucion-response.dto';
 import { Reloj } from '../src/alquileres/aplicacion/reloj';
 import { MINUTOS_EXTRA_ESTACION_LLENA } from '../src/alquileres/dominio/alquiler';
+import { EstadoBicicletaAlquilable } from '../src/alquileres/dominio/estado-bicicleta-alquilable';
 import { AlquilerEntity } from '../src/alquileres/infraestructura/alquiler.entity';
+import { BicicletaAlquilableEntity } from '../src/alquileres/infraestructura/bicicleta-alquilable.entity';
 import { configurarApp } from '../src/configurar-app';
 import { PrestamosModule } from '../src/prestamos.module';
 
@@ -36,6 +38,7 @@ const OTRO_GESTOR_ID = '9f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const USUARIO_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 const OTRO_USUARIO_ID = '7f1c2c1e-5d0b-4a52-9a3e-0c6f3d1b7a10';
 const BICICLETA_ID = 'c56a4180-65aa-42ec-a945-5fd21dec0538';
+const OTRA_BICICLETA_ID = 'd67b5291-76bb-43fd-8a56-6fe32efd1649';
 const ESTACION_B = '2a7c1e44-9b0d-4f3e-8c21-5d6e7f8a9b0c';
 const INICIO = new Date('2026-12-28T10:00:00.000Z');
 const AHORA = new Date('2026-12-28T10:25:00.000Z');
@@ -238,6 +241,31 @@ describe('POST /alquileres/:id/devolucion (E3-72, pruebas backend)', () => {
             averiada: false,
           },
         },
+      ]);
+    });
+  });
+
+  describe('Escenario: alquilar tras devolver (E3-69)', () => {
+    it('201: después de devolver la bici puede alquilar otra', async () => {
+      await dataSource.getRepository(BicicletaAlquilableEntity).save({
+        id: OTRA_BICICLETA_ID,
+        gestorId: GESTOR_ID,
+        estado: EstadoBicicletaAlquilable.DISPONIBLE,
+      });
+      const devolucion = await devolver(await alquilerActivo());
+      expect(devolucion.status).toBe(HttpStatus.OK);
+
+      const respuesta = await request(app.getHttpServer())
+        .post('/alquileres')
+        .set('Authorization', `Bearer ${await tokenUsuario()}`)
+        .send({ bicicletaId: OTRA_BICICLETA_ID });
+
+      expect(respuesta.status).toBe(HttpStatus.CREATED);
+      const abiertos = await dataSource
+        .getRepository(AlquilerEntity)
+        .findBy({ usuarioId: USUARIO_ID, fin: IsNull() });
+      expect(abiertos.map(({ bicicletaId }) => bicicletaId)).toEqual([
+        OTRA_BICICLETA_ID,
       ]);
     });
   });

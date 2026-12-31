@@ -38,6 +38,10 @@ export interface TextosAplicacion {
   ningunaMiaCoincide: string;
   otrasEstaciones: string;
   sinOtrasEstaciones: string;
+  verVistaLista: string;
+  verVistaCuadricula: string;
+  vistaLista: string;
+  vistaCuadricula: string;
   codigoPostal: string;
   anclajes: string;
   inscribirme: string;
@@ -48,6 +52,42 @@ export interface TextosAplicacion {
   estacionNoDisponible: string;
   ayudaNoDisponible: string;
   estacionNoInscrita: string;
+  bicisEnTransito: string;
+  sinBicisEnTransito: string;
+  traslados: string;
+  sinTraslados: string;
+  detalleEstacion: string;
+  verDetalles: string;
+  estadoEstacion: string;
+  estacionActiva: string;
+  estacionBaja: string;
+  anclajeOperativo: string;
+  anclajeAveriado: string;
+  biciDisponible: string;
+  biciAlquilada: string;
+  biciEnTransito: string;
+  biciNoDisponible: string;
+  biciBaja: string;
+  biciEstadoNoDisponible: string;
+  huecosLibres: string;
+  bicisDisponibles: string;
+  si: string;
+  no: string;
+  anclaje: string;
+  bicicleta: string;
+  sinBicicleta: string;
+  misBicisEnTransito: string;
+  estacionNoEncontradaDetalle: string;
+  recogerBicicleta: string;
+  dejarBicicleta: string;
+  estacionOrigen: string;
+  estacionDestino: string;
+  estacionTrasladoNoDisponible: string;
+  fechaTraslado: string;
+  sinAnclajes: string;
+  volverEstaciones: string;
+  capacidad: string;
+  capacidadUtil: string;
   errores: Readonly<Record<CodigoErrorCampo, string>>;
 }
 
@@ -92,6 +132,10 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     ningunaMiaCoincide: 'Ninguna de tus estaciones coincide con la búsqueda.',
     otrasEstaciones: 'Otras estaciones',
     sinOtrasEstaciones: 'No hay más estaciones.',
+    verVistaLista: 'Ver como lista',
+    verVistaCuadricula: 'Ver como cuadrícula',
+    vistaLista: 'Vista de lista',
+    vistaCuadricula: 'Vista de cuadrícula',
     codigoPostal: 'Código postal',
     anclajes: 'Anclajes',
     inscribirme: 'Inscribirme',
@@ -105,6 +149,42 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
       'Esta estación ya no está disponible. Recarga la página.',
     estacionNoInscrita:
       'No estás en esta estación. Inscríbete para recoger o dejar bicis.',
+    bicisEnTransito: 'Mis bicis en tránsito',
+    sinBicisEnTransito: 'No tienes bicis en tránsito.',
+    traslados: 'Mis traslados',
+    sinTraslados: 'Todavía no has hecho ningún traslado.',
+    detalleEstacion: 'Detalle de estación',
+    verDetalles: 'Ver detalles',
+    estadoEstacion: 'Estado',
+    estacionActiva: 'Activa',
+    estacionBaja: 'Fuera de servicio',
+    anclajeOperativo: 'Operativo',
+    anclajeAveriado: 'Averiado',
+    biciDisponible: 'Disponible',
+    biciAlquilada: 'Alquilada',
+    biciEnTransito: 'En tránsito',
+    biciNoDisponible: 'No disponible',
+    biciBaja: 'Dada de baja',
+    biciEstadoNoDisponible: 'Estado no disponible',
+    huecosLibres: 'Tiene huecos libres',
+    bicisDisponibles: 'Tiene bicis disponibles',
+    si: 'Sí',
+    no: 'No',
+    anclaje: 'Anclaje',
+    bicicleta: 'Bicicleta',
+    sinBicicleta: 'Sin bicicleta',
+    misBicisEnTransito: 'Mis bicis en tránsito',
+    estacionNoEncontradaDetalle: 'No se ha encontrado esta estación.',
+    recogerBicicleta: 'Recoger',
+    dejarBicicleta: 'Dejar aquí',
+    estacionOrigen: 'Estación de origen',
+    estacionDestino: 'Estación de destino',
+    estacionTrasladoNoDisponible: 'Estación no disponible',
+    fechaTraslado: 'Fecha',
+    sinAnclajes: 'Esta estación no tiene anclajes.',
+    volverEstaciones: 'Volver a mis estaciones',
+    capacidad: 'Capacidad total',
+    capacidadUtil: 'Anclajes operativos',
     errores: {
       nombreObligatorio: 'Escribe tu nombre completo.',
       emailObligatorio: 'Escribe tu email.',
@@ -151,6 +231,10 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     ningunaMiaCoincide: 'None of your stations match the search.',
     otrasEstaciones: 'Other stations',
     sinOtrasEstaciones: 'There are no more stations.',
+    verVistaLista: 'Show list view',
+    verVistaCuadricula: 'Show grid view',
+    vistaLista: 'List view',
+    vistaCuadricula: 'Grid view',
     codigoPostal: 'Postcode',
     anclajes: 'Docks',
     inscribirme: 'Register',
@@ -164,6 +248,42 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
       'This station is no longer available. Reload the page.',
     estacionNoInscrita:
       'You are not registered at this station. Register to pick up or drop off bikes.',
+    bicisEnTransito: 'My bikes in transit',
+    sinBicisEnTransito: 'You have no bikes in transit.',
+    traslados: 'My transfers',
+    sinTraslados: 'You have not made any transfers yet.',
+    detalleEstacion: 'Station details',
+    verDetalles: 'View details',
+    estadoEstacion: 'Status',
+    estacionActiva: 'Active',
+    estacionBaja: 'Out of service',
+    anclajeOperativo: 'Operational',
+    anclajeAveriado: 'Faulty',
+    biciDisponible: 'Available',
+    biciAlquilada: 'Rented',
+    biciEnTransito: 'In transit',
+    biciNoDisponible: 'Unavailable',
+    biciBaja: 'Retired',
+    biciEstadoNoDisponible: 'Status unavailable',
+    huecosLibres: 'Has free docks',
+    bicisDisponibles: 'Has bikes available',
+    si: 'Yes',
+    no: 'No',
+    anclaje: 'Dock',
+    bicicleta: 'Bike',
+    sinBicicleta: 'No bike',
+    misBicisEnTransito: 'My bikes in transit',
+    estacionNoEncontradaDetalle: 'This station could not be found.',
+    recogerBicicleta: 'Pick up',
+    dejarBicicleta: 'Drop off here',
+    estacionOrigen: 'Origin station',
+    estacionDestino: 'Destination station',
+    estacionTrasladoNoDisponible: 'Station unavailable',
+    fechaTraslado: 'Date',
+    sinAnclajes: 'This station has no docks.',
+    volverEstaciones: 'Back to my stations',
+    capacidad: 'Total capacity',
+    capacidadUtil: 'Operational docks',
     errores: {
       nombreObligatorio: 'Enter your full name.',
       emailObligatorio: 'Enter your email.',

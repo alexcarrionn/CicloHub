@@ -4,9 +4,9 @@ import {
   FECHA_INFORME,
   TRANSPORTISTA,
 } from '../../../test/datos/actividad';
-import { ActividadNoDisponibleError } from '../dominio/actividad-no-disponible.error';
+import { ActividadNoDisponibleError } from '../../actividad/dominio/actividad-no-disponible.error';
 import type { InformeTransportista } from '../dominio/informe-transportista';
-import type { RepositorioActividad } from '../dominio/repositorio-actividad';
+import type { RepositorioActividad } from '../../actividad/dominio/repositorio-actividad';
 import type { GeneradorInformePdf } from './generador-informe-pdf';
 import { ServicioInformesImpl } from './servicio-informes-impl';
 

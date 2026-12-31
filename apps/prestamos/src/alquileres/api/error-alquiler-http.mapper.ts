@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ErrorAlquilar } from '../aplicacion/servicio-alquileres';
+import { AlquilerActivoError } from '../dominio/errores/alquiler-activo.error';
 import { BicicletaNoDisponibleError } from '../dominio/errores/bicicleta-no-disponible.error';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { DatosAlquilerNoValidosError } from '../dominio/errores/datos-alquiler-no-validos.error';
@@ -44,6 +45,12 @@ export class ErrorAlquilerHttpMapper {
     if (error instanceof DatosAlquilerNoValidosError) {
       return new BadRequestException({
         codigo: 'DATOS_ALQUILER_NO_VALIDOS',
+        mensaje,
+      });
+    }
+    if (error instanceof AlquilerActivoError) {
+      return new ConflictException({
+        codigo: 'ALQUILER_ACTIVO',
         mensaje,
       });
     }

@@ -25,6 +25,9 @@ function estacionAleatoria(numero: number): Estacion {
     nombre: `${elegir(VIAS)} ${elegir(NOMBRES)}, ${1 + entero(30)}`,
     codigoPostal: `300${10 + entero(10)}`,
     capacidad: 1 + entero(20),
+    estado: 'ACTIVA',
+    tieneHuecosLibres: true,
+    tieneBicisDisponibles: false,
   };
 }
 

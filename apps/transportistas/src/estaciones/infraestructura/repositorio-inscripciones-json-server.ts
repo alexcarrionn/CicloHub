@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import {
   COLECCIONES,
   type InscripcionJson,
-} from '../../informes/infraestructura/repositorio-actividad-json-server';
+} from '../../compartido/infraestructura/colecciones-json-server';
 import { pedir } from '../../transportistas/infraestructura/pedir';
 import { RepositorioInscripciones } from '../dominio/repositorio-inscripciones';
 

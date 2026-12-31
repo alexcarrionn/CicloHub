@@ -84,4 +84,14 @@ describe('Índices por gestor de prestamos (E3-195, pruebas backend)', () => {
       /^CREATE UNIQUE INDEX .*\(bicicleta_id\) WHERE \(fecha_fin IS NULL\)$/,
     );
   });
+
+  it('un índice único y parcial impide que un usuario tenga dos alquileres abiertos (E3-69)', async () => {
+    const [indice] = await dataSource.query<{ indexdef: string }[]>(
+      `SELECT indexdef FROM pg_indexes WHERE indexname = 'UQ_alquileres_usuario_activo'`,
+    );
+
+    expect(indice.indexdef).toMatch(
+      /^CREATE UNIQUE INDEX .*\(usuario_id\) WHERE \(fecha_fin IS NULL\)$/,
+    );
+  });
 });
