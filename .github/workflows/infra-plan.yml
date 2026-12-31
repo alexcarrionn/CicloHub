@@ -32,24 +32,19 @@ jobs:
         run: terraform -chdir=infra fmt -check -recursive -diff
       - name: Validar
         run: |
-          for carpeta in infra infra/cuenta; do
-            terraform -chdir=$carpeta init -backend=false -input=false
-            terraform -chdir=$carpeta validate
-          done
+          terraform -chdir=infra init -backend=false -input=false
+          terraform -chdir=infra validate
       - name: Pruebas con AWS simulado
-        run: |
-          terraform -chdir=infra test
-          terraform -chdir=infra/cuenta test
+        run: terraform -chdir=infra test
 
   plan:
     needs: validar
-    # Una PR desde un fork no puede identificarse ante AWS
+    # Una PR desde un fork no recibe las credenciales
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # entrar en AWS sin claves
       pull-requests: write # comentar el plan
     steps:
       - uses: actions/checkout@v4
@@ -58,17 +53,41 @@ jobs:
           terraform_version: ${{ env.TERRAFORM_VERSION }}
           terraform_wrapper: false
       - uses: aws-actions/configure-aws-credentials@v6
+        # Con el laboratorio cerrado falla. Se avisa en la PR en vez de bloquearla
+        continue-on-error: true
         with:
-          role-to-assume: arn:aws:iam::${{ vars.AWS_CUENTA }}:role/ciclohub-plan
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: us-east-1
           mask-aws-account-id: true
+      - name: Comprobar si el laboratorio está abierto
+        id: laboratorio
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if aws ec2 describe-vpcs > /dev/null; then
+            echo "abierto=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::warning::El laboratorio de AWS está cerrado: no se ha hecho el plan."
+          {
+            echo "### Plan de Terraform"
+            echo
+            echo "**No se ha hecho: el laboratorio de AWS está cerrado.** Inícialo, ejecuta \`scripts/subir-credenciales-aws.sh\` y relanza este workflow."
+          } > comentario.md
+          gh pr comment "$PR" --body-file comentario.md --edit-last --create-if-none
       - name: Preparar Terraform
-        run: terraform -chdir=infra init -input=false -backend-config="bucket=ciclohub-tfstate-${{ vars.AWS_CUENTA }}"
+        if: steps.laboratorio.outputs.abierto == 'true'
+        run: sh scripts/preparar-estado.sh
       - name: Plan
+        if: steps.laboratorio.outputs.abierto == 'true'
         run: |
           terraform -chdir=infra plan -input=false -lock=false -no-color -out=pr.tfplan
           terraform -chdir=infra show -no-color pr.tfplan > plan.txt
       - name: Publicar el plan en la PR
+        if: steps.laboratorio.outputs.abierto == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}

@@ -9,8 +9,8 @@ terraform {
     }
   }
 
-  # El bucket lleva el número de cuenta, así que se pasa al hacer init (ver
-  # infra/README.md).
+  # El bucket lleva el número de cuenta, así que lo pasa
+  # scripts/preparar-estado.sh al hacer init.
   backend "s3" {
     key          = "ciclohub/terraform.tfstate"
     region       = "us-east-1"

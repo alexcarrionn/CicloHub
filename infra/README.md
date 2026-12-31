@@ -2,54 +2,38 @@
 
 Terraform crea una red, un grupo de seguridad, una IP fija y una instancia EC2. En su primer arranque, `cloud-init` instala Docker, descarga este repositorio y genera las contraseñas. Después, el pipeline levanta con Systems Manager el `docker-compose.yml` del proyecto con las imágenes de GHCR, y lo actualiza con cada cambio en `main`. El porqué de cada decisión está en [`docs/pc/despliegue.md`](../docs/pc/despliegue.md).
 
-| Carpeta | Qué crea | Cuándo se aplica |
-|---|---|---|
-| `infra/cuenta/` | El acceso de GitHub a AWS, los roles y el usuario del profesor | Una vez, a mano |
-| `infra/` | La red y la instancia | Desde el workflow de despliegue |
+## Antes de empezar: el laboratorio
 
-## Preparar la cuenta (una vez)
+Se despliega en el laboratorio de AWS Academy de una persona del equipo. Sus credenciales caducan con la sesión, así que **hay que hacer esto cada vez que se inicia**:
 
-Hace falta una cuenta de AWS con el plan gratis. Solo lo tienen las cuentas nuevas de quien no haya tenido otra antes. Al crearla, activa el MFA del usuario raíz y una alerta de presupuesto.
-
-Con Terraform y la CLI de AWS (2.32 o posterior) instalados, desde la raíz del repositorio y en Git Bash:
+1. En el laboratorio, **Start Lab** y esperar a que el círculo esté en verde.
+2. En **AWS Details > AWS CLI > Show**, copiar el bloque y pegarlo en `~/.aws/credentials`.
+3. Desde la raíz del repositorio y en Git Bash, con la CLI de AWS y la de GitHub (`gh`) instaladas:
 
 ```bash
-aws login --region us-east-1                             # abre el navegador
-eval "$(aws configure export-credentials --format env)"  # para que Terraform las use
-sh scripts/preparar-cuenta-aws.sh                        # enseña el plan y pide confirmación
+sh scripts/subir-credenciales-aws.sh
 ```
 
-Al terminar, el script muestra la orden que guarda el número de cuenta en la variable `AWS_CUENTA` de GitHub. No hay que guardar ninguna clave.
+El script comprueba que valen y las guarda como secretos del repositorio en GitHub. No se copian en ningún otro sitio.
 
-### Usuarios
+Hay que usar siempre el mismo laboratorio. Cada uno es una cuenta distinta, con su propio estado de Terraform: desde otro, `destroy` no encontraría lo desplegado.
 
-| Usuario | Para qué | Permisos | Quién lo crea |
-|---|---|---|---|
-| `ciclohub-equipo` | Que el equipo mire o arregle algo a mano | Administrador | A mano, en la consola |
-| `ciclohub-profesor` | Que el profesor vea lo desplegado | Solo lectura | El script, sin contraseña |
-
-El del equipo está fuera de Terraform para no perder el acceso pase lo que pase con la infraestructura. Se crea en **IAM > Usuarios > Crear usuario**, con acceso a la consola y la política `AdministratorAccess`. Después se activa el MFA: admite varios dispositivos, así que cada persona puede añadir el suyo.
-
-Al del profesor se le da acceso en **IAM > Usuarios > ciclohub-profesor > Credenciales de seguridad > Habilitar el acceso a la consola**, marcando que haya que cambiar la contraseña en el primer acceso.
-
-Las contraseñas se generan y se pasan por un canal privado. Nunca por el repositorio, Jira ni la memoria.
-
-Se entra en `https://<número de cuenta>.signin.aws.amazon.com/console`. No crees claves de acceso para ninguno. Lo que gestiona Terraform no se cambia a mano, porque el siguiente `deploy` lo desharía.
+Al terminar la sesión, AWS para la instancia, y al iniciar la siguiente la arranca. Los contenedores se levantan solos y los datos se conservan. **No uses Reset**, que borra la cuenta entera.
 
 ## Desplegar y destruir
 
 En **Actions > Despliegue en AWS > Run workflow**, sobre `main`:
 
 - **deploy** crea la infraestructura o aplica sus cambios, e instala el último commit de `main`. Termina cuando responden los cuatro microservicios, y deja la dirección en el resumen.
-- **destroy** la borra entera, con sus datos. Quedan el bucket del estado, los roles y los usuarios, que no cuestan casi nada.
+- **destroy** la borra entera, con sus datos. Queda el bucket del estado, que no cuesta casi nada.
 
-Los créditos duran algo más de un mes con la instancia encendida, así que conviene destruirla cuando no se use.
+La instancia gasta presupuesto del laboratorio mientras está encendida, así que conviene destruirla cuando no se use.
 
 ### Qué se actualiza solo y qué no
 
 | Cambio en `main` | Qué pasa |
 |---|---|
-| Código, Compose, `db/` o topics de Kafka | Se instala solo al terminar Release. Los datos se conservan |
+| Código, Compose, `db/` o topics de Kafka | Se instala solo al terminar Release, si el laboratorio está abierto. Los datos se conservan |
 | `infra/` | Hay que lanzar `deploy`. El plan de la PR dice si la instancia se reemplaza (`must be replaced`). **Si se reemplaza, se pierden los datos** |
 
 Una excepción: `db/postgres/` solo se ejecuta con la base vacía. Si ahí se añade una base de datos, hay que crearla a mano o volver a crear la instancia.
@@ -67,11 +51,10 @@ sudo grep IMAGEN .env                               # qué versión hay
 
 ## Desde tu ordenador
 
-Con la sesión de AWS iniciada como arriba:
+Con el laboratorio iniciado y las credenciales pegadas como arriba:
 
 ```bash
-CUENTA=$(aws sts get-caller-identity --query Account --output text)
-terraform -chdir=infra init -backend-config="bucket=ciclohub-tfstate-$CUENTA"
+sh scripts/preparar-estado.sh
 terraform -chdir=infra plan
 ```
 
@@ -86,5 +69,4 @@ Las comprobaciones que no necesitan AWS:
 ```bash
 terraform -chdir=infra fmt -check -recursive
 terraform -chdir=infra init -backend=false && terraform -chdir=infra test
-terraform -chdir=infra/cuenta init -backend=false && terraform -chdir=infra/cuenta test
 ```

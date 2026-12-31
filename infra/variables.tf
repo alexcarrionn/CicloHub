@@ -5,9 +5,9 @@ variable "repositorio" {
 }
 
 variable "tipo_instancia" {
-  description = "Tipo de la instancia EC2. Los contenedores ocupan unos 2 GB en reposo; con 8 GB queda margen. Es de los tipos que admite el plan gratis de AWS."
+  description = "Tipo de la instancia EC2. Los contenedores ocupan unos 2 GB en reposo; con 8 GB queda margen. El laboratorio de AWS Academy no admite tipos mayores que large."
   type        = string
-  default     = "m7i-flex.large"
+  default     = "t3.large"
 }
 
 variable "disco_gb" {
@@ -17,9 +17,9 @@ variable "disco_gb" {
 }
 
 variable "perfil_instancia" {
-  description = "Perfil de IAM de la instancia. Lo crea infra/cuenta."
+  description = "Perfil de IAM de la instancia. Viene creado en el laboratorio, que no deja crear roles."
   type        = string
-  default     = "ciclohub-instancia"
+  default     = "LabInstanceProfile"
 }
 
 variable "origen_permitido" {

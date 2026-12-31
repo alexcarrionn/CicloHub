@@ -2,6 +2,9 @@ name: Despliegue en AWS
 
 # Solo a mano: Actions > Despliegue en AWS > Run workflow. Crea o borra la
 # infraestructura. Las versiones nuevas las instala release.yml.
+#
+# Antes hay que iniciar el laboratorio de AWS Academy y subir sus credenciales
+# (ver infra/README.md).
 on:
   workflow_dispatch:
     inputs:
@@ -18,7 +21,6 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write # entrar en AWS sin claves
 
 jobs:
   terraform:
@@ -36,9 +38,18 @@ jobs:
           terraform_wrapper: false
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: arn:aws:iam::${{ vars.AWS_CUENTA }}:role/ciclohub-despliegue
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: us-east-1
           mask-aws-account-id: true
+
+      - name: Comprobar que el laboratorio está abierto
+        run: |
+          aws ec2 describe-vpcs > /dev/null || {
+            echo "::error::Las credenciales no valen. Inicia el laboratorio y ejecuta scripts/subir-credenciales-aws.sh"
+            exit 1
+          }
 
       - name: Comprobar que las imágenes de este commit están publicadas
         if: inputs.accion == 'deploy'
@@ -52,7 +63,7 @@ jobs:
           done
 
       - name: Preparar Terraform
-        run: terraform -chdir=infra init -input=false -backend-config="bucket=ciclohub-tfstate-${{ vars.AWS_CUENTA }}"
+        run: sh scripts/preparar-estado.sh
 
       - name: Aplicar la infraestructura
         if: inputs.accion == 'deploy'
