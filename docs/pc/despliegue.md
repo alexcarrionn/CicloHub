@@ -6,7 +6,7 @@ En este documento se explica cómo se despliega CicloHub en AWS. Comparamos dos 
 
 - Al fusionar en `main`, `release.yml` publica en GHCR una imagen por servicio con la etiqueta del commit.
 - El sistema completo ya se levanta con Docker Compose: la pasarela, cuatro microservicios, tres procesos que publican los eventos del Outbox, PostgreSQL, MongoDB con tres nodos, KurrentDB, Redis y Kafka.
-- Usamos una cuenta de AWS con el plan gratis: 100 $ en créditos al abrirla, un máximo de seis meses y solo algunos tipos de instancia. Descartamos el laboratorio de AWS Academy porque sus credenciales caducan con cada sesión y no deja crear roles de IAM.
+- Usamos el laboratorio de AWS Academy (Learner Lab), el mismo de las prácticas. No necesita tarjeta, pero condiciona el diseño: no deja crear usuarios ni roles de IAM, las credenciales caducan con cada sesión y, al cerrarla, la instancia se para.
 
 ## 2. Arquitectura implementada: una instancia EC2
 
@@ -14,7 +14,7 @@ En este documento se explica cómo se despliega CicloHub en AWS. Comparamos dos 
 flowchart LR
   U[Cliente] -->|HTTP 80| EIP[IP elástica]
   subgraph VPC[VPC, subred pública]
-    subgraph EC2[EC2 m7i-flex.large con Docker Compose]
+    subgraph EC2[EC2 t3.large con Docker Compose]
       G[Pasarela] --> M[4 microservicios]
       G --> R[(Redis)]
       M --> D[(PostgreSQL, MongoDB, KurrentDB)]
@@ -33,10 +33,11 @@ Todo está en `infra/`. Las decisiones principales son:
 | Reutilizar el `docker-compose.yml` de desarrollo | Se despliega lo mismo que probamos en local. `docker-compose.despliegue.yml` solo cambia dos cosas: usa las imágenes publicadas en vez de construirlas y sirve la pasarela en el puerto 80 |
 | `cloud-init` para preparar la máquina | En el primer arranque instala Docker, descarga el repositorio y genera las contraseñas. No hace falta conectarse a la máquina |
 | Systems Manager para instalar las versiones | El pipeline ordena a la instancia que pase a un commit concreto. La instancia no se reemplaza y los datos se conservan, aunque cambie el Compose. Y no hay que abrir ningún puerto |
-| `m7i-flex.large` (8 GB) | En reposo, los contenedores ocupan unos 2 GB medidos en local. Queda margen para la carga, y es de los tipos que admite el plan gratis |
+| `t3.large` (8 GB) | En reposo, los contenedores ocupan unos 2 GB medidos en local. Queda margen para la carga, y es de los tipos que admite el laboratorio |
 | Solo está abierto el puerto 80 | No hay SSH. Para entrar se usa Session Manager, que no necesita abrir puertos ni repartir claves |
 | Las contraseñas se generan en la instancia | No pasan por GitHub ni quedan en el estado de Terraform |
 | IMDSv2 con un solo salto | Un contenedor comprometido no puede pedir las credenciales de la instancia |
+| Perfil `LabInstanceProfile` | Es el que trae el laboratorio. Da permiso a la instancia para recibir órdenes de Systems Manager |
 
 ## 3. El pipeline
 
@@ -60,16 +61,16 @@ flowchart TB
 | Workflow | Cuándo se ejecuta | Qué hace |
 |---|---|---|
 | `infra-plan.yml` | En las PR que cambian la infraestructura | Valida Terraform y publica el plan en un comentario, que se actualiza con cada commit. No aplica nada |
-| `release.yml` | En cada cambio en `main` | Publica las imágenes y las instala en la instancia, si hay una en marcha |
+| `release.yml` | En cada cambio en `main` | Publica las imágenes y las instala en la instancia, si el laboratorio está abierto y hay una en marcha |
 | `despliegue.yml` | A mano, desde `main` | `deploy` crea o cambia la infraestructura e instala la versión. `destroy` la borra |
 
 - **Hay dos caminos.** El código llega solo: al fusionar, se publican las imágenes y se instalan. La infraestructura se despliega a mano, porque puede reemplazar la instancia y gasta créditos.
 - **El estado está en un bucket de S3** con versiones y bloqueo, porque cada ejecución de GitHub Actions empieza en una máquina vacía. Sin él, `destroy` no sabría qué borrar.
 - **Un despliegue no es correcto hasta que responde la aplicación.** `terraform apply` acaba cuando existe la instancia, pero los contenedores tardan más. Por eso, en cada versión, se espera a `GET /salud/servicios` y se pasa la prueba de humo. Si falla, el workflow sale en rojo.
 - **Para volver a una versión anterior** se revierte el cambio en `main`. El pipeline instala la versión resultante.
-- **No hay claves de AWS en GitHub.** Cada ejecución se identifica con OIDC y recibe credenciales que caducan en una hora.
-- **Hay un rol para cada cosa.** El de las PR solo puede leer. El que despliega solo se puede usar desde `main`, y no puede crear roles ni ampliar sus permisos. Los dos se crean aparte, en `infra/cuenta/`.
-- **Las personas entran con usuarios de IAM:** uno de administración para el equipo y otro de solo lectura para el profesor. AWS recomienda IAM Identity Center, pero necesita AWS Organizations, que pasa la cuenta al plan de pago. El del equipo se crea fuera de Terraform, para no perder el acceso pase lo que pase con la infraestructura. Las contraseñas se ponen a mano para que no queden en el estado.
+- **Las credenciales son las de la sesión del laboratorio.** Se guardan como secretos del repositorio en GitHub y hay que renovarlas cada vez que se inicia, con `scripts/subir-credenciales-aws.sh`.
+- **Con el laboratorio cerrado, el código sigue su curso.** La PR avisa de que no se ha podido hacer el plan, y al fusionar se publican las imágenes aunque no se instalen. Solo falla el despliegue manual.
+- **En una cuenta normal usaríamos OIDC:** GitHub entraría en AWS sin guardar claves, con un rol de solo lectura para las PR y otro para desplegar, limitado a `main`. El laboratorio no deja crear esos roles, así que las dos cosas usan las mismas credenciales.
 
 ### Cómo se instala una versión
 
@@ -110,7 +111,7 @@ El pipeline tendría la misma forma, con estos cambios:
 
 | | EC2 con Docker Compose | Servicios gestionados |
 |---|---|---|
-| Coste aproximado | 76 $ al mes | 330 $ al mes |
+| Coste aproximado | 67 $ al mes | 330 $ al mes |
 | Puesta en marcha | Poco Terraform y el Compose que ya teníamos | Muchos más recursos, permisos y redes |
 | Si falla algo | Si cae la máquina, se cae todo | Falla solo esa pieza, y ECS vuelve a arrancar los servicios caídos |
 | Desplegar una versión | Unos segundos de corte | Sin corte |
@@ -123,7 +124,7 @@ El pipeline tendría la misma forma, con estos cambios:
 
 **Cálculo del coste.** Son precios bajo demanda de `us-east-1`, consultados el 30 de diciembre de 2026, con 730 horas al mes y sin contar el tráfico ni las peticiones.
 
-- **EC2:** instancia `m7i-flex.large` (69,9 $), disco de 30 GB (2,4 $) e IP pública (3,6 $).
+- **EC2:** instancia `t3.large` (60,7 $), disco de 30 GB (2,4 $) e IP pública (3,6 $).
 - **Gestionados, en el tamaño mínimo razonable:**
 
 | Servicio | Configuración | $ al mes |
@@ -138,7 +139,7 @@ El pipeline tendría la misma forma, con estos cambios:
 | ElastiCache | `cache.t4g.micro` | 11,7 |
 | Secrets Manager | 7 secretos | 2,8 |
 
-**Conclusión.** Para la entrega usamos EC2: los créditos dan para algo más de un mes, frente a unos nueve días con los servicios gestionados, los datos son de ejemplo y un corte no perjudica a nadie. Con usuarios reales no nos serviría, porque perder una máquina significa perder los alquileres. No haría falta cambiar todo a la vez. Empezaríamos por RDS, que protege los datos más importantes, y después pasaríamos los servicios a Fargate.
+**Conclusión.** Para la entrega usamos EC2: cuesta cinco veces menos y el presupuesto del laboratorio es limitado, los datos son de ejemplo y un corte no perjudica a nadie. Con usuarios reales no nos serviría, porque perder una máquina significa perder los alquileres. No haría falta cambiar todo a la vez. Empezaríamos por RDS, que protege los datos más importantes, y después pasaríamos los servicios a Fargate.
 
 ## 6. Tecnologías de la asignatura
 
@@ -158,7 +159,9 @@ El pipeline tendría la misma forma, con estos cambios:
 - La pasarela se sirve por HTTP. Para tener HTTPS hace falta un dominio. No se deben usar contraseñas ni datos reales.
 - No hay copias de seguridad.
 - La aplicación de transportistas no se despliega, porque todavía no tiene imagen Docker.
-- La cuenta se cierra a los seis meses o al gastar los créditos. Conviene destruir la infraestructura cuando no se use.
+- Al cerrar la sesión del laboratorio, la aplicación deja de responder hasta que se abre otra. Los datos se conservan.
+- Las credenciales tienen todos los permisos del laboratorio, también en el plan de las PR.
+- El presupuesto es limitado. Conviene destruir la infraestructura cuando no se use.
 
 ## 8. Bibliografía
 
@@ -166,7 +169,6 @@ El pipeline tendría la misma forma, con estos cambios:
 - cloud-init. *Documentación*: <https://cloudinit.readthedocs.io/>
 - AWS. *Systems Manager Run Command*: <https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html>
 - GitHub. *OpenID Connect*: <https://docs.github.com/en/actions/reference/security/oidc>
-- AWS. *Planes gratis y de pago*: <https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html>
 - Docker. *Combinar ficheros de Compose*: <https://docs.docker.com/reference/compose-file/merge/>
 - AWS. *Lista pública de tarifas*: <https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json>
 - AWS. *Precios de EC2 bajo demanda*: <https://aws.amazon.com/ec2/pricing/on-demand/>
