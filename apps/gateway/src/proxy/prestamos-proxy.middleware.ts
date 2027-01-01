@@ -2,7 +2,7 @@ import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { SERVICIOS, urlServicio } from '@app/contratos';
-import { reescribirLocation } from './location';
+import { prepararRespuestaServicio } from './respuesta-servicio';
 import { responderServicioNoDisponible } from './servicio-no-disponible';
 
 /** Reenvía las peticiones de alquileres al microservicio prestamos. */
@@ -12,7 +12,7 @@ export class PrestamosProxyMiddleware implements NestMiddleware {
     target: urlServicio(SERVICIOS.PRESTAMOS),
     pathRewrite: { '^/api/v1': '' },
     on: {
-      proxyRes: reescribirLocation,
+      proxyRes: prepararRespuestaServicio,
       error: responderServicioNoDisponible(SERVICIOS.PRESTAMOS),
     },
   });

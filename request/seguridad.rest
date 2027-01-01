@@ -1,0 +1,22 @@
+# Cabeceras de seguridad y CORS de la pasarela. Hay que tener en marcha gateway
+# y usuarios. Los orígenes permitidos se configuran en CORS_ORIGENES (vacía,
+# ningún navegador puede llamar desde otra web).
+@baseUrl = http://localhost:3000
+
+### Cabeceras de helmet: Content-Security-Policy, X-Content-Type-Options,
+### Strict-Transport-Security… y sin X-Powered-By
+GET {{baseUrl}}/salud
+
+### Consulta previa de CORS desde un origen permitido (con
+### CORS_ORIGENES=http://localhost:5173): 204 con Access-Control-Allow-Origin,
+### sin pedir token ni llegar a usuarios
+OPTIONS {{baseUrl}}/api/v1/sesiones
+Origin: http://localhost:5173
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: Authorization, Content-Type
+
+### Consulta previa desde otra web: 204 sin Access-Control-Allow-Origin, así
+### que el navegador bloquea la petición
+OPTIONS {{baseUrl}}/api/v1/sesiones
+Origin: https://atacante.test
+Access-Control-Request-Method: POST

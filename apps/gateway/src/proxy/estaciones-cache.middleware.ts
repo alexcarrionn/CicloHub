@@ -7,7 +7,7 @@ import {
 import type { PeticionAutenticada, RolToken } from '@app/contratos';
 import { CacheEstaciones } from '../cache/cache-estaciones';
 import { opcionesProxyEstaciones } from './estaciones-proxy.middleware';
-import { reescribirLocation } from './location';
+import { prepararRespuestaServicio } from './respuesta-servicio';
 
 /** Dice si la respuesta sale de la caché (HIT) o del microservicio (MISS). */
 const CABECERA_CACHE = 'X-Cache';
@@ -67,7 +67,7 @@ export class EstacionesCacheMiddleware implements NestMiddleware {
       on: {
         ...opciones.on,
         proxyRes: (respuestaServicio, req, res) => {
-          reescribirLocation(respuestaServicio);
+          prepararRespuestaServicio(respuestaServicio);
           // Si el servicio corta a medias, se corta también al cliente: la
           // librería respondería 200 con el texto del error.
           respuestaServicio.once('error', () => res.destroy());
