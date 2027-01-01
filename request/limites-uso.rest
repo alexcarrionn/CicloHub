@@ -1,0 +1,93 @@
+@baseUrl = http://localhost:3000/api/v1
+@tokenGestor = TOKEN_VALIDO_GESTOR
+@tokenUsuario = TOKEN_VALIDO_USUARIO
+@tokenAdmin = TOKEN_VALIDO_ADMIN
+
+### 1. Consultar límites (Caso feliz)
+GET {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+
+### 2. Cambiar límites (Caso feliz: diario y semanal)
+PATCH {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "limiteDiarioMinutos": 120,
+  "limiteSemanalMinutos": 600
+}
+
+### 3. Cambiar límites (Solo diario, sin límite semanal)
+PATCH {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "limiteDiarioMinutos": 90,
+  "limiteSemanalMinutos": null
+}
+
+### 4. Cambiar límites (Con 0 para bloquear nuevos alquileres)
+PATCH {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "limiteDiarioMinutos": 0,
+  "limiteSemanalMinutos": 0
+}
+
+### 5. Error 400: Límite negativo
+PATCH {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "limiteDiarioMinutos": -10
+}
+
+### 6. Error 400: Con decimales
+PATCH {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "limiteDiarioMinutos": 12.5
+}
+
+### 7. Error 400: No numérico (string)
+PATCH {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "limiteDiarioMinutos": "120"
+}
+
+### 8. Error 400: Cuerpo vacío
+PATCH {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{}
+
+### 9. Error 400: Campo no permitido en cuerpo (gestorId)
+PATCH {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "gestorId": "12345678-1234-1234-1234-1234567890ab",
+  "limiteDiarioMinutos": 120
+}
+
+### 10. Error 401: Sin token
+GET {{baseUrl}}/limites-uso
+
+### 11. Error 403: Con rol USUARIO
+GET {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenUsuario}}
+
+### 12. Error 403: Con rol ADMIN
+GET {{baseUrl}}/limites-uso
+Authorization: Bearer {{tokenAdmin}}

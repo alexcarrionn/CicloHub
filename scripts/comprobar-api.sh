@@ -121,6 +121,13 @@ else
   ok "la activación de una cuenta con código no pide token"
 fi
 
+# Límites de uso del gestor (E3-147)
+peticion GET /api/v1/limites-uso
+comprobar "consultar los límites de uso sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
+peticion PATCH /api/v1/limites-uso '{}'
+comprobar "cambiar los límites de uso sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
+
 # Incidencias del gestor (E3-113): en la CI no está el microservicio, así que
 # se comprueba que la pasarela pide token antes de reenviar.
 peticion GET /api/v1/incidencias

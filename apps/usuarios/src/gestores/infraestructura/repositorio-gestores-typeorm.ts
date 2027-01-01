@@ -25,6 +25,14 @@ export class RepositorioGestoresTypeorm extends RepositorioGestores {
     return fila ? GestorEntityMapper.aDominio(fila) : null;
   }
 
+  async findByIdParaActualizar(id: string): Promise<Gestor | null> {
+    const fila = await this.filas.findOne({
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    return fila ? GestorEntityMapper.aDominio(fila) : null;
+  }
+
   async remove(id: string): Promise<boolean> {
     const resultado = await this.filas.delete({ id });
     return (resultado.affected ?? 0) > 0;

@@ -5,16 +5,21 @@ import { MensajeOutboxEntity } from '@app/persistencia';
 import { AutenticacionModule } from '../autenticacion/autenticacion.module';
 import { RevisionSolicitudesController } from './api/revision-solicitudes.controller';
 import { SolicitudesAltaController } from './api/solicitudes-alta.controller';
+import { LimitesUsoController } from './api/limites-uso.controller';
 import { ServicioSolicitudesAlta } from './aplicacion/servicio-solicitudes-alta';
 import { ServicioSolicitudesAltaImpl } from './aplicacion/servicio-solicitudes-alta-impl';
 import { ServicioRevisionSolicitudes } from './aplicacion/servicio-revision-solicitudes';
 import { ServicioRevisionSolicitudesImpl } from './aplicacion/servicio-revision-solicitudes-impl';
+import { ServicioLimitesUso } from './aplicacion/servicio-limites-uso';
+import { ServicioLimitesUsoImpl } from './aplicacion/servicio-limites-uso-impl';
 import { Transaccion } from './aplicacion/transaccion';
 import { Reloj } from '../codigos-activacion/dominio/reloj';
 import { RelojSistema } from '../codigos-activacion/infraestructura/reloj-sistema';
 import { RepositorioSolicitudesAlta } from './dominio/repositorio-solicitudes-alta';
+import { RepositorioGestores } from './dominio/repositorio-gestores';
 import { GestorEntity } from './infraestructura/gestor.entity';
 import { RepositorioSolicitudesAltaTypeorm } from './infraestructura/repositorio-solicitudes-alta-typeorm';
+import { RepositorioGestoresTypeorm } from './infraestructura/repositorio-gestores-typeorm';
 import { SolicitudAltaEntity } from './infraestructura/solicitud-alta.entity';
 import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
 
@@ -34,7 +39,11 @@ import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
       MensajeOutboxEntity,
     ]),
   ],
-  controllers: [SolicitudesAltaController, RevisionSolicitudesController],
+  controllers: [
+    SolicitudesAltaController,
+    RevisionSolicitudesController,
+    LimitesUsoController,
+  ],
   providers: [
     { provide: ServicioSolicitudesAlta, useClass: ServicioSolicitudesAltaImpl },
     {
@@ -45,6 +54,8 @@ import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
       provide: ServicioRevisionSolicitudes,
       useClass: ServicioRevisionSolicitudesImpl,
     },
+    { provide: ServicioLimitesUso, useClass: ServicioLimitesUsoImpl },
+    { provide: RepositorioGestores, useClass: RepositorioGestoresTypeorm },
     { provide: Transaccion, useClass: TransaccionTypeorm },
     { provide: Reloj, useClass: RelojSistema },
   ],
