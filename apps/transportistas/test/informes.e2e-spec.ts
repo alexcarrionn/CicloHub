@@ -1,5 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, ServiceUnavailableException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -11,6 +11,7 @@ import { Reloj } from '../src/informes/aplicacion/reloj';
 import type { ActividadTransportista } from '../src/actividad/dominio/actividad-transportista';
 import { ActividadNoDisponibleError } from '../src/actividad/dominio/actividad-no-disponible.error';
 import { RepositorioActividad } from '../src/actividad/dominio/repositorio-actividad';
+import { CatalogoEstaciones } from '../src/estaciones/dominio/catalogo-estaciones';
 import {
   ACTIVIDAD_CON_DATOS,
   ACTIVIDAD_VACIA,
@@ -18,6 +19,7 @@ import {
   TRANSPORTISTA,
   traslado,
 } from './datos/actividad';
+import { CAMPUS, CatalogoEnMemoria, MAYOR } from './datos/estaciones';
 import { crearJsonServerSimulado } from './json-server-simulado';
 import { textoDelPdf } from './utilidades/texto-pdf';
 
@@ -54,6 +56,8 @@ function recogerBinario(
 describe('Informe en PDF del transportista (E3-92)', () => {
   let aplicacion: NestExpressApplication;
   const repositorio = new RepositorioActividadEnMemoria();
+  /** CicloHub en memoria: da los datos de las estaciones inscritas. */
+  const catalogo = new CatalogoEnMemoria();
   const jsonServer = crearJsonServerSimulado();
   /** Cookie de la sesión de la transportista, con el login real de E3-88. */
   let cookie: string;
@@ -73,6 +77,8 @@ describe('Informe en PDF del transportista (E3-92)', () => {
       .useValue(repositorio)
       .overrideProvider(Reloj)
       .useValue({ ahora: () => FECHA_INFORME })
+      .overrideProvider(CatalogoEstaciones)
+      .useValue(catalogo)
       .compile();
     aplicacion = modulo.createNestApplication<NestExpressApplication>();
     configurarAplicacion(aplicacion);
@@ -103,6 +109,7 @@ describe('Informe en PDF del transportista (E3-92)', () => {
     repositorio.actividades.clear();
     repositorio.caido = false;
     repositorio.falloInesperado = false;
+    catalogo.fallo = null;
   });
 
   afterAll(async () => {
@@ -192,6 +199,45 @@ describe('Informe en PDF del transportista (E3-92)', () => {
       const total = (texto: string[]) =>
         Number(texto[texto.indexOf('Traslados hechos') + 1]);
       expect(total(despues)).toBe(total(antes) + 1);
+    });
+  });
+
+  describe('Escenario: Información de las estaciones inscritas', () => {
+    it('cada estación sale con su dirección, código postal, anclajes y huecos libres', async () => {
+      repositorio.actividades.set(transportistaId, {
+        ...ACTIVIDAD_CON_DATOS,
+        estacionesInscritas: [MAYOR.id, CAMPUS.id],
+      });
+
+      const texto = await textoDelPdf(
+        (await pedirInforme().expect(200)).body as Buffer,
+      );
+
+      expect(texto).toEqual(
+        expect.arrayContaining([
+          'Dirección',
+          'Huecos libres',
+          'Plaza Mayor, 1',
+          '30001',
+          '12',
+          '30100',
+        ]),
+      );
+      expect(texto).not.toContain(MAYOR.id);
+    });
+
+    it('si CicloHub no responde, el PDF sale igual con los identificadores y un aviso', async () => {
+      repositorio.actividades.set(transportistaId, ACTIVIDAD_CON_DATOS);
+      catalogo.fallo = new ServiceUnavailableException();
+
+      const respuesta = await pedirInforme().expect(200);
+
+      expect(respuesta.headers['content-type']).toBe('application/pdf');
+      const texto = await textoDelPdf(respuesta.body as Buffer);
+      expect(texto).toEqual(
+        expect.arrayContaining(['estacion-norte', 'estacion-sur']),
+      );
+      expect(texto.join(' ')).toContain('CicloHub no ha respondido');
     });
   });
 

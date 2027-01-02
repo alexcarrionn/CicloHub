@@ -13,6 +13,14 @@ export interface TextosInforme {
   readonly trasladosPorMes: string;
   readonly mes: string;
   readonly ninguna: string;
+  readonly direccion: string;
+  readonly codigoPostal: string;
+  readonly anclajes: string;
+  readonly huecosLibres: string;
+  readonly si: string;
+  readonly no: string;
+  readonly estacionNoEncontrada: string;
+  readonly estacionesSinDatos: string;
   readonly sinTraslados: string;
   readonly nombreFichero: string;
 }
@@ -32,6 +40,15 @@ export const TEXTOS_INFORME: Readonly<Record<Idioma, TextosInforme>> = {
     trasladosPorMes: 'Traslados por mes',
     mes: 'Mes',
     ninguna: 'Ninguna',
+    direccion: 'Dirección',
+    codigoPostal: 'Código postal',
+    anclajes: 'Anclajes',
+    huecosLibres: 'Huecos libres',
+    si: 'Sí',
+    no: 'No',
+    estacionNoEncontrada: 'Dada de baja o no encontrada',
+    estacionesSinDatos:
+      'CicloHub no ha respondido: solo se muestran los identificadores de las estaciones.',
     sinTraslados: 'Todavía no has hecho ningún traslado.',
     nombreFichero: 'informe-transportista',
   },
@@ -48,6 +65,15 @@ export const TEXTOS_INFORME: Readonly<Record<Idioma, TextosInforme>> = {
     trasladosPorMes: 'Transfers per month',
     mes: 'Month',
     ninguna: 'None',
+    direccion: 'Address',
+    codigoPostal: 'Postcode',
+    anclajes: 'Docks',
+    huecosLibres: 'Free docks',
+    si: 'Yes',
+    no: 'No',
+    estacionNoEncontrada: 'Removed or not found',
+    estacionesSinDatos:
+      'CicloHub did not respond: only the station identifiers are shown.',
     sinTraslados: 'You have not made any transfers yet.',
     nombreFichero: 'transporter-report',
   },

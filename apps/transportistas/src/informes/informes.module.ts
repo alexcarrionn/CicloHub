@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ActividadModule } from '../actividad/actividad.module';
+import { EstacionesModule } from '../estaciones/estaciones.module';
 import { InformesController } from './api/informes.controller';
 import { GeneradorInformePdf } from './aplicacion/generador-informe-pdf';
 import { Reloj } from './aplicacion/reloj';
@@ -10,7 +11,7 @@ import { GraficasInforme } from './infraestructura/graficas-informe';
 import { RelojSistema } from './infraestructura/reloj-sistema';
 
 @Module({
-  imports: [ActividadModule],
+  imports: [ActividadModule, EstacionesModule],
   controllers: [InformesController],
   providers: [
     GraficasInforme,

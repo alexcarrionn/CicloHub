@@ -6,7 +6,9 @@ import {
   FECHA_INFORME,
   TRANSPORTISTA,
 } from '../../../test/datos/actividad';
+import { CAMPUS, MAYOR } from '../../../test/datos/estaciones';
 import { textoDelPdf } from '../../../test/utilidades/texto-pdf';
+import type { Estacion } from '../../estaciones/dominio/estacion';
 import type { ActividadTransportista } from '../../actividad/dominio/actividad-transportista';
 import { InformeTransportista } from '../dominio/informe-transportista';
 import { GeneradorInformePdfKit } from './generador-informe-pdfkit';
@@ -36,11 +38,13 @@ describe('GeneradorInformePdfKit', () => {
   async function pdfDe(
     actividad: ActividadTransportista,
     idioma: 'es' | 'en' = 'es',
+    estaciones?: readonly Estacion[] | null,
   ) {
     const informe = InformeTransportista.crear({
       transportista: TRANSPORTISTA,
       actividad,
       generadoEn: FECHA_INFORME,
+      estaciones,
     });
     return leer(await generador.generar(informe, idioma));
   }
@@ -118,6 +122,78 @@ describe('GeneradorInformePdfKit', () => {
       ]),
     );
     expect(pdf.toString('latin1')).toContain('(Transporter report)');
+  });
+
+  it('escribe la dirección, el código postal, los anclajes y los huecos de cada estación inscrita', async () => {
+    const texto = await textoDelPdf(
+      await pdfDe(
+        {
+          ...ACTIVIDAD_CON_DATOS,
+          estacionesInscritas: [CAMPUS.id, MAYOR.id, 'estacion-dada-de-baja'],
+        },
+        'es',
+        [CAMPUS, MAYOR],
+      ),
+    );
+
+    expect(texto).toEqual(
+      expect.arrayContaining([
+        'Dirección',
+        'Código postal',
+        'Anclajes',
+        'Huecos libres',
+        '30100',
+        '8',
+        'Sí',
+        'Plaza Mayor, 1',
+        '30001',
+        '12',
+        'No',
+        'estacion-dada-de-baja',
+      ]),
+    );
+    // PDFKit parte en dos líneas los textos que no caben en la columna.
+    const seguido = texto.join('');
+    expect(seguido).toContain('Campus Universitario, s/n');
+    expect(seguido).toContain('Dada de baja o no encontrada');
+    expect(texto).not.toContain(CAMPUS.id);
+  });
+
+  it('la tabla de estaciones sale en inglés si se pide', async () => {
+    const texto = await textoDelPdf(
+      await pdfDe(
+        { ...ACTIVIDAD_CON_DATOS, estacionesInscritas: [CAMPUS.id] },
+        'en',
+        [CAMPUS],
+      ),
+    );
+
+    expect(texto).toEqual(
+      expect.arrayContaining([
+        'Address',
+        'Postcode',
+        'Docks',
+        'Free docks',
+        'Yes',
+      ]),
+    );
+  });
+
+  it('sin los datos de CicloHub lista los identificadores y lo avisa', async () => {
+    const texto = await textoDelPdf(
+      await pdfDe(ACTIVIDAD_CON_DATOS, 'es', null),
+    );
+
+    expect(texto).toEqual(
+      expect.arrayContaining(['estacion-norte', 'estacion-sur']),
+    );
+    expect(texto.join(' ')).toContain('CicloHub no ha respondido');
+  });
+
+  it('sin estaciones inscritas no avisa aunque no haya datos de CicloHub', async () => {
+    const texto = await textoDelPdf(await pdfDe(ACTIVIDAD_VACIA, 'es', null));
+
+    expect(texto.join(' ')).not.toContain('CicloHub no ha respondido');
   });
 
   it('pasa la gráfica a otra página si no cabe en la actual', async () => {

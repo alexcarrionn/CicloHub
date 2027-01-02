@@ -56,12 +56,7 @@ export class GeneradorInformePdfKit extends GeneradorInformePdf {
 
     this.escribirCabecera(doc, informe, textos, idioma);
     this.escribirResumen(doc, informe, textos, graficas.resumen);
-    this.escribirLista(
-      doc,
-      textos.estacionesInscritas,
-      informe.estacionesInscritas,
-      textos,
-    );
+    this.escribirEstacionesInscritas(doc, informe, textos);
     this.escribirLista(
       doc,
       textos.bicisEnTransito,
@@ -147,6 +142,55 @@ export class GeneradorInformePdfKit extends GeneradorInformePdf {
       ],
     });
     this.insertarGrafica(doc, grafica);
+  }
+
+  /**
+   * Tabla con los datos de cada estación inscrita. Si CicloHub no ha
+   * respondido, la lista de identificadores y un aviso.
+   */
+  private escribirEstacionesInscritas(
+    doc: PDFKit.PDFDocument,
+    informe: InformeTransportista,
+    textos: TextosInforme,
+  ): void {
+    if (!informe.conDatosDeEstaciones) {
+      this.escribirLista(
+        doc,
+        textos.estacionesInscritas,
+        informe.estacionesInscritas,
+        textos,
+      );
+      if (informe.estacionesInscritas.length > 0) {
+        doc.moveDown(0.3).text(textos.estacionesSinDatos);
+      }
+      return;
+    }
+    this.escribirApartado(doc, textos.estacionesInscritas);
+    const estaciones = informe.detalleEstacionesInscritas;
+    if (estaciones.length === 0) {
+      doc.text(textos.ninguna);
+      return;
+    }
+    doc.table({
+      data: [
+        [
+          textos.direccion,
+          textos.codigoPostal,
+          textos.anclajes,
+          textos.huecosLibres,
+        ],
+        ...estaciones.map(({ id, datos }) =>
+          datos === null
+            ? [id, textos.estacionNoEncontrada, '', '']
+            : [
+                datos.nombre,
+                datos.codigoPostal,
+                String(datos.capacidad),
+                datos.tieneHuecosLibres ? textos.si : textos.no,
+              ],
+        ),
+      ],
+    });
   }
 
   private escribirLista(
