@@ -6,6 +6,8 @@ import {
   traslado,
 } from '../../../test/datos/actividad';
 import type { ActividadTransportista } from '../../actividad/dominio/actividad-transportista';
+import { CAMPUS, MAYOR } from '../../../test/datos/estaciones';
+import type { Estacion } from '../../estaciones/dominio/estacion';
 import { InformeTransportista } from './informe-transportista';
 
 function informeCon(actividad: ActividadTransportista): InformeTransportista {
@@ -74,6 +76,65 @@ describe('InformeTransportista', () => {
     estaciones.push('estacion-sur');
 
     expect(informe.estacionesInscritas).toEqual(['estacion-norte']);
+  });
+
+  describe('detalleEstacionesInscritas', () => {
+    function conEstaciones(
+      inscritas: string[],
+      estaciones: readonly Estacion[] | null | undefined,
+    ): InformeTransportista {
+      return InformeTransportista.crear({
+        transportista: TRANSPORTISTA,
+        actividad: { ...ACTIVIDAD_VACIA, estacionesInscritas: inscritas },
+        generadoEn: FECHA_INFORME,
+        estaciones,
+      });
+    }
+
+    it('da los datos de cada inscrita en el orden de las inscripciones', () => {
+      const informe = conEstaciones([MAYOR.id, CAMPUS.id], [CAMPUS, MAYOR]);
+
+      expect(informe.conDatosDeEstaciones).toBe(true);
+      expect(informe.detalleEstacionesInscritas.map(({ id }) => id)).toEqual([
+        MAYOR.id,
+        CAMPUS.id,
+      ]);
+      expect(informe.detalleEstacionesInscritas[0].datos).toEqual({
+        nombre: MAYOR.nombre,
+        codigoPostal: MAYOR.codigoPostal,
+        capacidad: MAYOR.capacidad,
+        tieneHuecosLibres: MAYOR.tieneHuecosLibres,
+      });
+    });
+
+    it('una inscrita que CicloHub no devuelve queda sin datos', () => {
+      const informe = conEstaciones(['estacion-dada-de-baja'], [CAMPUS]);
+
+      expect(informe.detalleEstacionesInscritas).toEqual([
+        { id: 'estacion-dada-de-baja', datos: null },
+      ]);
+    });
+
+    it.each([
+      ['null', null],
+      ['sin indicar', undefined],
+    ])('con las estaciones a %s no hay datos de CicloHub', (_caso, valor) => {
+      const informe = conEstaciones([CAMPUS.id], valor);
+
+      expect(informe.conDatosDeEstaciones).toBe(false);
+      expect(informe.detalleEstacionesInscritas).toEqual([
+        { id: CAMPUS.id, datos: null },
+      ]);
+    });
+
+    it('no cambia si después cambia la lista de estaciones con la que se creó', () => {
+      const estaciones: Estacion[] = [CAMPUS];
+      const informe = conEstaciones([MAYOR.id], estaciones);
+
+      estaciones.push(MAYOR);
+
+      expect(informe.detalleEstacionesInscritas[0].datos).toBeNull();
+    });
   });
 
   describe('trasladosPorMes', () => {

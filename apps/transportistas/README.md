@@ -70,6 +70,7 @@ Las vistas privadas se protegen con `@UseGuards(SesionGuard)` en su controlador.
 - `GET /informe` abre en el navegador el informe del transportista que ha iniciado sesión y `GET /informe/descarga` lo descarga. Usan el `SesionGuard`: sin sesión, llevan a `/login`.
 - El PDF se genera en el servidor con PDFKit y lleva las estaciones en las que está inscrito, las bicis que tiene en tránsito, el número de traslados y dos gráficas hechas con chartjs-node-canvas. Sale en el mismo idioma que el resto de la app (`?lang=`, la cookie o el navegador).
 - Los datos se leen de json-server (colecciones `inscripciones`, `bicisEnTransito` y `traslados`, filtradas por `transportistaId`) con el `HttpService` de Nest y la misma `JSON_SERVER_URL`. Si json-server no responde, la ruta devuelve 503 y no un PDF a medias.
+- De cada estación inscrita salen la dirección, el código postal, los anclajes y si tiene huecos libres, pedidos a CicloHub con el mismo `CatalogoEstaciones` que la lista de estaciones. Una estación dada de baja sale con su identificador y «Dada de baja o no encontrada». Si CicloHub no responde, el PDF se genera igual con los identificadores y un aviso: la actividad es de json-server y no tiene por qué perderse.
 
 ## Estaciones (E3-89, E3-90)
 
