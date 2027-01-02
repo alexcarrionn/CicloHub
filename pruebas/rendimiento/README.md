@@ -12,7 +12,7 @@ docker compose --profile ejemplo up --build
 sh pruebas/rendimiento/ejecutar.sh normal    # o pico, o estres
 ```
 
-Si `jmeter` no está en el `PATH`, se indica su ruta con `JMETER=/ruta/apache-jmeter-5.6.3/bin/jmeter`. El script ejecuta JMeter en línea de comandos (`-n`), como recomienda la sesión 13, y deja en `pruebas/rendimiento/resultados/<escenario>/` (no se sube al repo):
+La URL base (segundo parámetro, por defecto `http://localhost:3000`) tiene que ser `http://`: el plan no usa HTTPS. Si `jmeter` no está en el `PATH`, se indica su ruta con `JMETER=/ruta/apache-jmeter-5.6.3/bin/jmeter`. El script ejecuta JMeter en línea de comandos (`-n`), como recomienda la sesión 13, y deja en `pruebas/rendimiento/resultados/<escenario>/` (no se sube al repo):
 
 - `resultados.csv`: una fila por petición.
 - `informe/index.html`: el *Dashboard Report* con el APDEX, los percentiles y las gráficas.
@@ -49,7 +49,9 @@ Cada escenario es un fichero de propiedades de `escenarios/`. Las comunes, como 
 |---|---|---|---|---|---|---|
 | `normal` | 20 | 10 | 2 | sí | 20 s | 2 min |
 | `pico` (hora punta) | 100 | 40 | 5 | sí | 30 s | 3 min |
-| `estres` | 600 | 40 | 5 | no | 3 min | 4 min |
+| `estres` | 600 | 40 | 5 | no (*) | 3 min | 4 min |
+
+(*) `factor_pausa=0` quita las pausas de los que buscan estaciones. Los que alquilan mantienen las suyas (2-4 s antes de alquilar y 3-5 s de viaje), porque hacen falta para que el alquiler llegue por Kafka antes de devolver. Por eso el estrés carga sobre todo estaciones-bici y no mide el límite de prestamos.
 
 El estrés sube los usuarios poco a poco durante 3 minutos. Así la gráfica de tiempo de respuesta frente a hilos activos del informe muestra el **punto de ruptura**: la primera carga que deja de cumplir el objetivo.
 
@@ -59,6 +61,6 @@ El estrés sube los usuarios poco a poco durante 3 minutos. Así la gráfica de 
 
 - **Los usuarios virtuales no inician sesión.** `POST /sesiones` admite 10 intentos por minuto y por IP (protección contra fuerza bruta, OWASP A07), y cientos de usuarios desde una sola máquina se quedarían en 429. Por eso cada usuario virtual firma su propio token con `JWT_SECRET`, con el mismo algoritmo, emisor y audiencia que `usuarios` (`libs/contratos/src/seguridad/token.ts`). La pasarela sigue comprobando firma, caducidad, emisor y audiencia en cada petición. El gestor sí inicia sesión de verdad, una vez.
 - **Los secretos no están en el plan.** `ejecutar.sh` lee `JWT_SECRET` y `DATOS_EJEMPLO_CONTRASENA` del `.env` y JMeter los toma del entorno, así que no aparecen en la línea de comandos ni en el `.jmx`.
-- **Cada ejecución crea y borra sus datos.** Así el plan no depende de lo que haya en la base, y las bajas no cuentan para el límite de bicis del plan. Hay que tenerlo en cuenta: estaciones-bici trata de momento a todos los gestores como Básico (100 bicis, `limites-gestor-provisional.ts`). Por eso hay como mucho 80 usuarios alquilando a la vez (4 estaciones de 20 bicis).
+- **Cada ejecución crea y da de baja sus estaciones y bicis.** Así el plan no depende de lo que haya en la base, y las bajas no cuentan para el límite de bicis del plan. Sí se quedan en la base los códigos de activación emitidos y los alquileres terminados, porque la API no tiene forma de borrarlos; si molestan, se vuelve a empezar con `docker compose down -v`. Hay que tenerlo en cuenta: estaciones-bici trata de momento a todos los gestores como Básico (100 bicis, `limites-gestor-provisional.ts`). Por eso hay como mucho 80 usuarios alquilando a la vez (4 estaciones de 20 bicis).
 - **Hay pausa antes de alquilar y durante el viaje.** Además de simular al usuario, dejan tiempo a que los eventos lleguen por el Outbox y Kafka. El relay sondea cada segundo, y sin esa pausa la devolución respondería 409 porque estaciones-bici aún no sabe que la bici está alquilada.
 - **La preparación y la limpieza no cuentan en el informe** (`sample_filter` en `rendimiento.properties`): no son carga de usuarios.

@@ -1,4 +1,4 @@
-/** Puerto mínimo de Redis usado por la caché del catálogo de estaciones. */
+/** Lo que la pasarela necesita de Redis para su caché. */
 export abstract class ClienteRedisPort {
   abstract get(clave: string): Promise<string | null>;
   abstract set(

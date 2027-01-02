@@ -3,7 +3,9 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { SERVICIOS } from '@app/contratos';
+import { ClienteRedisPort } from '../src/cache/cliente-redis.port';
 import { GatewayModule } from '../src/gateway.module';
+import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 
 describe('Pasarela: salud (pruebas backend)', () => {
   let app: INestApplication<App>;
@@ -20,7 +22,10 @@ describe('Pasarela: salud (pruebas backend)', () => {
       );
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
-    }).compile();
+    })
+      .overrideProvider(ClienteRedisPort)
+      .useValue(new ClienteRedisDePrueba())
+      .compile();
 
     app = modulo.createNestApplication();
     await app.init();

@@ -86,3 +86,9 @@ cypress/videos/*
 
 # Resultados de las pruebas de rendimiento con JMeter (CSV, informe HTML y log)
 /pruebas/rendimiento/resultados/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

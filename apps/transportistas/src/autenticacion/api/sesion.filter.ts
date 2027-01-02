@@ -9,8 +9,9 @@ import type { Request, Response } from 'express';
 import { crearModeloIdioma } from '../../idioma';
 
 /**
- * Sin sesión, una vista lleva al login. Las peticiones de axios reciben el
- * error en JSON, porque una redirección no cambiaría la página.
+ * Sin sesión, una vista lleva al login. Las peticiones de datos y las de
+ * axios reciben el error en JSON, porque una redirección no cambiaría la
+ * página ni el contenido que espera el cliente.
  */
 @Catch(UnauthorizedException)
 export class SesionFilter implements ExceptionFilter {
@@ -18,8 +19,11 @@ export class SesionFilter implements ExceptionFilter {
     const contexto = host.switchToHttp();
     const peticion = contexto.getRequest<Request>();
     const respuesta = contexto.getResponse<Response>();
+    const quiereJson =
+      peticion.method !== 'GET' ||
+      peticion.accepts(['html', 'json']) === 'json';
 
-    if (peticion.method === 'GET') {
+    if (!quiereJson) {
       respuesta.redirect(HttpStatus.SEE_OTHER, '/login');
       return;
     }

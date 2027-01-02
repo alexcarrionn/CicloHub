@@ -24,7 +24,6 @@ import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-
 import { BicicletaEntity } from '../src/bicicletas/infraestructura/bicicleta.entity';
 import { AnclajeEntity } from '../src/estaciones/infraestructura/anclaje.entity';
 import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
-import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
@@ -39,12 +38,10 @@ const TABLAS = [
   'estaciones',
 ];
 
-/** El listado no usa la caché: basta con un Redis siempre vacío. */
-const redisVacio: ClienteRedisPort = {
-  get: () => Promise.resolve(null),
-  set: () => Promise.resolve(),
-  del: () => Promise.resolve(),
-};
+const DISPONIBILIDAD = '/estaciones/disponibilidad';
+const RUTAS = ['/estaciones', DISPONIBILIDAD];
+/** Indicadores de una estación recién creada, todavía sin bicis. */
+const SIN_BICIS = { tieneHuecosLibres: true, tieneBicisDisponibles: false };
 
 describe('Listar estaciones (E3-89, pruebas backend)', () => {
   let app: INestApplication<App>;
@@ -93,10 +90,10 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
     return (respuesta.body as { id: string }).id;
   }
 
-  const listar = async (rol: RolToken, gestorId = GESTOR_ID) =>
+  const listar = async (rol: RolToken, ruta = '/estaciones') =>
     request(app.getHttpServer())
-      .get('/estaciones')
-      .set('Authorization', `Bearer ${await firmar(rol, gestorId)}`);
+      .get(ruta)
+      .set('Authorization', `Bearer ${await firmar(rol, GESTOR_ID)}`);
 
   beforeAll(async () => {
     process.env.JWT_SECRET = SECRETO;
@@ -104,8 +101,6 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
     })
-      .overrideProvider(ClienteRedisPort)
-      .useValue(redisVacio)
       .overrideProvider(EventBusPort)
       .useValue(new BusEventosEnMemoria())
       .compile();
@@ -126,9 +121,14 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
     delete process.env.DATABASE_URL;
   });
 
-  it.each<RolToken>(['TRANSPORTISTA', 'GESTOR'])(
-    'un %s ve las estaciones activas de su gestor, por nombre',
-    async (rol) => {
+  it.each<[RolToken, string, object]>([
+    ['TRANSPORTISTA', '/estaciones', {}],
+    ['GESTOR', '/estaciones', {}],
+    ['TRANSPORTISTA', DISPONIBILIDAD, SIN_BICIS],
+    ['GESTOR', DISPONIBILIDAD, SIN_BICIS],
+  ])(
+    'un %s ve en %s las estaciones activas de su gestor, por nombre',
+    async (rol, ruta, indicadores) => {
       await darDeAlta('Plaza Nueva', 37.98);
       const calleMayor = await darDeAlta('Calle Mayor, 1', 38);
       const cerrada = await darDeAlta('Calle Cerrada, 3', 38.1);
@@ -138,7 +138,7 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
         .set('Authorization', `Bearer ${await firmar('GESTOR', GESTOR_ID)}`)
         .expect(HttpStatus.OK);
 
-      const respuesta = await listar(rol);
+      const respuesta = await listar(rol, ruta);
 
       expect(respuesta.status).toBe(HttpStatus.OK);
       const estaciones = respuesta.body as EstacionResponseDto[];
@@ -154,8 +154,7 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
         longitud: -1.13,
         capacidad: 2,
         estado: 'ACTIVA',
-        tieneHuecosLibres: true,
-        tieneBicisDisponibles: false,
+        ...indicadores,
       });
     },
   );
@@ -165,7 +164,7 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
     const estacionLlena = await darDeAlta('Llena', 38.1, GESTOR_ID, 1);
     const bicicletaId = await darDeAltaBicicleta(estacionLlena);
 
-    const conBiciDisponible = await listar('TRANSPORTISTA');
+    const conBiciDisponible = await listar('TRANSPORTISTA', DISPONIBILIDAD);
 
     expect(conBiciDisponible.status).toBe(HttpStatus.OK);
     expect(conBiciDisponible.body).toEqual(
@@ -187,7 +186,7 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
       .getRepository(BicicletaEntity)
       .update({ id: bicicletaId }, { estado: EstadoBici.NO_DISPONIBLE });
 
-    const sinBiciDisponible = await listar('TRANSPORTISTA');
+    const sinBiciDisponible = await listar('TRANSPORTISTA', DISPONIBILIDAD);
 
     expect(sinBiciDisponible.body).toEqual(
       expect.arrayContaining([
@@ -319,22 +318,22 @@ describe('Listar estaciones (E3-89, pruebas backend)', () => {
       .expect(HttpStatus.FORBIDDEN);
   });
 
-  it('sin estaciones devuelve una lista vacía', async () => {
-    const respuesta = await listar('TRANSPORTISTA');
+  it.each(RUTAS)('sin estaciones %s devuelve una lista vacía', async (ruta) => {
+    const respuesta = await listar('TRANSPORTISTA', ruta);
 
     expect(respuesta.status).toBe(HttpStatus.OK);
     expect(respuesta.body).toEqual([]);
   });
 
-  it('un USUARIO recibe 403', async () => {
-    const respuesta = await listar('USUARIO');
+  it.each(RUTAS)('un USUARIO recibe 403 en %s', async (ruta) => {
+    const respuesta = await listar('USUARIO', ruta);
 
     expect(respuesta.status).toBe(HttpStatus.FORBIDDEN);
     expect(respuesta.body).toMatchObject({ codigo: 'ROL_NO_PERMITIDO' });
   });
 
-  it('sin token responde 401', async () => {
-    const respuesta = await request(app.getHttpServer()).get('/estaciones');
+  it.each(RUTAS)('sin token %s responde 401', async (ruta) => {
+    const respuesta = await request(app.getHttpServer()).get(ruta);
 
     expect(respuesta.status).toBe(HttpStatus.UNAUTHORIZED);
   });

@@ -63,6 +63,10 @@ export function configurarAplicacion(
     join(dirname(require.resolve('axios/package.json')), 'dist'),
     { prefix: '/vendor/axios' },
   );
+  // Chart.js para las gráficas, también servido desde la propia app.
+  aplicacion.useStaticAssets(dirname(require.resolve('chart.js')), {
+    prefix: '/vendor/chart.js',
+  });
   // Después de los estáticos, que no necesitan cookies ni sesión.
   aplicacion.use(cookieParser());
   aplicacion.use(recordarIdioma);

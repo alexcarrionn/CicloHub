@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { configurarAplicacion } from './configurar-aplicacion';
@@ -41,6 +41,10 @@ describe('configurarAplicacion', () => {
     expect(establecerMotorVistas).toHaveBeenCalledWith('hbs');
     expect(establecerRecursosEstaticos).toHaveBeenCalledWith(
       join(__dirname, '..', 'public'),
+    );
+    expect(establecerRecursosEstaticos).toHaveBeenCalledWith(
+      dirname(require.resolve('chart.js')),
+      { prefix: '/vendor/chart.js' },
     );
     expect(AppModule).toBeDefined();
   });

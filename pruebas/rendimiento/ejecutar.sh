@@ -38,9 +38,18 @@ fi
 # JMeter las lee del entorno: así no aparecen en la línea de comandos.
 export JWT_SECRET DATOS_EJEMPLO_CONTRASENA
 
+# El plan va siempre por HTTP (protocolo fijo en ciclohub.jmx).
+case "$URL_BASE" in
+  http://*) ;;
+  *)
+    echo "La URL base tiene que empezar por http:// (el plan no usa HTTPS)" >&2
+    exit 1
+    ;;
+esac
+
 # host y puerto de la URL base (http://maquina:puerto)
-HOST="$(echo "$URL_BASE" | sed -E 's#^https?://##; s#[:/].*$##')"
-PUERTO="$(echo "$URL_BASE" | sed -nE 's#^https?://[^:/]+:([0-9]+).*$#\1#p')"
+HOST="$(echo "$URL_BASE" | sed -E 's#^http://##; s#[:/].*$##')"
+PUERTO="$(echo "$URL_BASE" | sed -nE 's#^http://[^:/]+:([0-9]+).*$#\1#p')"
 PUERTO="${PUERTO:-80}"
 
 SALIDA="$DIR_PLAN/resultados/$ESCENARIO"

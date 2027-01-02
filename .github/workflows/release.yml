@@ -53,3 +53,43 @@ jobs:
           build-args: APP=${{ matrix.app }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  # Instala la versión recién publicada en AWS. Si no hay nada desplegado o el
+  # laboratorio está cerrado, no hace nada: la infraestructura se crea a mano
+  # con despliegue.yml.
+  desplegar:
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # El mismo grupo que despliegue.yml, para que no coincidan
+    concurrency:
+      group: despliegue-aws
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v6
+        # Con el laboratorio cerrado falla, y no es un error de la versión
+        continue-on-error: true
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Instalar la versión y comprobarla
+        # Si main ya ha avanzado, se deja a la ejecución de ese commit: así una
+        # versión antigua que termine tarde no pisa a la nueva.
+        run: |
+          if ! aws ec2 describe-vpcs > /dev/null; then
+            echo "::warning::El laboratorio de AWS está cerrado: esta versión no se ha instalado."
+            exit 0
+          fi
+          ultimo=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$ultimo" != "$GITHUB_SHA" ]; then
+            echo "Hay un commit más nuevo en main ($ultimo): no se instala este."
+            exit 0
+          fi
+          sh scripts/desplegar-version.sh "$GITHUB_SHA"

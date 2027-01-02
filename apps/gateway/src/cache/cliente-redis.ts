@@ -10,6 +10,9 @@ import { ClienteRedisPort } from './cliente-redis.port';
 
 const TTL_MAXIMO_REINTENTO_MS = 2000;
 
+/** Si Redis tarda más, se sigue sin él para no retener la petición. */
+const TIEMPO_MAXIMO_COMANDO_MS = 500;
+
 /** Adaptador del cliente Redis. */
 @Injectable()
 export class ClienteRedis
@@ -30,6 +33,11 @@ export class ClienteRedis
         connectTimeout: 1000,
         reconnectStrategy: (reintentos) =>
           Math.min(reintentos * 250, TTL_MAXIMO_REINTENTO_MS),
+      },
+      // Con rejectInFlight cuenta también la espera de la respuesta
+      commandOptions: {
+        timeout: TIEMPO_MAXIMO_COMANDO_MS,
+        rejectInFlight: true,
       },
     });
     this.cliente.on('error', () => this.registrarDesconexion());
@@ -89,7 +97,7 @@ export class ClienteRedis
       return;
     }
     this.redisDesconectado = true;
-    this.logger.warn('Redis no disponible; se consultará PostgreSQL');
+    this.logger.warn('Redis no disponible; se consultará a los microservicios');
   }
 
   private registrarRecuperacion(): void {

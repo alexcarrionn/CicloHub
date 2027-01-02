@@ -70,8 +70,4 @@ export class ConsultaEstacionesCercanasTypeorm extends ConsultaEstacionesCercana
       ]),
     );
   }
-
-  async invalidarCatalogo(_gestorId: string): Promise<void> {
-    // El adaptador Redis que envuelve esta consulta gestiona la invalidación.
-  }
 }

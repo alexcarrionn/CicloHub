@@ -125,6 +125,30 @@ export class EstacionesController {
   @Get()
   @Roles('GESTOR', 'TRANSPORTISTA')
   @ApiOperation({
+    summary: 'Lista las estaciones activas del gestor, por nombre (E3-89)',
+  })
+  @ApiOkResponse({ type: EstacionResponseDto, isArray: true })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'NO_AUTENTICADO',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'ROL_NO_PERMITIDO',
+  })
+  async listar(
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<EstacionResponseDto[]> {
+    // Sale siempre del token. Si falta, no encuentra ninguna estación.
+    const estaciones = await this.servicio.listar(usuario.gestorId ?? '');
+    return estaciones.map((estacion) => EstacionMapper.aDto(estacion));
+  }
+
+  // Va aparte porque cambia con cada alquiler y la pasarela guarda en caché
+  // el listado de arriba.
+  @Get('disponibilidad')
+  @Roles('GESTOR', 'TRANSPORTISTA')
+  @ApiOperation({
     summary:
       'Lista las estaciones activas del gestor con su disponibilidad (E3-90)',
   })
@@ -137,7 +161,7 @@ export class EstacionesController {
     type: ErrorResponseDto,
     description: 'ROL_NO_PERMITIDO',
   })
-  async listar(
+  async listarDisponibilidad(
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<EstacionDisponibilidadResponseDto[]> {
     // Sale siempre del token. Si falta, no encuentra ninguna estación.

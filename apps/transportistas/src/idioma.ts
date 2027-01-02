@@ -56,6 +56,16 @@ export interface TextosAplicacion {
   sinBicisEnTransito: string;
   traslados: string;
   sinTraslados: string;
+  misDatos: string;
+  trasladosPorMes: string;
+  descripcionTrasladosPorMes: string;
+  etiquetaTraslados: string;
+  ejeMeses: string;
+  ocupacionEstaciones: string;
+  descripcionOcupacionEstaciones: string;
+  bicicletasAncladas: string;
+  huecosLibresGrafica: string;
+  ocupacionNoDisponible: string;
   detalleEstacion: string;
   verDetalles: string;
   estadoEstacion: string;
@@ -153,6 +163,18 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sinBicisEnTransito: 'No tienes bicis en tránsito.',
     traslados: 'Mis traslados',
     sinTraslados: 'Todavía no has hecho ningún traslado.',
+    misDatos: 'Mis datos',
+    trasladosPorMes: 'Traslados por mes',
+    descripcionTrasladosPorMes: 'Traslados completados en cada mes.',
+    etiquetaTraslados: 'Traslados',
+    ejeMeses: 'Mes',
+    ocupacionEstaciones: 'Bicicletas y huecos libres',
+    descripcionOcupacionEstaciones:
+      'Bicicletas ancladas y huecos libres en tus estaciones inscritas.',
+    bicicletasAncladas: 'Bicicletas',
+    huecosLibresGrafica: 'Huecos libres',
+    ocupacionNoDisponible:
+      'No se ha podido consultar la ocupación de tus estaciones. Vuelve a intentarlo más tarde.',
     detalleEstacion: 'Detalle de estación',
     verDetalles: 'Ver detalles',
     estadoEstacion: 'Estado',
@@ -252,6 +274,18 @@ export const TEXTOS: Readonly<Record<Idioma, TextosAplicacion>> = {
     sinBicisEnTransito: 'You have no bikes in transit.',
     traslados: 'My transfers',
     sinTraslados: 'You have not made any transfers yet.',
+    misDatos: 'My data',
+    trasladosPorMes: 'Transfers per month',
+    descripcionTrasladosPorMes: 'Completed transfers each month.',
+    etiquetaTraslados: 'Transfers',
+    ejeMeses: 'Month',
+    ocupacionEstaciones: 'Bikes and free docks',
+    descripcionOcupacionEstaciones:
+      'Anchored bikes and free docks at your registered stations.',
+    bicicletasAncladas: 'Bikes',
+    huecosLibresGrafica: 'Free docks',
+    ocupacionNoDisponible:
+      'We could not check the occupancy of your stations. Try again later.',
     detalleEstacion: 'Station details',
     verDetalles: 'View details',
     estadoEstacion: 'Status',

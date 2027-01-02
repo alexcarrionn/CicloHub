@@ -34,53 +34,57 @@ Como JMeter compite por la CPU con el sistema, las cifras absolutas son **orient
 
 ## Resultados
 
-Ejecutados el 29 de diciembre de 2026 sobre `main` (188218d). No incluyen la preparación ni la limpieza.
+Ejecutados el 2 de enero de 2027 sobre `main` (f169935), es decir, ya con la caché de Redis en la pasarela de E3-203 (#49). Los percentiles se calculan con todas las peticiones (`jmeter.reportgenerator.statistic_window=-1`; por defecto JMeter solo usa las últimas 20.000). No incluyen la preparación ni la limpieza.
 
 | Escenario | Usuarios (buscan / alquilan / gestores) | Peticiones | Rendimiento | Media | P90 | P95 | P99 | Errores | **APDEX** |
 |---|---|---|---|---|---|---|---|---|---|
-| Normal | 20 / 10 / 2 | 1.241 | 10,6/s | 11 ms | 29 ms | 34 ms | 40 ms | 0 % | **1,000** |
-| Pico | 100 / 40 / 5 | 8.665 | 48,5/s | 9 ms | 25 ms | 30 ms | 38 ms | 0 % | **1,000** |
-| Estrés | hasta 600 / 40 / 5, sin pausas | 197.598 | 820,2/s | 464 ms | 959 ms | 1.335 ms | 1.917 ms | 0,86 % | **0,760** |
+| Normal | 20 / 10 / 2 | 1.252 | 10,6/s | 13 ms | 35 ms | 41 ms | 48 ms | 0 % | **1,000** |
+| Pico | 100 / 40 / 5 | 8.686 | 48,8/s | 10 ms | 24 ms | 32 ms | 44 ms | 0 % | **1,000** |
+| Estrés | hasta 600 / 40 / 5 (*) | 192.020 | 797,7/s | 476 ms | 729 ms | 832 ms | 1.825 ms | 2,64 % | **0,743** |
+
+(*) Los 600 que buscan estaciones no tienen pausa (`factor_pausa=0`). Los 40 que alquilan sí la tienen, porque sus pausas (2-4 s antes de alquilar y 3-5 s de viaje) no dependen de `factor_pausa`: dejan tiempo a que el alquiler llegue por Kafka antes de devolver.
 
 APDEX por petición en el estrés:
 
-| Petición | APDEX |
-|---|---|
-| `GET /estaciones/cercanas` | 0,757 |
-| `GET /estaciones` | 0,806 |
-| `GET /estaciones/{id}/anclajes` | 0,806 |
-| `GET /bicicletas/{id}/historial` | 0,807 |
-| `POST /alquileres/{id}/devolucion` | 0,950 |
-| `POST /alquileres` | 0,986 |
-| `POST /codigos-activacion` | 0,995 |
-| `GET /codigos-activacion/{id}` | 0,996 |
+| Petición | Servicio | APDEX |
+|---|---|---|
+| `GET /estaciones/cercanas` | estaciones-bici | 0,736 |
+| `GET /bicicletas/{id}/historial` | estaciones-bici | 0,782 |
+| `GET /estaciones/{id}/anclajes` | estaciones-bici | 0,786 |
+| `POST /alquileres/{id}/devolucion` | prestamos (y estaciones-bici) | 0,981 |
+| `GET /estaciones` | pasarela (Redis) | 1,000 |
+| `POST /alquileres` | prestamos | 1,000 |
+| `POST /codigos-activacion` | usuarios | 1,000 |
+| `GET /codigos-activacion/{id}` | usuarios | 1,000 |
 
 Punto de ruptura: APDEX del estrés por tramos de usuarios activos, calculado del `resultados.csv`.
 
 | Usuarios activos | Peticiones | Media | APDEX | Errores |
 |---|---|---|---|---|
-| 0-49 | 8.026 | 43 ms | 0,997 | 0 |
-| 50-99 | 12.770 | 80 ms | 0,998 | 0 |
-| 100-149 | 12.125 | 134 ms | 0,998 | 0 |
-| 200-249 | 12.121 | 246 ms | 0,998 | 0 |
-| 250-299 | 12.694 | 283 ms | 0,998 | 0 |
-| 300-349 | 12.619 | 342 ms | 0,998 | 0 |
-| 350-399 | 11.900 | 408 ms | **0,953** | 0 |
-| 400-449 | 11.585 | 487 ms | **0,795** | 0 |
-| 450-499 | 11.126 | 566 ms | 0,594 | 0 |
-| 500-549 | 11.458 | 600 ms | 0,549 | 0 |
-| 550-599 | 12.106 | 635 ms | 0,506 | 73 |
-| 600 o más | 56.588 | 780 ms | 0,494 | 1.632 |
+| 0-49 | 8.179 | 46 ms | 0,997 | 3 |
+| 50-99 | 11.669 | 88 ms | 0,998 | 3 |
+| 100-149 | 11.617 | 139 ms | 0,998 | 4 |
+| 150-199 | 12.215 | 189 ms | 0,998 | 6 |
+| 200-249 | 12.168 | 245 ms | 0,998 | 5 |
+| 250-299 | 11.377 | 313 ms | 0,998 | 0 |
+| 300-349 | 10.996 | 392 ms | 0,955 | 0 |
+| 350-399 | 10.590 | 457 ms | **0,899** | 2 |
+| 400-449 | 11.305 | 497 ms | **0,805** | 6 |
+| 450-499 | 11.672 | 538 ms | 0,663 | 2 |
+| 500-549 | 11.289 | 610 ms | 0,514 | 18 |
+| 550-599 | 11.303 | 682 ms | 0,501 | 264 |
+| 600 o más | 57.640 | 761 ms | 0,472 | 4.750 |
 
-Los errores del estrés son todos de la aserción de duración (más de 1500 ms). Ninguna petición devolvió un código HTTP inesperado.
+Los errores del estrés son todos de la aserción de duración (más de 1500 ms): todas esas peticiones respondieron 200. Los pocos que aparecen con poca carga son picos sueltos de `cercanas`, y es probable que se deban a que JMeter comparte la CPU con los servicios.
 
 ## Interpretación
 
-- **Carga normal y pico: se cumple el objetivo** (APDEX 1,000, sin errores, P99 de 40 ms o menos). Con pausas de 1 a 4 s, la hora punta supone unas 48 peticiones por segundo, muy lejos del límite.
+- **Carga normal y pico: se cumple el objetivo** (APDEX 1,000, sin errores, P99 de 48 ms o menos). Con pausas de 1 a 4 s, la hora punta supone unas 49 peticiones por segundo, muy lejos del límite.
 - **Saturación.** Sin pausas, el rendimiento deja de crecer en torno a **800 peticiones por segundo**. A partir de ahí, más usuarios solo alargan la cola: el tiempo medio sube casi en línea recta con los usuarios activos, como predice la ley de Little.
-- **Punto de ruptura.** La capacidad máxima conforme está entre **350 y 399 usuarios simultáneos sin pausa** (APDEX 0,953), y el punto de incumplimiento entre 400 y 449 (0,795). Como la carga pico son 145 usuarios con pausas, el criterio de aceptación se cumple con margen.
-- **Cuello de botella: estaciones-bici.** En el estrés empeoran sus peticiones (APDEX en torno a 0,8), mientras que las de usuarios (códigos de activación) y prestamos (alquilar) siguen por encima de 0,98, aunque pasan por la misma pasarela. Por tanto, no es la pasarela: es el proceso de estaciones-bici, que recibe casi toda la carga (el 98 % de las peticiones). En estas pruebas `cercanas` leía el catálogo de Redis (*cache-aside*: 96 % de aciertos), pero el número de bicis disponibles se contaba en PostgreSQL en cada petición, porque tiene que estar al día. Por eso, en E3-203 (#49) se quitó esa caché, que apenas ahorraba, y Redis pasó a guardar en la pasarela el listado de estaciones de cada gestor.
-- **Consistencia eventual.** El alquiler llega a estaciones-bici por el Outbox y Kafka en 1 o 2 segundos. En el plan, el viaje dura al menos 3 s y no ha habido ningún 409 por esta causa. Una devolución inmediata, sin embargo, fallaría con 409 `BICICLETA_NO_DEVOLVIBLE`.
+- **Punto de ruptura.** La capacidad máxima conforme está entre **350 y 399 usuarios simultáneos sin pausa** (APDEX 0,899), y el punto de incumplimiento entre 400 y 449 (0,805). Como la carga pico son 145 usuarios con pausas, el criterio de aceptación se cumple con margen.
+- **Cuello de botella: estaciones-bici, con un matiz.** Empeoran las tres peticiones que atiende estaciones-bici (APDEX entre 0,74 y 0,79), mientras que `GET /estaciones`, que desde E3-203 sale de Redis en la pasarela, se queda en 1,000 con 7 ms de media aunque pasa por la misma pasarela. Por tanto, lo que se satura no es la pasarela, sino el proceso de estaciones-bici, que recibe el 98 % de las peticiones. En cambio, **no se puede concluir que prestamos aguante más**: los que alquilan mantienen sus pausas y prestamos solo recibe unas 1.700 peticiones en toda la prueba. Para medirlo haría falta un escenario de estrés propio de alquileres.
+- **Efecto de E3-203 (#49).** Comparado con la ejecución del 29 de diciembre (antes de la #49), `GET /estaciones` pasa de un APDEX de 0,806 a 1,000, porque ya no llega a estaciones-bici. `cercanas` se queda igual (0,757 entonces y 0,736 ahora, dentro del ruido de una sola máquina): contaba las bicis disponibles en PostgreSQL en cada petición, y la caché que se quitó apenas le ahorraba trabajo.
+- **Consistencia eventual.** El alquiler llega a estaciones-bici por el Outbox y Kafka en 1 o 2 segundos. En el plan, el viaje dura al menos 3 s y no ha habido ningún 409 por esta causa (los errores de la devolución son de duración). Una devolución inmediata, sin embargo, fallaría con 409 `BICICLETA_NO_DEVOLVIBLE`.
 
 ## Acciones
 
@@ -88,4 +92,4 @@ Los errores del estrés son todos de la aserción de duración (más de 1500 ms)
 - **Para escalar** (a valorar en AD y en el despliegue de PC): varias instancias de estaciones-bici detrás de la pasarela, o el modo *cluster* de Node. El servicio no guarda estado en memoria, así que se puede replicar.
 - **Riesgo para GAP:** con un solo proceso por servicio, una caída de estaciones-bici deja sin búsqueda, alquiler ni devolución. Esto choca con el requisito 24x7.
 - **Deuda detectada:** estaciones-bici trata a todos los gestores como Básico (100 bicis) en `limites-gestor-provisional.ts`, aunque el gestor sea Premium. La prueba lo ha sacado a la luz al crear bicis.
-- **Siguiente paso:** ejecutar el plan contra el entorno de AWS y como prueba periódica en el *pipeline* (Prácticas Continuas).
+- **Siguiente paso:** ejecutar el plan contra el entorno de AWS y como prueba periódica en el *pipeline* (Prácticas Continuas), y añadir un escenario de estrés de alquileres para medir prestamos.
