@@ -7,6 +7,7 @@ import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
 import { BicicletaNoAncladaError } from './errores/bicicleta-no-anclada.error';
 import { EstacionDadaDeBajaError } from './errores/estacion-dada-de-baja.error';
 import { EstacionDuplicadaError } from './errores/estacion-duplicada.error';
+import { LimiteEstacionesError } from './errores/limite-estaciones.error';
 import { EstacionNoVaciaError } from './errores/estacion-no-vacia.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
 import { Estacion, EstacionProps } from './estacion';
@@ -147,6 +148,29 @@ describe('Estacion', () => {
         );
 
         expect(resultado.isRight()).toBe(true);
+      },
+    );
+
+    // Valores límite del máximo del plan: n-1, n y n+1 estaciones
+    it.each([
+      { activas: 1, aceptada: true },
+      { activas: 2, aceptada: false },
+      { activas: 3, aceptada: false },
+    ])(
+      'con un máximo de 2 y $activas activas, aceptada: $aceptada',
+      ({ activas, aceptada }) => {
+        const { gestorId, capacidad } = propsEstacion();
+
+        const resultado = Estacion.darDeAlta(
+          { gestorId, capacidad, ubicacion: ubicacionEn(0, 0) },
+          Array.from({ length: activas }, (_, i) => estacionA(500 * (i + 1))),
+          2,
+        );
+
+        expect(resultado.isRight()).toBe(aceptada);
+        if (!aceptada) {
+          expect(resultado.value).toBeInstanceOf(LimiteEstacionesError);
+        }
       },
     );
 

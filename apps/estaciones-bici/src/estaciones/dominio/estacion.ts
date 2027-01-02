@@ -11,6 +11,7 @@ import { AnclajeNoEncontradoError } from './errores/anclaje-no-encontrado.error'
 import { AnclajeOcupadoError } from './errores/anclaje-ocupado.error';
 import { EstacionDuplicadaError } from './errores/estacion-duplicada.error';
 import { GestorNecesarioError } from './errores/gestor-necesario.error';
+import { LimiteEstacionesError } from './errores/limite-estaciones.error';
 import { Ubicacion } from './ubicacion';
 import { EstadoAnclaje } from './estado-anclaje';
 import { EstadoEstacion } from './estado-estacion';
@@ -72,11 +73,24 @@ export class Estacion extends AggregateRoot<EstacionProps> {
    *
    * `estacionesDelGestor` son las que ya tiene ese gestor. Las de otros
    * gestores no cuentan: pueden estar en el mismo sitio.
+   *
+   * `maxEstaciones` son las que permite su plan, o `null` si no tiene límite.
+   * Las dadas de baja no cuentan.
    */
   static darDeAlta(
     datos: DatosAltaEstacion,
     estacionesDelGestor: Estacion[],
-  ): Either<GestorNecesarioError | EstacionDuplicadaError, Estacion> {
+    maxEstaciones: number | null = null,
+  ): Either<
+    GestorNecesarioError | EstacionDuplicadaError | LimiteEstacionesError,
+    Estacion
+  > {
+    const activas = estacionesDelGestor.filter(
+      (estacion) => estacion.estado !== EstadoEstacion.BAJA,
+    ).length;
+    if (maxEstaciones !== null && activas >= maxEstaciones) {
+      return left(LimiteEstacionesError.create());
+    }
     if (Estacion.hayOtraCerca(datos.ubicacion, estacionesDelGestor)) {
       return left(EstacionDuplicadaError.create());
     }

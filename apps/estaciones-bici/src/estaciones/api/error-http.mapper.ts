@@ -15,6 +15,7 @@ import { EstacionDadaDeBajaError } from '../dominio/errores/estacion-dada-de-baj
 import { EstacionDuplicadaError } from '../dominio/errores/estacion-duplicada.error';
 import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
 import { EstacionNoVaciaError } from '../dominio/errores/estacion-no-vacia.error';
+import { LimiteEstacionesError } from '../dominio/errores/limite-estaciones.error';
 
 /** Traduce los errores del dominio a respuestas HTTP con su código. */
 export class ErrorHttpMapper {
@@ -41,6 +42,9 @@ export class ErrorHttpMapper {
     }
     if (error instanceof EstacionDuplicadaError) {
       return new ConflictException({ codigo: 'ESTACION_DUPLICADA', mensaje });
+    }
+    if (error instanceof LimiteEstacionesError) {
+      return new ForbiddenException({ codigo: 'LIMITE_ESTACIONES', mensaje });
     }
     if (error instanceof EstacionNoEncontradaError) {
       return new NotFoundException({

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SeguridadModule } from '@app/contratos';
+import { PlanesModule } from '../planes/planes.module';
 import { EstacionesController } from './api/estaciones.controller';
 import { ServicioEstaciones } from './aplicacion/servicio-estaciones';
 import { ServicioEstacionesImpl } from './aplicacion/servicio-estaciones-impl';
@@ -26,6 +27,8 @@ import { TransaccionEstacionesTypeorm } from './infraestructura/transaccion-esta
     TypeOrmModule.forFeature([EstacionEntity, AnclajeEntity, BicicletaEntity]),
     // Los guards comunes. Si falta el secreto o es corto, el servicio no arranca.
     SeguridadModule,
+    // Los máximos del plan, para el alta.
+    PlanesModule,
   ],
   controllers: [EstacionesController],
   providers: [

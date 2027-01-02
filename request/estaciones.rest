@@ -42,6 +42,13 @@ Authorization: Bearer {{tokenGestor}}
 
 { "nombre": "Calle Mayor, 3", "codigoPostal": "03001", "latitud": 38.3453, "longitud": -0.481, "capacidad": 10 }
 
+### Con plan Básico y 10 estaciones activas (E3-208): 403 LIMITE_ESTACIONES
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{ "nombre": "Calle Nueva, 11", "codigoPostal": "03002", "latitud": 38.36, "longitud": -0.49, "capacidad": 10 }
+
 ### Campos obligatorios: 400 VALIDACION con los cinco campos que faltan
 POST {{baseUrl}}/estaciones
 Content-Type: application/json

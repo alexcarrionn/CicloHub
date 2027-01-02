@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
+import { LimitesGestor } from '../../planes/aplicacion/limites-gestor';
 import { Anclaje } from '../dominio/anclaje';
 import { Capacidad } from '../dominio/capacidad';
 import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
@@ -24,6 +25,7 @@ export class ServicioEstacionesImpl extends ServicioEstaciones {
   constructor(
     private readonly repositorio: RepositorioEstaciones,
     private readonly transaccion: TransaccionEstaciones,
+    private readonly limitesGestor: LimitesGestor,
   ) {
     super();
   }
@@ -53,8 +55,9 @@ export class ServicioEstacionesImpl extends ServicioEstaciones {
       return left(capacidadResultado.value);
     }
 
-    // Pedimos las estaciones del gestor
+    // Pedimos las estaciones del gestor y las que permite su plan
     const estacionesDelGestor = await this.repositorio.findByGestor(gestorId);
+    const maxEstaciones = await this.limitesGestor.maxEstaciones(gestorId);
 
     // Llamamos a darDeAlta y, si falla, devolvemos su error
     const estacionResultado = Estacion.darDeAlta(
@@ -64,6 +67,7 @@ export class ServicioEstacionesImpl extends ServicioEstaciones {
         capacidad: capacidadResultado.value,
       },
       estacionesDelGestor,
+      maxEstaciones,
     );
     if (estacionResultado.isLeft()) {
       return left(estacionResultado.value);

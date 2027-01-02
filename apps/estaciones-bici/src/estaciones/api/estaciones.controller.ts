@@ -91,7 +91,8 @@ export class EstacionesController {
   })
   @ApiForbiddenResponse({
     type: ErrorResponseDto,
-    description: 'ROL_NO_PERMITIDO',
+    description:
+      'ROL_NO_PERMITIDO o LIMITE_ESTACIONES: ha llegado al máximo de su plan',
   })
   @ApiConflictResponse({
     type: ErrorResponseDto,

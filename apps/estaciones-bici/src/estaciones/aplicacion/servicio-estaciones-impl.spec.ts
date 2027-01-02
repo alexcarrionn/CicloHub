@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { LimitesGestor } from '../../planes/aplicacion/limites-gestor';
 import { Anclaje } from '../dominio/anclaje';
 import { AnclajeNoEncontradoError } from '../dominio/errores/anclaje-no-encontrado.error';
 import { CapacidadNoValidaError } from '../dominio/errores/capacidad-no-valida.error';
@@ -9,6 +10,7 @@ import { EstacionDuplicadaError } from '../dominio/errores/estacion-duplicada.er
 import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
 import { EstacionNoVaciaError } from '../dominio/errores/estacion-no-vacia.error';
 import { GestorNecesarioError } from '../dominio/errores/gestor-necesario.error';
+import { LimiteEstacionesError } from '../dominio/errores/limite-estaciones.error';
 import { Estacion } from '../dominio/estacion';
 import { EstadoAnclaje } from '../dominio/estado-anclaje';
 import { EstadoEstacion } from '../dominio/estado-estacion';
@@ -43,8 +45,10 @@ describe('ServicioEstacionesImpl', () => {
   let repositorio: RepositorioEstacionesEnMemoria;
   let transaccion: TransaccionEstacionesEnMemoria;
   let servicio: ServicioEstaciones;
+  let maxEstaciones: number | null;
 
   beforeEach(async () => {
+    maxEstaciones = null;
     repositorio = new RepositorioEstacionesEnMemoria();
     transaccion = new TransaccionEstacionesEnMemoria(repositorio);
     const modulo = await Test.createTestingModule({
@@ -54,6 +58,10 @@ describe('ServicioEstacionesImpl', () => {
         {
           provide: TransaccionEstaciones,
           useValue: transaccion,
+        },
+        {
+          provide: LimitesGestor,
+          useValue: { maxEstaciones: () => Promise.resolve(maxEstaciones) },
         },
       ],
     }).compile();
@@ -141,6 +149,16 @@ describe('ServicioEstacionesImpl', () => {
 
     expect(resultado.isLeft()).toBe(true);
     expect(resultado.value).toBeInstanceOf(EstacionDuplicadaError);
+    expect(repositorio.todas()).toHaveLength(1);
+  });
+
+  it('rechaza el alta cuando el gestor llega al máximo de su plan', async () => {
+    maxEstaciones = 1;
+    await servicio.darDeAlta(solicitud());
+
+    const resultado = await servicio.darDeAlta(solicitud({ latitud: 38 }));
+
+    expect(resultado.value).toBeInstanceOf(LimiteEstacionesError);
     expect(repositorio.todas()).toHaveLength(1);
   });
 

@@ -10,6 +10,7 @@ import { EstacionDuplicadaError } from '../dominio/errores/estacion-duplicada.er
 import { EstacionNoEncontradaError } from '../dominio/errores/estacion-no-encontrada.error';
 import { EstacionNoVaciaError } from '../dominio/errores/estacion-no-vacia.error';
 import { GestorNecesarioError } from '../dominio/errores/gestor-necesario.error';
+import { LimiteEstacionesError } from '../dominio/errores/limite-estaciones.error';
 import { Estacion } from '../dominio/estacion';
 import { EstadoAnclaje } from '../dominio/estado-anclaje';
 
@@ -30,7 +31,8 @@ export type ErrorAltaEstacion =
   | CoordenadasNoValidasError
   | CapacidadNoValidaError
   | GestorNecesarioError
-  | EstacionDuplicadaError;
+  | EstacionDuplicadaError
+  | LimiteEstacionesError;
 
 /** Cambio de estado de un anclaje que pide un gestor (E3-110). */
 export interface SolicitudCambioEstadoAnclaje {
