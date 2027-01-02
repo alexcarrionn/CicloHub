@@ -10,7 +10,7 @@ import {
   EMISOR_TOKEN,
 } from '@app/contratos';
 import { EventBusPort } from '@app/shared';
-import { LimitesGestor } from '../src/bicicletas/aplicacion/limites-gestor';
+import { LimitesGestor } from '../src/planes/aplicacion/limites-gestor';
 import { Transaccion } from '../src/bicicletas/aplicacion/transaccion';
 import { RepositorioBicicletasEnMemoria } from '../src/bicicletas/infraestructura/repositorio-bicicletas-en-memoria';
 import { TransaccionEnMemoria } from '../src/bicicletas/infraestructura/transaccion-en-memoria';
@@ -88,7 +88,10 @@ describe('Aislamiento por gestor (E3-29, pruebas backend)', () => {
       .overrideProvider(Transaccion)
       .useValue(new TransaccionEnMemoria({ bicicletas, estaciones }))
       .overrideProvider(LimitesGestor)
-      .useValue({ maxBicicletas: () => Promise.resolve(MAX_BICICLETAS) })
+      .useValue({
+        maxEstaciones: () => Promise.resolve(null),
+        maxBicicletas: () => Promise.resolve(MAX_BICICLETAS),
+      })
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);

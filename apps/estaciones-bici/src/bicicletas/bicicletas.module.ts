@@ -2,9 +2,9 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MensajeOutboxEntity } from '@app/persistencia';
 import { EstacionesModule } from '../estaciones/estaciones.module';
+import { PlanesModule } from '../planes/planes.module';
 import { BicicletasController } from './api/bicicletas.controller';
 import { TrasladosController } from './api/traslados.controller';
-import { LimitesGestor } from './aplicacion/limites-gestor';
 import { Reloj } from './aplicacion/reloj';
 import { ServicioBicicletas } from './aplicacion/servicio-bicicletas';
 import { ServicioBicicletasImpl } from './aplicacion/servicio-bicicletas-impl';
@@ -12,7 +12,6 @@ import { ServicioTraslados } from './aplicacion/servicio-traslados';
 import { ServicioTrasladosImpl } from './aplicacion/servicio-traslados-impl';
 import { Transaccion } from './aplicacion/transaccion';
 import { BicicletaEntity } from './infraestructura/bicicleta.entity';
-import { LimitesGestorProvisional } from './infraestructura/limites-gestor-provisional';
 import { PasoPorEstacionEntity } from './infraestructura/paso-por-estacion.entity';
 import { RelojSistema } from './infraestructura/reloj-sistema';
 import { TransaccionTypeorm } from './infraestructura/transaccion-typeorm';
@@ -38,6 +37,8 @@ import { ConsumidorLiberarAnclaje } from './infraestructura/consumidor-liberar-a
       DevolucionEntity,
     ]),
     EstacionesModule,
+    // Los máximos del plan, para el alta.
+    PlanesModule,
   ],
   controllers: [
     BicicletasController,
@@ -57,8 +58,6 @@ import { ConsumidorLiberarAnclaje } from './infraestructura/consumidor-liberar-a
     ConsumidorBicicletaAlquilada,
     { provide: ServicioDevoluciones, useClass: ServicioDevolucionesImpl },
     ConsumidorLiberarAnclaje,
-    // PROVISIONAL: hasta decidir cómo llega el plan del gestor a este servicio.
-    { provide: LimitesGestor, useClass: LimitesGestorProvisional },
   ],
 })
 export class BicicletasModule {}

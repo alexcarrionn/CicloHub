@@ -5,6 +5,7 @@ import { CrearOutboxEstacionesBici1797797268940 } from './1797797268940-CrearOut
 import { CrearEstacionesBici1797525001472 } from './1797525001472-CrearEstacionesBici';
 import { CrearHistorialBicicletas1797584755756 } from './1797584755756-CrearHistorialBicicletas';
 import { CrearDevolucionesEstacionesBici1798416000000 } from './1798416000000-CrearDevolucionesEstacionesBici';
+import { CrearPlanesGestores1798884000000 } from './1798884000000-CrearPlanesGestores';
 
 /**
  * Migraciones del servicio, en orden. Cada migración nueva se importa y se
@@ -21,4 +22,5 @@ export const MIGRACIONES: Migraciones = [
   AsegurarOrdenOutbox1797801889663,
   CrearEventosProcesadosEstacionesBici1798244103318,
   CrearDevolucionesEstacionesBici1798416000000,
+  CrearPlanesGestores1798884000000,
 ];

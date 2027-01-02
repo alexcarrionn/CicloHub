@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Either, left, right } from '@app/shared';
 import { BicicletaNoAncladaError } from '../../estaciones/dominio/errores/bicicleta-no-anclada.error';
 import { EstacionNoEncontradaError } from '../../estaciones/dominio/errores/estacion-no-encontrada.error';
+import { LimitesGestor } from '../../planes/aplicacion/limites-gestor';
 import { Bicicleta } from '../dominio/bicicleta';
 import { BicicletaNoEncontradaError } from '../dominio/errores/bicicleta-no-encontrada.error';
 import { PasoPorEstacion } from '../dominio/paso-por-estacion';
-import { LimitesGestor } from './limites-gestor';
 import { Reloj } from './reloj';
 import {
   ErrorAltaBicicleta,

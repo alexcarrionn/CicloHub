@@ -11,7 +11,7 @@ import {
 } from '@app/contratos';
 import { EventBusPort } from '@app/shared';
 import { BicicletaResponseDto } from '../src/bicicletas/api/dto/bici-response.dto';
-import { LimitesGestor } from '../src/bicicletas/aplicacion/limites-gestor';
+import { LimitesGestor } from '../src/planes/aplicacion/limites-gestor';
 import { Transaccion } from '../src/bicicletas/aplicacion/transaccion';
 import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
 import { RepositorioBicicletasEnMemoria } from '../src/bicicletas/infraestructura/repositorio-bicicletas-en-memoria';
@@ -117,7 +117,10 @@ describe('Alta de bicicleta (E3-21, pruebas backend)', () => {
       .overrideProvider(Transaccion)
       .useValue(new TransaccionEnMemoria({ bicicletas, estaciones }))
       .overrideProvider(LimitesGestor)
-      .useValue({ maxBicicletas: () => Promise.resolve(MAX_BICICLETAS) })
+      .useValue({
+        maxEstaciones: () => Promise.resolve(null),
+        maxBicicletas: () => Promise.resolve(MAX_BICICLETAS),
+      })
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
