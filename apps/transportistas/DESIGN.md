@@ -119,8 +119,14 @@ El indicador es un punto sin texto; al lado se muestra el estado traducido, no e
 
 ### Gráficas (Chart.js)
 
+- Usa Chart.js 4 servido localmente desde `/vendor/chart.js/chart.umd.min.js`; no cargues librerías desde CDN ni añadas un bundler.
 - Colores en este orden: `#163300`, `#0b4c72`, `#854d0e`, `#054d28`. La lima no se usa en líneas finas.
-- Cada gráfica tiene título, unidades y un resumen en texto para lectores de pantalla.
+- Cada gráfica va en una tarjeta con título, unidades y un resumen en texto para lectores de pantalla. El `<canvas>` lleva `role="img"`, `aria-label` y `aria-describedby` apuntando a su resumen; los resúmenes actualizables usan `aria-live="polite"` y `aria-atomic="true"`.
+- El contenedor del canvas mantiene una altura fija con utilidades de Tailwind (`relative h-72 w-full`) y la gráfica se configura con `responsive: true` y `maintainAspectRatio: false`.
+- Los valores se muestran con tooltips al pasar el ratón o pulsar. No uses el color como único indicador: el resumen textual y las etiquetas deben explicar los datos.
+- Antes de crear una gráfica sobre un canvas, destruye la instancia anterior con `Chart.getChart(canvas)?.destroy()`. Para actualizar datos reutiliza la instancia y llama a `update()`.
+- Si faltan datos de una fuente (por ejemplo, CicloHub no responde), oculta la gráfica dependiente y muestra un aviso textual; no dibujes una gráfica con datos parciales como si fueran completos.
+- Los textos, etiquetas y unidades deben existir en español e inglés y salir de `textos` o de atributos `data-*` preparados para el script.
 
 ## Accesibilidad (WCAG 2.2 AA)
 

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AutenticacionModule } from './autenticacion/autenticacion.module';
 import { EstacionesModule } from './estaciones/estaciones.module';
+import { GraficasModule } from './graficas/graficas.module';
 import { InformesModule } from './informes/informes.module';
 import { TrasladosModule } from './traslados/traslados.module';
 import { TransportistasModule } from './transportistas/transportistas.module';
@@ -18,6 +19,7 @@ import { TransportistasModule } from './transportistas/transportistas.module';
     InformesModule,
     EstacionesModule,
     TrasladosModule,
+    GraficasModule,
   ],
   controllers: [AppController],
 })
