@@ -126,6 +126,15 @@ fi
 peticion GET /api/v1/incidencias
 comprobar "listar las incidencias sin token devuelve 401" 401 '{"codigo":"NO_AUTENTICADO","mensaje":"Falta el token de acceso o no es válido"}'
 
+# Cabeceras de seguridad de la pasarela (helmet): nosniff y sin X-Powered-By
+cabeceras=$(curl -s -D - -o /dev/null "$BASE_URL/salud" | tr -d '\r')
+if printf '%s\n' "$cabeceras" | grep -qi '^x-content-type-options: nosniff$' &&
+  ! printf '%s\n' "$cabeceras" | grep -qi '^x-powered-by:'; then
+  ok "la pasarela envía las cabeceras de seguridad y no dice que es Express"
+else
+  ko "faltan las cabeceras de seguridad de la pasarela"
+fi
+
 if [ "$fallos" -gt 0 ]; then
   echo "Han fallado $fallos comprobaciones."
   exit 1
