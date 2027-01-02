@@ -22,7 +22,6 @@ import { Ubicacion } from '../src/estaciones/dominio/ubicacion';
 import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
 import { AnclajeEntity } from '../src/estaciones/infraestructura/anclaje.entity';
 import { BicicletaEntity } from '../src/bicicletas/infraestructura/bicicleta.entity';
-import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
 import { ConsultaEstacionesCercanas } from '../src/estaciones/aplicacion/consulta-estaciones-cercanas';
 import { configurarApp } from '../src/configurar-app';
@@ -38,29 +37,6 @@ const TABLAS_ESTACIONES = [
   'bicicletas',
   'estaciones',
 ];
-const cacheRedis = new Map<string, string>();
-let redisNoDisponible = false;
-
-const clienteRedisPruebas = {
-  get: (clave: string) =>
-    redisNoDisponible
-      ? Promise.reject(new Error('Redis no disponible'))
-      : Promise.resolve(cacheRedis.get(clave) ?? null),
-  set: (clave: string, valor: string) => {
-    if (redisNoDisponible) {
-      return Promise.reject(new Error('Redis no disponible'));
-    }
-    cacheRedis.set(clave, valor);
-    return Promise.resolve();
-  },
-  del: (clave: string) => {
-    if (redisNoDisponible) {
-      return Promise.reject(new Error('Redis no disponible'));
-    }
-    cacheRedis.delete(clave);
-    return Promise.resolve();
-  },
-};
 
 describe('GET /estaciones/cercanas (pruebas backend)', () => {
   let app: INestApplication<App>;
@@ -134,8 +110,6 @@ describe('GET /estaciones/cercanas (pruebas backend)', () => {
     const modulo = await Test.createTestingModule({
       imports: [EstacionesBiciModule],
     })
-      .overrideProvider(ClienteRedisPort)
-      .useValue(clienteRedisPruebas)
       .overrideProvider(EventBusPort)
       .useValue(new BusEventosEnMemoria())
       .compile();
@@ -148,8 +122,6 @@ describe('GET /estaciones/cercanas (pruebas backend)', () => {
 
   beforeEach(async () => {
     secuenciaBici = 0;
-    redisNoDisponible = false;
-    cacheRedis.clear();
     await vaciarTablas(dataSource, TABLAS_ESTACIONES);
   });
 
@@ -209,48 +181,12 @@ describe('GET /estaciones/cercanas (pruebas backend)', () => {
     expect(respuesta.body).toMatchObject([{ id: incluida.id }]);
   });
 
-  it('invalida el catálogo tras un alta que cambia los anclajes en una transacción', async () => {
-    const estacion = await crearEstacion('Cercana', 0.002);
-    const claveCatalogo = `estaciones-bici:gestor:${GESTOR_ID}:estaciones`;
-    await request(app.getHttpServer())
-      .get('/estaciones/cercanas')
-      .query({ latitud: 0, longitud: 0 })
-      .set('Authorization', `Bearer ${await token('USUARIO')}`)
-      .expect(HttpStatus.OK);
-    expect(cacheRedis.has(claveCatalogo)).toBe(true);
-
-    await request(app.getHttpServer())
-      .post('/bicicletas')
-      .set('Authorization', `Bearer ${await token('GESTOR')}`)
-      .send({ estacionId: estacion.id, modelo: 'Bici de prueba' })
-      .expect(HttpStatus.CREATED);
-
-    expect(cacheRedis.has(claveCatalogo)).toBe(false);
-  });
-
   it('devuelve un mapa vacío si no hay estaciones para contar', async () => {
     await expect(
       app
         .get(ConsultaEstacionesCercanas)
         .contarBicicletasDisponibles(GESTOR_ID, []),
     ).resolves.toEqual(new Map());
-  });
-
-  it('invalida el catálogo al borrar una estación', async () => {
-    const estacion = await crearEstacion('Cercana', 0.002);
-    const claveCatalogo = `estaciones-bici:gestor:${GESTOR_ID}:estaciones`;
-    await request(app.getHttpServer())
-      .get('/estaciones/cercanas')
-      .query({ latitud: 0, longitud: 0 })
-      .set('Authorization', `Bearer ${await token('USUARIO')}`)
-      .expect(HttpStatus.OK);
-    expect(cacheRedis.has(claveCatalogo)).toBe(true);
-
-    await expect(
-      app.get(RepositorioEstaciones).remove(estacion.id),
-    ).resolves.toBe(true);
-
-    expect(cacheRedis.has(claveCatalogo)).toBe(false);
   });
 
   it('responde una lista vacía si no hay estaciones dentro del radio', async () => {
@@ -265,20 +201,7 @@ describe('GET /estaciones/cercanas (pruebas backend)', () => {
     expect(respuesta.body).toEqual([]);
   });
 
-  it('responde 200 consultando PostgreSQL si Redis no está disponible', async () => {
-    const estacion = await crearEstacion('Cercana', 0.002);
-    redisNoDisponible = true;
-
-    const respuesta = await request(app.getHttpServer())
-      .get('/estaciones/cercanas')
-      .query({ latitud: 0, longitud: 0 })
-      .set('Authorization', `Bearer ${await token('USUARIO')}`)
-      .expect(HttpStatus.OK);
-
-    expect(respuesta.body).toMatchObject([{ id: estacion.id }]);
-  });
-
-  it('recalcula el recuento desde PostgreSQL y no cachea bicis disponibles', async () => {
+  it('recalcula las bicis disponibles en cada consulta', async () => {
     const estacion = await crearEstacion('Cercana', 0.002);
     const bicicletaId = await anclarBici(
       estacion.anclajeIds[0],

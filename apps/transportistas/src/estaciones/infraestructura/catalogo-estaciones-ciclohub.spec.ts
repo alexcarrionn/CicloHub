@@ -26,7 +26,7 @@ describe('CatalogoEstacionesCiclohub', () => {
     pedir.mockResolvedValue([{ ...estacion, latitud: 37.98, longitud: -1.13 }]);
 
     await expect(catalogo.listar()).resolves.toEqual([estacion]);
-    expect(pedir).toHaveBeenCalledWith({ url: '/estaciones' });
+    expect(pedir).toHaveBeenCalledWith({ url: '/estaciones/disponibilidad' });
   });
 
   it('consulta anclajes por id codificando el segmento de ruta', async () => {

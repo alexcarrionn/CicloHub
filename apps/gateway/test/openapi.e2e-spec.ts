@@ -3,7 +3,9 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { configurarOpenApi, ESQUEMA_JWT } from '@app/contratos';
+import { ClienteRedisPort } from '../src/cache/cliente-redis.port';
 import { GatewayModule } from '../src/gateway.module';
+import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 
 interface Operacion {
   responses: Record<string, unknown>;
@@ -27,7 +29,10 @@ describe('Pasarela: documentación OpenAPI (pruebas backend)', () => {
     process.env.JWT_SECRET = 'secreto-solo-para-las-pruebas-de-la-pasarela';
     const modulo = await Test.createTestingModule({
       imports: [GatewayModule],
-    }).compile();
+    })
+      .overrideProvider(ClienteRedisPort)
+      .useValue(new ClienteRedisDePrueba())
+      .compile();
     app = modulo.createNestApplication();
     // Igual que en main.ts: la documentación se publica antes de arrancar.
     configurarOpenApi(app, 'gateway');

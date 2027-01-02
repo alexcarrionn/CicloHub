@@ -18,13 +18,17 @@ Authorization: Bearer {{tokenGestor}}
 
 { "nombre": "Calle Mayor, 1", "codigoPostal": "03001", "latitud": 38.3452, "longitud": -0.481, "capacidad": 10 }
 
-### Listar estaciones activas (E3-89/E3-90): 200, por nombre, con tieneHuecosLibres
-### y tieneBicisDisponibles. El token de TRANSPORTISTA ve solo su gestor.
+### Listar estaciones activas (E3-89): 200, por nombre. Al repetirla, la cabecera
+### X-Cache pasa de MISS a HIT
 GET {{baseUrl}}/estaciones
 Authorization: Bearer {{tokenGestor}}
 
-### El rol TRANSPORTISTA recibe los mismos indicadores de su gestor: 200
-GET {{baseUrl}}/estaciones
+### Listar con tieneHuecosLibres y tieneBicisDisponibles (E3-90): 200, sin caché
+GET {{baseUrl}}/estaciones/disponibilidad
+Authorization: Bearer {{tokenGestor}}
+
+### El TRANSPORTISTA ve la disponibilidad de las estaciones de su gestor: 200
+GET {{baseUrl}}/estaciones/disponibilidad
 Authorization: Bearer {{tokenTransportista}}
 
 ### Listar con rol USUARIO: 403 ROL_NO_PERMITIDO

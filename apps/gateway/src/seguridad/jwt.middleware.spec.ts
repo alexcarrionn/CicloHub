@@ -1,7 +1,12 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import type { Request, Response } from 'express';
-import { ALGORITMO_TOKEN, AUDIENCIA_TOKEN, EMISOR_TOKEN } from '@app/contratos';
+import {
+  ALGORITMO_TOKEN,
+  AUDIENCIA_TOKEN,
+  EMISOR_TOKEN,
+  type PeticionAutenticada,
+} from '@app/contratos';
 import { JwtMiddleware } from './jwt.middleware';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-unitarias';
@@ -49,6 +54,19 @@ describe('JwtMiddleware', () => {
 
     expect(next).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledWith();
+  });
+
+  it('deja en la petición quién la hace', async () => {
+    const authorization = `Bearer ${firmar()}`;
+    const peticion = { headers: { authorization } } as PeticionAutenticada;
+
+    await middleware.use(peticion, {} as Response, next);
+
+    expect(peticion.usuario).toEqual({
+      usuarioId: '3b241101-e2bb-4255-8caf-4136c566a962',
+      rol: 'ADMIN',
+      gestorId: null,
+    });
   });
 
   it.each([
