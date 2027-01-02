@@ -19,6 +19,8 @@ import {
   EstacionesBiciModule,
   PERSISTENCIA_ESTACIONES_BICI,
 } from '../src/estaciones-bici.module';
+import { TransaccionEstaciones } from '../src/estaciones/aplicacion/transaccion-estaciones';
+import { TransaccionEstacionesEnMemoria } from '../src/estaciones/infraestructura/transaccion-estaciones-en-memoria';
 import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
 import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
@@ -85,6 +87,8 @@ describe('Aislamiento por gestor (E3-29, pruebas backend)', () => {
       .useModule(SinBaseDeDatosModule)
       .overrideProvider(RepositorioEstaciones)
       .useValue(estaciones)
+      .overrideProvider(TransaccionEstaciones)
+      .useValue(new TransaccionEstacionesEnMemoria(estaciones))
       .overrideProvider(Transaccion)
       .useValue(new TransaccionEnMemoria({ bicicletas, estaciones }))
       .overrideProvider(LimitesGestor)

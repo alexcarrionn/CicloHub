@@ -38,6 +38,8 @@ import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
+/** Lo que se espera a que las peticiones simultáneas lleguen a la base. */
+const MS_DE_ESPERA = 500;
 const TABLAS = [
   'outbox',
   'eventos_procesados',
@@ -65,17 +67,37 @@ describe('Límites del plan (E3-208, pruebas backend)', () => {
   const autorizar = (plan: PlanGestorIntegracion) =>
     bus.entregar(EVENTOS_INTEGRACION.GESTOR_AUTORIZADO, autorizacion(plan));
 
-  const darDeAltaEstacion = () =>
+  const darDeAltaEstacion = (latitud = 37.98) =>
     request(app.getHttpServer())
       .post('/estaciones')
       .set('Authorization', `Bearer ${token}`)
       .send({
         nombre: 'Calle Mayor, 1',
         codigoPostal: '30001',
-        latitud: 37.98,
+        latitud,
         longitud: -1.13,
         capacidad: 2,
       });
+
+  /**
+   * Una estación por latitud, todas a la vez. Mientras dura la otra transacción
+   * se puede leer, pero no guardar: así todas las altas están en marcha antes
+   * de que se guarde la primera.
+   */
+  async function darDeAltaALaVez(latitudes: number[]) {
+    const otraTransaccion = dataSource.createQueryRunner();
+    await otraTransaccion.startTransaction();
+    await otraTransaccion.query('LOCK TABLE "estaciones" IN EXCLUSIVE MODE');
+    const enCurso = Promise.all(
+      latitudes.map((latitud) => darDeAltaEstacion(latitud)),
+    );
+    await new Promise((resolver) => {
+      setTimeout(resolver, MS_DE_ESPERA);
+    });
+    await otraTransaccion.commitTransaction();
+    await otraTransaccion.release();
+    return enCurso;
+  }
 
   const darDeAltaBici = (estacionId: string) =>
     request(app.getHttpServer())
@@ -213,6 +235,31 @@ describe('Límites del plan (E3-208, pruebas backend)', () => {
       await guardarEstaciones(MAX_ESTACIONES_BASICO - 1);
 
       await darDeAltaEstacion().expect(HttpStatus.CREATED);
+    });
+
+    it('si llegan varias altas a la vez, solo entran las que caben', async () => {
+      await autorizar('BASICO');
+      await guardarEstaciones(MAX_ESTACIONES_BASICO - 1);
+
+      const respuestas = await darDeAltaALaVez([37, 37.1, 37.2, 37.3, 37.4]);
+
+      const estados = respuestas.map(({ status }) => status).sort();
+      expect(estados).toEqual([201, 403, 403, 403, 403]);
+      await expect(
+        dataSource.getRepository(EstacionEntity).count(),
+      ).resolves.toBe(MAX_ESTACIONES_BASICO);
+    });
+
+    it('si llegan varias altas a la vez en el mismo sitio, solo se crea una', async () => {
+      await autorizar('PREMIUM');
+
+      const respuestas = await darDeAltaALaVez([37, 37, 37, 37, 37]);
+
+      const estados = respuestas.map(({ status }) => status).sort();
+      expect(estados).toEqual([201, 409, 409, 409, 409]);
+      await expect(
+        dataSource.getRepository(EstacionEntity).count(),
+      ).resolves.toBe(1);
     });
 
     it('201: las estaciones dadas de baja no cuentan', async () => {

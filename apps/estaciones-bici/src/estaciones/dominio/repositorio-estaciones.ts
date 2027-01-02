@@ -7,6 +7,13 @@ export abstract class RepositorioEstaciones extends RepositorioDeGestor<Estacion
   abstract findByGestor(gestorId: string): Promise<Estacion[]>;
 
   /**
+   * Igual que `findByGestor`, pero hasta que acabe la transacción las demás
+   * altas de ese gestor esperan. Evita que dos a la vez cuenten las mismas
+   * estaciones y pasen del máximo del plan.
+   */
+  abstract findByGestorParaDarDeAlta(gestorId: string): Promise<Estacion[]>;
+
+  /**
    * Igual que `findByIdDeGestor`, pero nadie más puede modificar la estación
    * hasta que acabe la transacción. Evita que dos altas a la vez elijan el
    * mismo anclaje.

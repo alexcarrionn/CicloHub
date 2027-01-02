@@ -55,27 +55,33 @@ export class ServicioEstacionesImpl extends ServicioEstaciones {
       return left(capacidadResultado.value);
     }
 
-    // Pedimos las estaciones del gestor y las que permite su plan
-    const estacionesDelGestor = await this.repositorio.findByGestor(gestorId);
+    // Las estaciones que permite su plan
     const maxEstaciones = await this.limitesGestor.maxEstaciones(gestorId);
+    const datos = {
+      gestorId,
+      ubicacion: ubicacionResultado.value,
+      capacidad: capacidadResultado.value,
+    };
 
-    // Llamamos a darDeAlta y, si falla, devolvemos su error
-    const estacionResultado = Estacion.darDeAlta(
-      {
-        gestorId,
-        ubicacion: ubicacionResultado.value,
-        capacidad: capacidadResultado.value,
-      },
-      estacionesDelGestor,
-      maxEstaciones,
-    );
-    if (estacionResultado.isLeft()) {
-      return left(estacionResultado.value);
-    }
+    // Las altas de un mismo gestor van de una en una, para contar bien
+    return this.transaccion.ejecutar(async (estaciones) => {
+      const estacionesDelGestor =
+        await estaciones.findByGestorParaDarDeAlta(gestorId);
 
-    // Por último guardamos
-    await this.repositorio.save(estacionResultado.value);
-    return right(estacionResultado.value);
+      // Llamamos a darDeAlta y, si falla, devolvemos su error
+      const estacionResultado = Estacion.darDeAlta(
+        datos,
+        estacionesDelGestor,
+        maxEstaciones,
+      );
+      if (estacionResultado.isLeft()) {
+        return left(estacionResultado.value);
+      }
+
+      // Por último guardamos
+      await estaciones.save(estacionResultado.value);
+      return right(estacionResultado.value);
+    });
   }
 
   async listar(gestorId: string): Promise<Estacion[]> {

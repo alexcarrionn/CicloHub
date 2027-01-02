@@ -15,6 +15,11 @@ export class RepositorioEstacionesEnMemoria
     );
   }
 
+  /** En memoria no hay nada que bloquear. */
+  findByGestorParaDarDeAlta(gestorId: string): Promise<Estacion[]> {
+    return this.findByGestor(gestorId);
+  }
+
   findByIdDeGestor(id: string, gestorId: string): Promise<Estacion | null> {
     return Promise.resolve(
       this.todas().find(

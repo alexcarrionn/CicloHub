@@ -35,6 +35,16 @@ export class RepositorioEstacionesTypeorm extends RepositorioEstaciones {
     );
   }
 
+  async findByGestorParaDarDeAlta(gestorId: string): Promise<Estacion[]> {
+    // FOR UPDATE no sirve: la estación nueva todavía no tiene fila. Este
+    // bloqueo va por gestor y PostgreSQL lo suelta al acabar la transacción.
+    await this.tabla.query(
+      'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+      [`alta-estacion:${gestorId}`],
+    );
+    return this.findByGestor(gestorId);
+  }
+
   findByIdDeGestor(id: string, gestorId: string): Promise<Estacion | null> {
     return this.buscar({ id, gestorId });
   }
