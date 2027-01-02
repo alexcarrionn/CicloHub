@@ -28,6 +28,16 @@ export class RepositorioBicicletasTypeorm extends RepositorioBicicletas {
     );
   }
 
+  async findByGestorParaDarDeAlta(gestorId: string): Promise<Bicicleta[]> {
+    // FOR UPDATE no sirve: la bici nueva todavía no tiene fila. Este bloqueo
+    // va por gestor y PostgreSQL lo suelta al acabar la transacción.
+    await this.tabla.query(
+      'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+      [`alta-bicicleta:${gestorId}`],
+    );
+    return this.findByGestor(gestorId);
+  }
+
   async findByIdDeGestor(
     id: string,
     gestorId: string,
