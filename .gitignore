@@ -83,3 +83,9 @@ cypress/videos/*
 # End of https://www.toptal.com/developers/gitignore/api/cypressio
 
 .scannerwork/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

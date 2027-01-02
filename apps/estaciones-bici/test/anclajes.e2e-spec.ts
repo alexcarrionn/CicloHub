@@ -21,8 +21,6 @@ import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-est
 import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { TransaccionEstaciones } from '../src/estaciones/aplicacion/transaccion-estaciones';
 import { TransaccionEstacionesEnMemoria } from '../src/estaciones/infraestructura/transaccion-estaciones-en-memoria';
-import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
-import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
@@ -103,8 +101,6 @@ describe('Anclajes de una estación (E3-110, pruebas backend)', () => {
       // El cambio de estado guarda dentro de una transacción (E3-109)
       .overrideProvider(TransaccionEstaciones)
       .useValue(new TransaccionEstacionesEnMemoria(repositorio))
-      .overrideProvider(ClienteRedisPort)
-      .useValue(new ClienteRedisDePrueba())
       .overrideProvider(ConsultaEstadosBicicletasAnclajes)
       .useValue({ buscarPorGestor: () => Promise.resolve(new Map()) })
       .compile();

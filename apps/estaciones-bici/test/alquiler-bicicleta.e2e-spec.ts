@@ -29,8 +29,6 @@ import { configurarApp } from '../src/configurar-app';
 import { EstacionesBiciModule } from '../src/estaciones-bici.module';
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
-import { ClienteRedisDePrueba } from './cliente-redis-de-prueba';
-import { ClienteRedisPort } from '../src/estaciones/infraestructura/cliente-redis.port';
 
 const SECRETO = 'secreto-pruebas-alquiler-bici-32-bytes-minimo';
 const GESTOR_ID = '6f1c2a54-3b0e-4c57-9d0a-2f6f3f1f9a10';
@@ -129,8 +127,6 @@ describe('Consumir BicicletaAlquilada (pruebas backend)', () => {
     })
       .overrideProvider(EventBusPort)
       .useValue(bus)
-      .overrideProvider(ClienteRedisPort)
-      .useValue(new ClienteRedisDePrueba())
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);

@@ -1,0 +1,42 @@
+# Cambios sobre docker-compose.yml para el despliegue en AWS: usa las imágenes
+# que publica release.yml en vez de construirlas y sirve la pasarela en el puerto
+# 80. Lo usa scripts/instalar-version.sh. Para probarlo en local:
+#   IMAGEN_ETIQUETA=latest docker compose \
+#     -f docker-compose.yml -f docker-compose.despliegue.yml up --no-build
+#
+# Sin alias de YAML: el Compose de Ubuntu 24.04 (2.40) no aplica !reset a los
+# servicios que los usan.
+
+services:
+  gateway:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/gateway:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+    ports: !override ['80:3000']
+
+  usuarios:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/usuarios:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+
+  usuarios-outbox:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/usuarios:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+
+  estaciones-bici:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/estaciones-bici:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+
+  estaciones-bici-outbox:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/estaciones-bici:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+
+  prestamos:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/prestamos:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+
+  prestamos-outbox:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/prestamos:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}
+
+  incidencias:
+    build: !reset null
+    image: ghcr.io/alexcarrionn/ciclohub/incidencias:${IMAGEN_ETIQUETA:?Define IMAGEN_ETIQUETA}

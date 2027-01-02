@@ -1,6 +1,6 @@
 import { EstadoEstacion } from '../dominio/estado-estacion';
 
-/** Datos estables de una estación que se pueden mantener en caché. */
+/** Datos estables de una estación: no cambian con los alquileres. */
 export interface EstacionCatalogo {
   id: string;
   nombre: string;
@@ -18,12 +18,9 @@ export abstract class ConsultaEstacionesCercanas {
     gestorId: string,
   ): Promise<EstacionCatalogo[]>;
 
-  /** Lee siempre de PostgreSQL para no cachear disponibilidad de bicis. */
+  /** Bicis disponibles ahora mismo en cada estación. */
   abstract contarBicicletasDisponibles(
     gestorId: string,
     estacionIds: string[],
   ): Promise<Map<string, number>>;
-
-  /** Invalida los datos estáticos del gestor después de una escritura. */
-  abstract invalidarCatalogo(gestorId: string): Promise<void>;
 }
