@@ -138,8 +138,10 @@ export class ServicioBicicletasImpl extends ServicioBicicletas {
       return left(EstacionNoEncontradaError.create());
     }
 
-    // Hacen falta para comprobar el límite del plan
-    const bicicletasDelGestor = await bicicletas.findByGestor(gestorId);
+    // Hacen falta para comprobar el límite del plan. La estación ya está
+    // bloqueada, pero otra alta puede ir a una estación distinta
+    const bicicletasDelGestor =
+      await bicicletas.findByGestorParaDarDeAlta(gestorId);
 
     const bicicletaResultado = Bicicleta.darDeAlta(
       { gestorId, modelo },

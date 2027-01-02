@@ -15,6 +15,11 @@ export class RepositorioBicicletasEnMemoria
     );
   }
 
+  /** En memoria no hay nada que bloquear. */
+  findByGestorParaDarDeAlta(gestorId: string): Promise<Bicicleta[]> {
+    return this.findByGestor(gestorId);
+  }
+
   findByIdDeGestor(id: string, gestorId: string): Promise<Bicicleta | null> {
     return Promise.resolve(
       this.todas().find(

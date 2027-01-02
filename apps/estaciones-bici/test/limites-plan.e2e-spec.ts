@@ -80,17 +80,18 @@ describe('Límites del plan (E3-208, pruebas backend)', () => {
       });
 
   /**
-   * Una estación por latitud, todas a la vez. Mientras dura la otra transacción
-   * se puede leer, pero no guardar: así todas las altas están en marcha antes
-   * de que se guarde la primera.
+   * Lanza las altas a la vez. Mientras dura la otra transacción se puede leer
+   * la tabla, pero no guardar: así todas están en marcha antes de que se guarde
+   * la primera.
    */
-  async function darDeAltaALaVez(latitudes: number[]) {
+  async function aLaVez(
+    tabla: 'estaciones' | 'bicicletas',
+    altas: (() => request.Test)[],
+  ) {
     const otraTransaccion = dataSource.createQueryRunner();
     await otraTransaccion.startTransaction();
-    await otraTransaccion.query('LOCK TABLE "estaciones" IN EXCLUSIVE MODE');
-    const enCurso = Promise.all(
-      latitudes.map((latitud) => darDeAltaEstacion(latitud)),
-    );
+    await otraTransaccion.query(`LOCK TABLE "${tabla}" IN EXCLUSIVE MODE`);
+    const enCurso = Promise.all(altas.map((alta) => alta()));
     await new Promise((resolver) => {
       setTimeout(resolver, MS_DE_ESPERA);
     });
@@ -145,8 +146,10 @@ describe('Límites del plan (E3-208, pruebas backend)', () => {
     );
   }
 
-  async function estacionNueva(): Promise<string> {
-    const respuesta = await darDeAltaEstacion().expect(HttpStatus.CREATED);
+  async function estacionNueva(latitud?: number): Promise<string> {
+    const respuesta = await darDeAltaEstacion(latitud).expect(
+      HttpStatus.CREATED,
+    );
     return (respuesta.body as { id: string }).id;
   }
 
@@ -241,7 +244,12 @@ describe('Límites del plan (E3-208, pruebas backend)', () => {
       await autorizar('BASICO');
       await guardarEstaciones(MAX_ESTACIONES_BASICO - 1);
 
-      const respuestas = await darDeAltaALaVez([37, 37.1, 37.2, 37.3, 37.4]);
+      const respuestas = await aLaVez(
+        'estaciones',
+        [37, 37.1, 37.2, 37.3, 37.4].map(
+          (latitud) => () => darDeAltaEstacion(latitud),
+        ),
+      );
 
       const estados = respuestas.map(({ status }) => status).sort();
       expect(estados).toEqual([201, 403, 403, 403, 403]);
@@ -253,7 +261,10 @@ describe('Límites del plan (E3-208, pruebas backend)', () => {
     it('si llegan varias altas a la vez en el mismo sitio, solo se crea una', async () => {
       await autorizar('PREMIUM');
 
-      const respuestas = await darDeAltaALaVez([37, 37, 37, 37, 37]);
+      const respuestas = await aLaVez(
+        'estaciones',
+        [37, 37, 37, 37, 37].map((latitud) => () => darDeAltaEstacion(latitud)),
+      );
 
       const estados = respuestas.map(({ status }) => status).sort();
       expect(estados).toEqual([201, 409, 409, 409, 409]);
@@ -293,6 +304,27 @@ describe('Límites del plan (E3-208, pruebas backend)', () => {
 
       expect(respuesta.status).toBe(HttpStatus.FORBIDDEN);
       expect(respuesta.body).toMatchObject({ codigo: 'LIMITE_BICICLETAS' });
+    });
+
+    it('si llegan varias altas a la vez en estaciones distintas, solo entra la que cabe', async () => {
+      await autorizar('BASICO');
+      const estaciones = [
+        await estacionNueva(37),
+        await estacionNueva(38),
+        await estacionNueva(39),
+      ];
+      await guardarBicis(MAX_BICICLETAS_BASICO - 1);
+
+      const respuestas = await aLaVez(
+        'bicicletas',
+        estaciones.map((estacionId) => () => darDeAltaBici(estacionId)),
+      );
+
+      const estados = respuestas.map(({ status }) => status).sort();
+      expect(estados).toEqual([201, 403, 403]);
+      await expect(
+        dataSource.getRepository(BicicletaEntity).count(),
+      ).resolves.toBe(MAX_BICICLETAS_BASICO);
     });
 
     it('201: las bicis dadas de baja no cuentan', async () => {
