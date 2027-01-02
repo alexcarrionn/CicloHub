@@ -1,0 +1,88 @@
+name: Despliegue en AWS
+
+# Solo a mano: Actions > Despliegue en AWS > Run workflow. Crea o borra la
+# infraestructura. Las versiones nuevas las instala release.yml.
+#
+# Antes hay que iniciar el laboratorio de AWS Academy y subir sus credenciales
+# (ver infra/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: 'deploy crea o actualiza la infraestructura; destroy la borra entera, con sus datos'
+        type: choice
+        options: [deploy, destroy]
+        default: deploy
+
+# Nunca dos a la vez, y sin cancelar: dejaría la infraestructura a medias.
+concurrency:
+  group: despliegue-aws
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    # Solo main tiene imágenes publicadas y código revisado
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.14.8'
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - name: Comprobar que el laboratorio está abierto
+        run: |
+          aws ec2 describe-vpcs > /dev/null || {
+            echo "::error::Las credenciales no valen. Inicia el laboratorio y ejecuta scripts/subir-credenciales-aws.sh"
+            exit 1
+          }
+
+      - name: Comprobar que las imágenes de este commit están publicadas
+        if: inputs.accion == 'deploy'
+        run: |
+          for app in gateway usuarios estaciones-bici prestamos incidencias; do
+            imagen="ghcr.io/alexcarrionn/ciclohub/$app:sha-${GITHUB_SHA::7}"
+            docker manifest inspect "$imagen" > /dev/null || {
+              echo "::error::No existe $imagen. Espera a que termine el workflow Release."
+              exit 1
+            }
+          done
+
+      - name: Preparar Terraform
+        run: sh scripts/preparar-estado.sh
+
+      - name: Aplicar la infraestructura
+        if: inputs.accion == 'deploy'
+        run: |
+          terraform -chdir=infra plan -input=false -out=deploy.tfplan
+          terraform -chdir=infra apply -input=false deploy.tfplan
+
+      - name: Instalar la versión y comprobarla
+        if: inputs.accion == 'deploy'
+        run: sh scripts/desplegar-version.sh "$GITHUB_SHA"
+
+      - name: Log de arranque de la instancia
+        if: failure() && inputs.accion == 'deploy'
+        run: |
+          id=$(terraform -chdir=infra output -raw instancia)
+          aws ec2 get-console-output --instance-id "$id" --latest --output text | tail -n 150
+
+      - name: Destruir
+        if: inputs.accion == 'destroy'
+        run: |
+          terraform -chdir=infra destroy -input=false -auto-approve
+          echo "Infraestructura destruida. Queda el bucket con el estado." >> "$GITHUB_STEP_SUMMARY"
