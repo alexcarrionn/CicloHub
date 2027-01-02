@@ -11,7 +11,7 @@ import {
 } from '@app/contratos';
 import { EventBusPort } from '@app/shared';
 import { BicicletaResponseDto } from '../src/bicicletas/api/dto/bici-response.dto';
-import { LimitesGestor } from '../src/bicicletas/aplicacion/limites-gestor';
+import { LimitesGestor } from '../src/planes/aplicacion/limites-gestor';
 import { Transaccion } from '../src/bicicletas/aplicacion/transaccion';
 import { EstadoBici } from '../src/bicicletas/dominio/estado-bici';
 import { RepositorioBicicletasEnMemoria } from '../src/bicicletas/infraestructura/repositorio-bicicletas-en-memoria';
@@ -23,6 +23,8 @@ import {
 } from '../src/estaciones-bici.module';
 import { AnclajesEstacionResponseDto } from '../src/estaciones/api/dto/anclajes-estacion-response.dto';
 import { ConsultaEstadosBicicletasAnclajes } from '../src/estaciones/aplicacion/consulta-estados-bicicletas-anclajes';
+import { TransaccionEstaciones } from '../src/estaciones/aplicacion/transaccion-estaciones';
+import { TransaccionEstacionesEnMemoria } from '../src/estaciones/infraestructura/transaccion-estaciones-en-memoria';
 import { RepositorioEstaciones } from '../src/estaciones/dominio/repositorio-estaciones';
 import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructura/repositorio-estaciones-en-memoria';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
@@ -114,10 +116,15 @@ describe('Alta de bicicleta (E3-21, pruebas backend)', () => {
           );
         },
       })
+      .overrideProvider(TransaccionEstaciones)
+      .useValue(new TransaccionEstacionesEnMemoria(estaciones))
       .overrideProvider(Transaccion)
       .useValue(new TransaccionEnMemoria({ bicicletas, estaciones }))
       .overrideProvider(LimitesGestor)
-      .useValue({ maxBicicletas: () => Promise.resolve(MAX_BICICLETAS) })
+      .useValue({
+        maxEstaciones: () => Promise.resolve(null),
+        maxBicicletas: () => Promise.resolve(MAX_BICICLETAS),
+      })
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);

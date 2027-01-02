@@ -18,7 +18,7 @@ import { TransaccionEnMemoria } from '../infraestructura/transaccion-en-memoria'
 import { BicicletaDadaDeAltaEvent } from '../dominio/eventos/bicicleta-dada-de-alta.event';
 import { BicicletaDadaDeBajaEvent } from '../dominio/eventos/bicicleta-dada-de-baja.event';
 import { EstadoBicicletaCambiadoEvent } from '../dominio/eventos/estado-bicicleta-cambiado.event';
-import { LimitesGestor } from './limites-gestor';
+import { LimitesGestor } from '../../planes/aplicacion/limites-gestor';
 import { Reloj } from './reloj';
 import { ServicioBicicletas } from './servicio-bicicletas';
 import { ServicioBicicletasImpl } from './servicio-bicicletas-impl';

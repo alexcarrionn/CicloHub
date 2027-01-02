@@ -22,6 +22,8 @@ import { RepositorioEstacionesEnMemoria } from '../src/estaciones/infraestructur
 import { TransaccionEstaciones } from '../src/estaciones/aplicacion/transaccion-estaciones';
 import { TransaccionEstacionesEnMemoria } from '../src/estaciones/infraestructura/transaccion-estaciones-en-memoria';
 import { SinBaseDeDatosModule } from './sin-base-de-datos.module';
+import { RepositorioPlanes } from '../src/planes/dominio/repositorio-planes';
+import { RepositorioPlanesEnMemoria } from '../src/planes/infraestructura/repositorio-planes-en-memoria';
 import { BusEventosEnMemoria } from './bus-eventos-en-memoria';
 
 const SECRETO = 'secreto-solo-para-las-pruebas-de-api';
@@ -101,6 +103,8 @@ describe('Anclajes de una estación (E3-110, pruebas backend)', () => {
       // El cambio de estado guarda dentro de una transacción (E3-109)
       .overrideProvider(TransaccionEstaciones)
       .useValue(new TransaccionEstacionesEnMemoria(repositorio))
+      .overrideProvider(RepositorioPlanes)
+      .useValue(new RepositorioPlanesEnMemoria())
       .overrideProvider(ConsultaEstadosBicicletasAnclajes)
       .useValue({ buscarPorGestor: () => Promise.resolve(new Map()) })
       .compile();
