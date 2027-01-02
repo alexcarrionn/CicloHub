@@ -87,6 +87,8 @@ export class GatewayModule implements NestModule {
       { path: 'api/v1/codigos-activacion{/*ruta}', method: RequestMethod.ALL },
       // POST /cuentas: activación con código (E3-24)
       { path: 'api/v1/cuentas', method: RequestMethod.POST },
+      // Límites de uso del gestor (E3-147)
+      { path: 'api/v1/limites-uso', method: RequestMethod.ALL },
     );
 
     // Va antes que el proxy de estaciones: el listado sale de Redis si está, y

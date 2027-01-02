@@ -335,6 +335,61 @@ describe('Pasarela: proxy inverso (pruebas backend)', () => {
     },
   );
 
+  it('reenvía GET /api/v1/limites-uso a usuarios sin /api/v1 manteniendo Authorization', async () => {
+    const autorizacion = `Bearer ${firmar()}`;
+
+    await request(app.getHttpServer())
+      .get('/api/v1/limites-uso')
+      .set('Authorization', autorizacion);
+
+    expect(recibidas).toEqual([
+      {
+        metodo: 'GET',
+        url: '/limites-uso',
+        autorizacion,
+        cuerpo: '',
+      },
+    ]);
+  });
+
+  it('reenvía PATCH /api/v1/limites-uso a usuarios sin /api/v1 manteniendo Authorization y cuerpo', async () => {
+    const autorizacion = `Bearer ${firmar()}`;
+    const cuerpo = { limiteDiarioMinutos: 120, limiteSemanalMinutos: 600 };
+
+    await request(app.getHttpServer())
+      .patch('/api/v1/limites-uso')
+      .set('Authorization', autorizacion)
+      .send(cuerpo);
+
+    expect(recibidas).toEqual([
+      {
+        metodo: 'PATCH',
+        url: '/limites-uso',
+        autorizacion,
+        cuerpo: JSON.stringify(cuerpo),
+      },
+    ]);
+  });
+
+  it('devuelve 401 sin token en GET y PATCH /api/v1/limites-uso sin reenviar a usuarios', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/limites-uso')
+      .expect(HttpStatus.UNAUTHORIZED)
+      .expect((res) => {
+        expect(res.body).toMatchObject({ codigo: 'NO_AUTENTICADO' });
+      });
+
+    await request(app.getHttpServer())
+      .patch('/api/v1/limites-uso')
+      .send({ limiteDiarioMinutos: 120 })
+      .expect(HttpStatus.UNAUTHORIZED)
+      .expect((res) => {
+        expect(res.body).toMatchObject({ codigo: 'NO_AUTENTICADO' });
+      });
+
+    expect(recibidas).toEqual([]);
+  });
+
   it.each([
     ['GET', '/solicitudes-alta'],
     ['POST', '/solicitudes-alta/un-id/autorizacion'],

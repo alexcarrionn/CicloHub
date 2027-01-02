@@ -5,6 +5,7 @@ import { CrearUsuarios1797877361041 } from './1797877361041-CrearUsuarios';
 import { CrearOutboxUsuarios1797962400000 } from './1797962400000-CrearOutboxUsuarios';
 import { CrearGestoresYCompletarUsuarios1797964840244 } from './1797964840244-CrearGestoresYCompletarUsuarios';
 import { AnadirRolTransportista1798452000000 } from './1798452000000-AnadirRolTransportista';
+import { AnadirLimitesUsoAGestores1798740928632 } from './1798740928632-AnadirLimitesUsoAGestores';
 
 /**
  * Migraciones del servicio, en orden. Cada migración nueva se importa y se
@@ -21,4 +22,5 @@ export const MIGRACIONES: Migraciones = [
   CrearOutboxUsuarios1797962400000,
   CrearGestoresYCompletarUsuarios1797964840244,
   AnadirRolTransportista1798452000000,
+  AnadirLimitesUsoAGestores1798740928632,
 ];

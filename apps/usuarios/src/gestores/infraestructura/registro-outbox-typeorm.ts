@@ -11,8 +11,8 @@ export class RegistroOutboxTypeorm extends RegistroOutbox {
   }
 
   async guardarEventos(eventos: DomainEvent[]): Promise<void> {
-    // La clave es el id de un gestor recién creado: nadie más escribe con
-    // ella a la vez, así que MAX + 1 no se repite.
+    // La clave es el id de un gestor recién creado o actualizado: nadie más escribe con
+    // ella a la vez, estando la fila bloqueada mediante SELECT ... FOR UPDATE (findByIdParaActualizar) hasta el commit.
     await guardarEnOutbox(
       this.tabla,
       eventos.map((evento) => MapeadorEventosOutbox.aPersistencia(evento)),
